@@ -287,3 +287,4 @@ body .tc-b { background: var(--paper); color: var(--ink); border: 0; box-shadow:
 .bag .detail > .plate { flex: 0 1 auto; min-height: 84px } .bag .detail .about { flex: 1 0 112px }
 .journal { container-type: inline-size }
 @container (max-width: 860px) { .journal .tabs:has(> :nth-child(8)) > button { font-size: 12.5px } .journal .tabs:has(> :nth-child(10)) > button:not([aria-selected=true]) span { display: none } .journal .tabs [data-tip]:not([aria-selected=true]):is(:hover, :focus-visible)::after { opacity: 1 } }
+@media (max-width: 620px) { .bag .detail > .plate { min-height: 48px } .bag .detail .about { flex: 1 1 96px; min-height: 58px } .ticker { max-width: 184px } .pick { min-width: 0 } }

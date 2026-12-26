@@ -92,20 +92,26 @@ async function run(ctx: Ctx, b: Body, t: Talk): Promise<Last> {
   const p = person(b.v.id), w = seen(ctx, b.v, b.stop?.at ?? ''), say = typeof t.say === 'function' ? t.say(w) : t.say, D = Math.floor(ctx.clock.day), step = b.v.story.includes(t as Step), ask = typeof t.ask === 'function' ? t.ask(w) : t.ask
   let rest = say; if (ask) { const a = ask[await speak(ctx, b, say, ask.map(a => a[0]))]; rest = a[1]; warm(b.v.id, a[2] ?? 1); if (a[3] && !p.flags.includes(a[3])) p.flags.push(a[3]) }
   await speak(ctx, b, rest.slice(0, -1))
-  warm(b.v.id, 1); if (step) { p.story++; p.storyDay = D } else p.seen.push(t.id); p.told = step ? 2 : (p.day === D ? p.told ?? 0 : 0) + 1; p.day = D
+  warm(b.v.id, 1); if (step) { p.story++; p.storyDay = D } else p.seen.push(t.id); if (t.gives) S.due = t.gives; p.told = step ? 2 : (p.day === D ? p.told ?? 0 : 0) + 1; p.day = D
   return { line: rest[rest.length - 1], n: rest.length - 1, gives: t.gives }
 }
 export interface Last { line: Say; n: number; gives?: Step['gives'] }
+export const talkTest = { run }
 /** A plain piece that shows a form or a pattern, for its picture. */
 export const sample = (form: Form = 'pendant', detail: Detail = 'plain') => encode({ form, metal: 'silver', stones: ['moonstone'], detail, quality: 1 })
 function learnt(ctx: Ctx, what: Form | Detail, title: string, msg: string, icon: string) { S.untried.push(what); ctx.ui.toast(msg, { kind: 'good', title, icon }) }
 export function reward(ctx: Ctx, b: Body | null, g?: Step['gives']) {
-  if (!g) return; const at = b?.pos.clone().setY(b.pos.y + 0.8)
+  if (!g) return; S.due = undefined; const at = b?.pos.clone().setY(b.pos.y + 0.8)
   if (g.item && ctx.items.has(g.item)) ctx.inventory.add(g.item, 1, at)
   if (g.petals) { ctx.inventory.petals += g.petals; ctx.audio.play('coin') }
   if (g.form && !S.forms.includes(g.form)) { S.forms.push(g.form); learnt(ctx, g.form, FORM_INFO[g.form].label, 'You can make one now, at the jewelry bench in Mosswick.', sample(g.form)) }
   if (g.detail && !S.details.includes(g.detail)) { S.details.push(g.detail); learnt(ctx, g.detail, DETAIL_INFO[g.detail].label, 'A new pattern for the jewelry bench in Mosswick.', sample(undefined, g.detail)) }
   if (g.design) learnDesign(ctx, g.design)
+}
+/** After a loading: what was promised when the page closed, and the forms and patterns of parts of the story that were heard before promises were kept. */
+export function makeGood(ctx: Ctx) {
+  const g = S.due; if (g) reward(ctx, null, g)
+  for (const v of PEOPLE) for (const s of v.story.slice(0, S.people[v.id]?.story ?? 0)) { const { form, detail } = s.gives ?? {}; if (form && !S.forms.includes(form) || detail && !S.details.includes(detail)) reward(ctx, null, { form, detail }) }
 }
 /** Something new to say that is not a scene: said first, and the usual replies follow it. */
 export const news: ((ctx: Ctx, b: Body) => (() => Promise<Last>) | null)[] = []

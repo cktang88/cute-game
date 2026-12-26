@@ -60,5 +60,12 @@
 "momentary-rainbow":{"src":"pool/fma_A-Momentary-Rainbow.mp3","in":0.9,"out":117.5,"fin":0.2,"fout":3},
 "un-coin-loin":{"src":"pool/fma_Un-coin-loin-du-monde.mp3","in":1.65,"out":119.25,"fin":0.2,"fout":3},
 "pendulum-waltz":{"src":"pool/au_Pendulum-Waltz.mp3","in":0.0,"out":132.25,"fin":0.1,"fout":3,"tempo":0.9905},
-"valse-orchestrale":{"src":"pool/fma_Valse-orchestral.mp3","in":0.65,"out":145.35,"fin":0.2,"fout":1,"tempo":0.9905}
+"valse-orchestrale":{"src":"pool/fma_Valse-orchestral.mp3","in":0.65,"out":145.35,"fin":0.2,"fout":1,"tempo":0.9905},
+"over-the-water":{"src":"pool/fma_Over-the-Water-Humans-Gather.mp3","in":0.15,"out":107.75,"fin":0.1,"fout":3},
+"fingerlympics":{"src":"pool/fma_Fingerlympics.mp3","in":0.15,"out":123.5,"fin":0.1,"fout":3},
+"words":{"src":"pool/au_Words.mp3","in":0.0,"out":136.75,"fin":0.1,"fout":3},
+"old-country":{"src":"pool/fma_Heart-of-the-Old-Country.mp3","in":0.4,"out":114.1,"fin":0.2,"fout":1},
+"slow-motion":{"src":"pool/fma_Slow-Motion.mp3","in":0.0,"out":103.6,"fin":0.1,"fout":1},
+"snowing":{"src":"pool/fma_Snowing.mp3","in":0.0,"out":136.6,"fin":0.1,"fout":1,"squeeze":1},
+"peaceful":{"src":"pool/fma_Peaceful.mp3","in":1.15,"out":143.1,"fin":0.2,"fout":1}
 }

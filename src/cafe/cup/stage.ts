@@ -90,7 +90,7 @@ export class CupStage {
     const n = g.now!, N = 180, P = this.dash.geometry.attributes.position, K = this.dash.geometry.attributes.k, W = 0.056; let x0 = 0, z0 = 0, len = 0; const X: number[] = [], Z: number[] = []
     for (let i = 0; i <= N; i++) { const q = g.ghost(i / N), k = this.reach(q[0], -q[1]); X.push(q[0] * k); Z.push(-q[1] * k) }
     for (let i = 0; i <= N; i++) { const a = Math.max(0, i - 1), b = Math.min(N, i + 1), tx = X[b] - X[a], tz = Z[b] - Z[a], l = Math.hypot(tx, tz) || 1; if (i) len += Math.hypot(X[i] - x0, Z[i] - z0); x0 = X[i]; z0 = Z[i]; for (const s of [0, 1]) { const w = (s * 2 - 1) * W; P.setXYZ(i * 2 + s, X[i] - tz / l * w, this.yc + 0.014, Z[i] + tx / l * w); K.setX(i * 2 + s, len) } } P.needsUpdate = K.needsUpdate = true
-    this.gt = (this.gt + dt / (Math.max(1.1, n.time) + 0.5)) % 1; d.uLen.value = len; d.uBead.value = this.gt * 1.25; d.uPart.value = g.part; d.uRound.value = +(n.kind === 'still'); d.uT.value = this.t
+    this.gt = (this.gt + dt / (Math.max(1.1, n.time) + 0.5)) % 1; d.uLen.value = len; d.uBead.value = this.gt * 1.25; d.uPart.value = g.part * (n.kind === 'leaves' && n.path.length > 2 ? 0.6 : 1); d.uRound.value = +(n.kind === 'still'); d.uT.value = this.t
   }
   /** Moves the world on by dt with the hand here. `rest` = the jug is put aside. */
   step(dt: number, p: Pour | null, milk: Milk, hold: { x: number; y: number; rest?: boolean } | null) {

@@ -11,7 +11,7 @@ import { bodies, body } from './folk.ts'
 import { hints, style } from './jewelry/bench.ts'
 import { DESIGNS, designOf } from './jewelry/designs.ts'
 import { designCards, knows } from './jewelry/eye.ts'
-import { decode, DETAIL_INFO, DETAILS, FORM_INFO, FORMS, GEM_INFO, GEMS, METAL_INFO, METALS, type Detail, type Form, type Gem, type Metal } from './jewelry/spec.ts'
+import { decode, DETAIL_INFO, DETAILS, FORM_INFO, FORMS, GEM_INFO, VALLEY_GEMS, METAL_INFO, METALS, type Detail, type Form, type Gem, type Metal } from './jewelry/spec.ts'
 import { PEOPLE } from './people/index.ts'
 import type { Villager } from './people/types.ts'
 import { CARDS, stockOf } from './sellers.ts'
@@ -88,7 +88,7 @@ export function hintFor(ctx: Ctx, kind: Shut, id: string): Hint | null {
 /** The first thing a drawn piece still wants before you can make one like it. */
 export function hintOf(ctx: Ctx, id: string): Hint | null { const p = decode(id); return p && (hintFor(ctx, 'form', p.form) ?? (p.design ? hintFor(ctx, 'design', `${p.form}.${p.design}`) : null) ?? hintFor(ctx, 'detail', p.detail)) }
 /** Everything still shut that somebody or some place gives. For the test, and for the gaps in the collection. */
-export const shut = (): [Shut, string][] => [...FORMS.map(f => ['form', f] as [Shut, string]), ...DETAILS.map(d => ['detail', d] as [Shut, string]), ...FORMS.flatMap(f => DESIGNS[f].map(d => ['design', `${f}.${d.id}`] as [Shut, string])), ...METALS.map(m => ['metal', m] as [Shut, string]), ...GEMS.map(g => ['gem', g] as [Shut, string])]
+export const shut = (): [Shut, string][] => [...FORMS.map(f => ['form', f] as [Shut, string]), ...DETAILS.map(d => ['detail', d] as [Shut, string]), ...FORMS.flatMap(f => DESIGNS[f].map(d => ['design', `${f}.${d.id}`] as [Shut, string])), ...METALS.map(m => ['metal', m] as [Shut, string]), ...VALLEY_GEMS.map(g => ['gem', g] as [Shut, string])]
 
 // ---------------------------------------------------------------- the reminder, a lead like any other
 let ctx: Ctx

@@ -36,7 +36,7 @@ export class Scatter {
   draws: Draw[] = []; shadow: Draw | null = null; total: number
   private radius: number
   /** trees taller than usual keep their detail longer, up to this factor (material.ts, impostor.ts) */ private stretch = 1
-  soft: boolean; private full: Float32Array | null = null; private bare: Uint8Array | null = null; private rest: Float32Array | null = null; private plain: Map<number, [number, number]> | null = null; private mid: readonly [number, number]; count: number
+  /** height of one a unit in size */ private tall = 0.3; soft: boolean; private full: Float32Array | null = null; private bare: Uint8Array | null = null; private rest: Float32Array | null = null; private plain: Map<number, [number, number]> | null = null; private mid: readonly [number, number]; count: number
   private data: Float32Array; private cells: { x: number; y: number; z: number; r: number; o: number; n: number }[] = []
   constructor(public name: string, scene: THREE.Scene, lods: Lod[], bag: Bag, opt: ScatterOpt, detail = 1) {
     this.soft = opt.soft ?? false; this.mid = opt.mid ?? [0, 0]; this.count = opt.count ?? 0; this.radius = opt.radius; if (/^(oak|birch|pine|beech|willow|cherry|maple|elder)\d$|^treesfar$/.test(name)) this.stretch = 1.35; const N = bag.n; this.total = opt.room ?? N; const C = opt.cell ?? 16, map = new Map<number, number[]>()
@@ -49,6 +49,7 @@ export class Scatter {
       const h = opt.radius * s; this.cells.push({ x: (x0 + x1) / 2, y: (y0 + y1) / 2 + h, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + h * 1.15, o: start, n: l.length })
     }
     if (!this.total) return
+    if (lods[0]) this.tall = this.body(lods[0].geo)[1]
     lods.forEach((l, i) => { const near = l.near * detail, far = l.far * detail, w = (f: number) => Math.max(1, f * 0.022), last = i === lods.length - 1
       this.draws.push(this.make(scene, l.geo, near, far, opt.mat ? [near * 0.74, near * 0.86, far * 0.82, far] : [near ? near - w(near) : -1, near ? near : 0, last ? far * 0.82 : far - w(far), far], opt.bend ?? 0, false, opt.mat)) })
     if (opt.shadow) this.shadow = this.make(scene, opt.shadow.geo, 0, opt.shadow.far, [-1, 0, 1e5, 2e5], opt.bend ?? 0, true)
@@ -75,6 +76,8 @@ export class Scatter {
     if (shadow) { // Drawn only into shadow maps, from its own unculled list, so trees behind the camera still cast.
       mesh.castShadow = true; mesh.customDepthMaterial = floraMaterial(lod, bend, true, body)
       mesh.onBeforeShadow = () => { geo.instanceCount = d.n }; mesh.onAfterShadow = () => { geo.instanceCount = 0 }
+      // Its bounds follow what it holds (cull below), so sun.ts can leave it out: of the far shadow map on the frames that keep it, and always if it is no tree.
+      mesh.frustumCulled = true; geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1); if (!/shade$/.test(this.name)) mesh.userData.shadow = { far: false }
     } else mesh.receiveShadow = true
     scene.add(mesh); return d
   }
@@ -89,6 +92,9 @@ export class Scatter {
     this.full ??= new Float32Array(this.total).map((_, i) => this.data[i * STRIDE + 3]); this.bare ??= new Uint8Array(this.total)
     for (let i = 0; i < this.total; i++) { const o = i * STRIDE; this.data[o + 3] = (this.bare[i] = isClear(this.data[o], this.data[o + 2]) ? 1 : 0) ? 0 : this.full[i] }
   }
+  /** Takes out for good every plant the test names; it gets the foot and the plant's height. Pauses now and then, so the work can be spread over frames. */
+  *weed(bad: (x: number, y: number, z: number, tall: number) => boolean): Generator<void, void, void> { const h = this.tall, d = this.data
+    for (let i = 0; i < this.total; i++) { if (i % 64 === 63) yield; const o = i * STRIDE, s = d[o + 3]; if (s > 0 && bad(d[o], d[o + 1], d[o + 2], h * s)) { d[o + 3] = 0; if (this.full) this.full[i] = 0; stale.add(this) } } }
   /** Size of plant i now, 0 when it is cleared away. */
   size(i: number) { return this.data[i * STRIDE + 3] }
   /** Where a hand reaches for plant i. */
@@ -112,9 +118,10 @@ export class Scatter {
   }
   cull(planes: THREE.Plane[], e: THREE.Vector3) {
     const src = this.data, D = this.draws, sh = this.shadow, R = this.radius; for (const d of D) d.n = 0; if (sh) sh.n = 0
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9
     for (const c of this.cells) {
       const dx = c.x - e.x, dy = c.y - e.y, dz = c.z - e.z, dist = Math.sqrt(dx * dx + dy * dy + dz * dz), near0 = dist - c.r, lo = near0 / this.stretch, hi = dist + c.r
-      if (sh && near0 < sh.far) copy(src, c.o, c.n, sh)
+      if (sh && near0 < sh.far) { copy(src, c.o, c.n, sh); x0 = Math.min(x0, c.x - c.r); x1 = Math.max(x1, c.x + c.r); y0 = Math.min(y0, c.y - c.r); y1 = Math.max(y1, c.y + c.r); z0 = Math.min(z0, c.z - c.r); z1 = Math.max(z1, c.z + c.r) }
       if (!D.length || lo > D[D.length - 1].far) continue
       let out = 0; const m = c.r + 0.8 + dist * 0.03
       for (let i = 0; i < 5; i++) { const p = planes[i], n = p.normal, q = n.x * c.x + n.y * c.y + n.z * c.z + p.constant; if (q < -m) { out = 2; break } if (q < c.r) out = 1 }
@@ -131,7 +138,7 @@ export class Scatter {
       }
     }
     for (const d of D) { d.geo.instanceCount = d.n; flush(d); d.mesh.visible = d.n > 0 }
-    if (sh) { flush(sh); sh.mesh.visible = sh.n > 0 }
+    if (sh) { flush(sh); sh.mesh.visible = sh.n > 0; if (sh.n) { const b = sh.geo.boundingSphere!; b.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); b.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 } }
   }
 }
 function one(src: Float32Array, a: number, d: Draw) { const t = d.buf.array as Float32Array; let b = d.n++ * STRIDE; for (let k = 0; k < STRIDE; k++) t[b++] = src[a++] }

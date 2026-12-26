@@ -20,7 +20,7 @@ await boot()
 await E(async () => { const c = __game.ctx, H = __house; H.home.chosen = true; c.clock.hour = 12; document.documentElement.classList.remove('at-title'); await c.enter('house', -6, 3, 0); H.showcase(); for (const id of ['fernery', 'stillwater', 'hollow', 'bramble']) await H.move(id, id === 'stillwater' ? 'house' : 'bring'); c.inventory.petals = 2000; for (const [id, n] of [['daisy', 6], ['fish-perch', 3], ['fish-minnow', 3], ['apple', 4], ['full-moonbell', 1]]) c.inventory.add(id, n); await T.step(20, .05) })
 const cost = {}; let base = await E(() => T.books()), bad = 0, trail = []; const say = (t, x) => { bad++; console.log(`FAULT ${t}\n   after ${trail.slice(-9).join(' > ')}${x ? '\n   ' + x : ''}`) }
 const KEYS = ['b', 'b', 'Escape', 'Escape', 'm', 'Tab', 'Tab', 'Enter', 'Enter', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'q', 'e', 'r', 'x', 'f', 'n', 'c', 'h', 'p', 't', 'i', 'j', 'Space', 'Control+z', 'Control+z', 'Control+Shift+z', 'PageUp', 'Shift+Tab', 'Delete']
-const NO = /new game|start over|reset|forget|delete|clear|developer|import|export|defaults|sell|quality|title|^eat|put down|^give|plant|^drink/i
+const NO = /new game|start over|reset|forget|delete|clear|developer|import|export|defaults|sell|quality|title|^eat|put down|^give|plant|^drink|leave|reload|developer/i
 const acts = {
   key: async () => { const k = pick(KEYS), n = R() < .2 ? 4 : 1; trail.push(k + (n > 1 ? 'x4' : '')); for (let i = 0; i < n; i++) await P.keyboard.press(k) },
   hold: async () => { const k = pick(['w', 'a', 's', 'd', 'ArrowUp', 'ArrowLeft']); trail.push('hold ' + k); await P.keyboard.down(k); await E(([n, d]) => T.step(n, d), [fps, 1 / fps]); await P.keyboard.up(k) },

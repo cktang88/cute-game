@@ -14,7 +14,7 @@ import { FOG, FOG_HALF, state } from './state.ts'
 
 export interface Sheet { land: LandId; x0: number; z0: number; w: number; h: number; tex: HTMLCanvasElement | null; ready: boolean }
 /** Pixels to a metre. */
-const PX = 2.6, CELL = 3
+const PX = 2, CELL = 4
 const hex = (s: string) => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16))
 const mix = (a: number[], b: number[], t: number) => { for (let i = 0; i < 3; i++) a[i] += (b[i] - a[i]) * t }
 type Tone = [string, string]
@@ -51,7 +51,7 @@ function* paintLand(id: Exclude<LandId, 'valley'>, s: Sheet): Generator<void, HT
       else {
         mix(c, C.mid, smooth(K.from, (K.from + K.to) / 2, h + (big - .5) * 14)); mix(c, C.high, smooth((K.from + K.to) / 2, K.to, h + (big - .5) * 14))
         mix(c, C.bloom, K.at * smooth(.5, .66, fbm(x * .022 + 60, z * .022 + 9, 3)))
-        if (id === 'saltings') { mix(c, C.sand, smooth(2.2, .6, h + (fine - .5)) * .9); if (x > 250 && z > 330) mix(c, C.sand, .85) }
+        if (id === 'saltings') { mix(c, C.sand, smooth(2.2, .6, h + (fine - .5)) * .9); if (x > 306 && z > 404) mix(c, C.sand, .85) }
         const wd = at(Fo, x, z) + (big - .5) * .35; mix(c, C.wood, smooth(.22, .5, wd) * .72); mix(c, C.deep, smooth(.5, .95, wd) * .55); mix(c, C.deep, smooth(.14, 0, Math.abs(wd - .3)) * .3)
         const l = at(Sh, x, z); for (let t = 0; t < 3; t++) tk[t] = c[t] * C.shade[t] / 255 + (t === 2 ? 20 : 0); mix(c, tk, clamp((.44 - l) * 1.5, 0, .75)); mix(c, C.light, clamp((l - .55) * .9, 0, .4))
         if (id === 'amber') { const b = Math.sin(h * .9 + fine * 2); mix(c, C.bloom, clamp((at(Sl, x, z) - .12) * 4, 0, 1) * (b > 0 ? .7 : .25)) } // rock in bands
@@ -68,7 +68,7 @@ function* paintLand(id: Exclude<LandId, 'valley'>, s: Sheet): Generator<void, HT
       if (A > 0 !== B > 0) e.push(x + t(A, B), z); if (B > 0 !== D > 0) e.push(x + CELL, z + t(B, D)); if (D > 0 !== E > 0) e.push(x + t(E, D), z + CELL); if (E > 0 !== A > 0) e.push(x, z + t(A, E)); if (e.length >= 4) { g.moveTo(X(e[0]), Z(e[1])); g.lineTo(X(e[2]), Z(e[3])) } }
     g.stroke(); g.globalAlpha = 1 }
   iso(Wa, 0, 5, .16, '#2f8fac'); iso(Wa, 0, 1.9, .9); yield
-  if (s.z0 + s.h > 470) for (const [o, al] of [[14, .45], [30, .32], [52, .2]]) { const p: V2[] = []; for (let x = s.x0; x < s.x0 + s.w; x += 5) { const z = shoreZ(x) + o + noise(x * .05, o) * 5; if (here(x, z) && noise(x * .06 + o, 4) > .36) p.push([x, z]); else { if (p.length > 2) line(p, 1.2, al); p.length = 0 } } if (p.length > 2) line(p, 1.2, al) }
+  if (s.z0 + s.h > 684) for (const [o, al] of [[14, .45], [30, .32], [52, .2]]) { const p: V2[] = []; for (let x = s.x0; x < s.x0 + s.w; x += 5) { const z = shoreZ(x) + o + noise(x * .05, o) * 5; if (here(x, z) && noise(x * .06 + o, 4) > .36) p.push([x, z]); else { if (p.length > 2) line(p, 1.2, al); p.length = 0 } } if (p.length > 2) line(p, 1.2, al) }
   // ripples along running and standing water
   for (const t of STREAMS) { const q = curve(t.pts); for (let k = 0; k < q.length / 5; k++) { const i = Math.floor(r() * (q.length - 6)), o = (r() - .5) * t.w * 1.1; if (here(...q[i])) line(q.slice(i, i + 4).map(p => [p[0] + o, p[1] + o * .4] as V2), 1.1, .42) } }
   for (const q of POOLS) if (here(q.x, q.z)) for (let k = 0; k < 7; k++) { const x = q.x + (r() - .5) * q.rx, z = q.z + (r() - .5) * q.rz, w = 1.6 + r() * 2; q.ice ? line([[x - w * 2, z - w], [x, z], [x + w, z + w * 1.6]], 1.1, .4, '#4a6fa8') : line([[x - w, z], [x - w * .5, z - .8], [x, z], [x + w * .5, z - .8], [x + w, z]], 1.2, .5) }
@@ -78,8 +78,8 @@ function* paintLand(id: Exclude<LandId, 'valley'>, s: Sheet): Generator<void, HT
   // ---- what belongs to one land only
   if (id === 'saltings') {
     const cl = CHALK.filter((_, i) => i % 2 === 0); g.globalAlpha = .9; g.strokeStyle = '#fdfbf0'; g.lineWidth = 7 * PX; g.beginPath(); cl.forEach((p, i) => i ? g.lineTo(X(p[0]), Z(p[1] + 2)) : g.moveTo(X(p[0]), Z(p[1] + 2))); g.stroke(); line(cl, 2.2, .95); line(cl.map((p): V2 => [p[0], p[1] + 5.5]), 1.3, .7); for (const p of cl) if (r() < .85) line([[p[0], p[1] + .4], [p[0] + r() - .5, p[1] + 2 + r() * 3]], 1.1, .5)
-    for (let z = 340; z < 430; z += 4.5) for (let x = 262; x < 345; x += 5) { const v = duneForm(x, z); if (v > .82 && here(x, z) && dry(x, z)) line([[x - 3, z + 2], [x, z - .4], [x + 3.5, z - 1.6]], 1.5, .6, '#a8763c') }
-    for (let k = 0; k < 340; k++) { const x = s.x0 + r() * s.w, z = 300 + r() * 170, h = heightAt(x, z); if (!here(x, z) || h < .4 || h > 6 || !dry(x, z)) continue; for (let i = 0; i < 3; i++) line([[x + i * 1.1, z], [x + i * 1.1 + (i - 1) * .5, z - 1.8 - r()]], 1.2, .55, '#5d7a45') }
+    for (let z = 420; z < 606; z += 5.5) for (let x = 300; x < 436; x += 6) { const v = duneForm(x, z); if (v > .82 && here(x, z) && dry(x, z)) line([[x - 3, z + 2], [x, z - .4], [x + 3.5, z - 1.6]], 1.5, .6, '#a8763c') }
+    for (let k = 0; k < 520; k++) { const x = s.x0 + r() * s.w, z = 344 + r() * 340, h = heightAt(x, z); if (!here(x, z) || h < .4 || h > 6 || !dry(x, z)) continue; for (let i = 0; i < 3; i++) line([[x + i * 1.1, z], [x + i * 1.1 + (i - 1) * .5, z - 1.8 - r()]], 1.2, .55, '#5d7a45') }
   }
   if (id === 'drowned') for (let k = 0; k < 700; k++) { const x = s.x0 + r() * s.w, z = s.z0 + r() * s.h, wa = at(Wa, x, z); if (!here(x, z) || wa > .95 || wa < -1.2 || z > shoreZ(x) + 4 || noise(x * .05, z * .05) < .42) continue; for (let i = 0; i < 3; i++) { const t = x + i * 1.3, l = 2.4 + r() * 1.6; line([[t, z], [t + (i - 1) * .4, z - l]], 1.2, .7, '#3f6b4a'); g.globalAlpha = .9; g.fillStyle = '#8a5a34'; g.beginPath(); g.ellipse(X(t + (i - 1) * .4), Z(z - l), 1.5, 3, 0, 0, 7); g.fill(); g.globalAlpha = 1 } }
   if (id === 'heath') for (let k = 0; k < 1500; k++) { const x = s.x0 + r() * s.w, z = s.z0 + r() * s.h; if (!here(x, z) || !dry(x, z) || at(Fo, x, z) > .3 || fbm(x * .022 + 60, z * .022 + 9, 3) < .5) continue; for (let i = 0; i < 3; i++) { g.globalAlpha = .85; g.fillStyle = ['#8a5fb4', '#a87cc8', '#6d4a94'][i]; g.beginPath(); g.arc(X(x + r() * 3), Z(z + r() * 2), 1.7 + r(), 0, 7); g.fill() } g.globalAlpha = 1 }
