@@ -13,7 +13,7 @@ import { WIDE, WIDE_SIZE } from './lands.ts'
 import { wideHeights } from './wide/look.ts'
 import { uTide, wideWaterMeshes } from './wide/sea.ts'
 import { join, Many } from '../core/many.ts'
-import { ICE_GLSL, iceUniforms } from './ice.ts'
+import { ICE_GLSL, iceUniforms, smallSheet } from './ice.ts'
 
 /** Filled in by the pipeline each frame. */
 export const frame = {
@@ -77,7 +77,7 @@ void main(){
   // light at the surface
   float cl = cloudShade(vP), vis = giSunFar(vP + vec3(0., .4, 0.)) * cl; vec3 sky = giIrradiance(vP + vec3(0., .6, 0.), vec3(0., 1., 0.)) * .3183, sunE = uSunE * vis * .3183;
   #ifdef WIDE
-  if (iceHere(vP)) { if (dep < -.02) discard; gl_FragColor = vec4(applyAir(iceColour(vP, V, dist, dep, sky, sunE, uSunE * vis), cameraPosition, vP), 1.); return; }
+  if (iceHere(vP, dep)) { if (dep < -.02) discard; gl_FragColor = vec4(applyAir(iceColour(vP, V, dist, dep, sky, sunE, uSunE * vis), cameraPosition, vP), 1.); return; }
   #endif
   // what lies beneath
   vec2 uv = gl_FragCoord.xy / uRes; float len = max(dep, .0) / max(V.y, .22); vec3 under; float touch = 9.;
@@ -164,7 +164,7 @@ export function createWideWater(ctx: Ctx) {
   const mat = wideMaterial(); const tiles = wideWaterMeshes(ctx, () => mat), { g, from } = join(tiles.map(m => m.geometry)), all = new Many(g, mat, tiles.map((m, i) => ({ sph: m.geometry.boundingSphere!, lv: [[from[i], m.geometry.index!.count]] })), () => 0, () => ctx.cam.camera), list = all.onBeforeRender
   // sea and streams share one material, so all their tiles are one call; each is still left out when it is not in view
   for (const m of tiles) m.removeFromParent(); all.name = 'water wide'; all.renderOrder = -100; all.userData.noReflect = true; all.matrixAutoUpdate = false; ctx.spaces.world.scene.add(all)
-  all.onBeforeRender = (r, s, cam) => { frame.copy?.(); list(r, s, cam) }; waterMeshes.push(all)
+  all.onBeforeRender = (r, s, cam) => { frame.copy?.(); list(r, s, cam) }; waterMeshes.push(all); ctx.spaces.world.scene.add(smallSheet(mat))
 }
 let rk = 0; const lastP = new THREE.Vector2(1e9, 0)
 /** Drop a ring on the water. Used by feet, fish, thrown things. */

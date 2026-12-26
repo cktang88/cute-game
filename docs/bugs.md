@@ -37,6 +37,7 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T28 | Esc during a held view (spyglass, lookout, a mended thing) opens Pause and leaves the view | look through the spyglass, press Esc | 3 | landmarks | fixed: Esc ends the view first (`tools/lenstest.mjs part=card`) |
 | T29 | "Stay for the dance" is never offered to somebody who stands beside a neighbour: "Talk to" always wins, and the green is full of neighbours | the Long Evening, stand next to Osric | 2 | villagers | fixed (`tools/scenes.mjs only=dance`) |
 | T30 | A picked flower is forgotten when the save is opened at another picture quality, and stands there again | pick, change the quality, reload | 3 | flora | fixed: kept in the save until it would have grown back |
+| T31 | The bucket beside the river rod cannot be looked into while the first rod is a task: "Fish here" is lifted over it | new game, stand at the bucket | 2 | interface | fixed (`tools/pintest.mjs`) |
 
 ## Gathering
 

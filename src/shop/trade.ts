@@ -99,6 +99,12 @@ const KEEP: Record<string, string> = {
 const WHEN = ['tomorrow', 'tomorrow', 'the day after tomorrow', 'in three days', 'in four days', 'in five days', 'in six days']
 const keeping = (id: string) => S.stock.some(s => s?.kept?.who === id)
 /** True if they have asked for it to be kept. */
+/** They have had it on, and it suited them, and there is not enough put by. */
+const NOT_TODAY: Record<string, string> = {
+  tilly: 'It sat well. I will bake more.', osric: 'I had already imagined being asked about it. Do put it back, before I begin to answer.', bettony: 'Take it off me, pet, quick, before I get used to it.', nettle: 'It fits. That\'s the worst of it.',
+  fennimore: 'It knew me at once, my dear. My purse did not.', dorrit: 'I\'d have run a whole round just to have people see that. I\'ll do an extra one.', marlow: 'Hm. My paw feels bare now.', barnaby: 'I had it on for a, um. For quite a long time, really. That was nice.',
+  isolde: 'I stood differently in it. I will try to remember how.', sable: 'It was mine for four seconds. I shall not appeal.', wick: 'It didn\'t rattle once. I was listening. No, I can\'t, but it didn\'t rattle.' }
+const sorry = (v: Visit, sc: number, poor: boolean) => { const l = v.trial && sc > 0.35 && poor ? NOT_TODAY[v.b.v.id] : ''; return l || line(v.b.v.shop.dear) }
 function reserve(ctx: Ctx, b: Body, i: number, price: number) {
   const s = S.stock[i]!, n = days(ctx, b.v, price); if (n === null || keeping(b.v.id) || S.stock.filter(x => x?.kept).length > 3) return false
   s.price = price; s.kept = { who: b.v.id, day: Math.floor(ctx.clock.day) + Math.max(1, n) }; bubble(ctx, b.v.id, head(b), KEEP[b.v.id].replaceAll('{n}', String(price)).replaceAll('{when}', WHEN[Math.max(1, n)]), 7); b.rig?.mood('happy'); dress(ctx); return true
@@ -146,13 +152,13 @@ function visitTick(ctx: Ctx, dt: number) {
     else if (v.phase === 'try') { /* it runs by itself, above */ }
     else if (v.phase === 'think') {
       if (v.t < 2.4) continue; const fair = fairOf(ctx, s!.id), ratio = s!.price / fair, will = willing(b.v, s!.id) * demand(ctx, s!.id) * (s!.id.startsWith('jw_') ? 1 : 1.06), sc = score(b.v, s!.id), jewel = s!.id.startsWith('jw_'), can = (p: number) => !jewel || days(ctx, b.v, p) === 0; v.t = 0
-      if (!v.first && jewel && sc > -0.15 && ratio <= will && !can(s!.price)) { if (!reserve(ctx, b, v.i, s!.price)) { bubble(ctx, b.v.id, head(b), line(sh.dear)); b.rig?.mood('sad') } v.phase = 'leave'; v.t = -3 }
+      if (!v.first && jewel && sc > -0.15 && ratio <= will && !can(s!.price)) { if (!reserve(ctx, b, v.i, s!.price)) { bubble(ctx, b.v.id, head(b), sorry(v, sc, true), 5); b.rig?.mood('sad') } v.phase = 'leave'; v.t = -3 }
       else if (v.first || ratio <= will && (sc > -0.15 || ratio < 0.8)) pay(ctx, v, s!.price)
       else if (sc <= -0.15) { bubble(ctx, b.v.id, head(b), line(sh.pass)); v.phase = 'leave' }
       else if (ratio <= will * 1.32 && can(Math.max(1, Math.round(will * fair * 0.98)))) {
         v.offer = Math.max(1, Math.round(will * fair * 0.98)); v.phase = 'offer'; bubble(ctx, b.v.id, head(b), line(sh.haggle).replaceAll('{n}', String(v.offer)), 14)
         const n = v.offer; v.it = { space: 'world', position: b.pos, radius: 4.2, priority: 3, prompt: () => v.phase === 'offer' ? `Settle on ${n}` : null, interact: () => { hush(b.v.id); pay(ctx, v, n) } }; ctx.interactables.add(v.it)
-      } else { bubble(ctx, b.v.id, head(b), line(sh.dear)); b.rig?.mood('sad'); v.phase = 'leave' }
+      } else { bubble(ctx, b.v.id, head(b), sorry(v, sc, ratio <= will * 1.32), 5); b.rig?.mood('sad'); v.phase = 'leave' }
     } else if (v.phase === 'offer') { if (v.t > 14) { v.t = 0; if (R() < 0.4 && (!s!.id.startsWith('jw_') || saved(ctx, b.v) >= s!.price)) pay(ctx, v, s!.price); else { bubble(ctx, b.v.id, head(b), line(sh.dear)); v.phase = 'leave'; if (v.it) ctx.interactables.delete(v.it); v.it = null } } }
     else if (v.phase === 'pay') { if (v.t > 3.4 && read(v)) { bubble(ctx, b.v.id, head(b), line(sh.thanks)); v.phase = 'leave'; v.t = 0 } }
     else if (v.t > 2.6) { b.rig?.mood('neutral'); bye(ctx, v) }

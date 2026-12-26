@@ -73,7 +73,7 @@ export function createPlayer(ctx: Ctx): Player {
   }
   /** Wedged where no way out is left, whoever put us there: after a moment of trying, a hop to the nearest free floor. */
   let wedged = 0, stuckX = 1e9, stuckZ = 0
-  const roomAt = (x: number, z: number) => { const y = floor(x, z, p.y + 0.3); if (!Number.isFinite(y) || Math.abs(y - p.y) > 1.3) return null; c1.set(x, y, z); W.copy(c1); push(W, R * 0.95, near, ctx.space, y, 0.1, 9, c1); return Math.hypot(W.x - x, W.z - z) < 0.03 && (ctx.space.id === 'world' || sunk(near, x, z, y, R) < 0.03) /* two pushes can cancel out */ ? y : null }
+  const roomAt = (x: number, z: number) => { const y = floor(x, z, p.y + 0.3); if (!Number.isFinite(y) || Math.abs(y - p.y) > 1.3 || ctx.space.shut?.(x, y, z)) return null; c1.set(x, y, z); W.copy(c1); push(W, R * 0.95, near, ctx.space, y, 0.1, 9, c1); return Math.hypot(W.x - x, W.z - z) < 0.03 && (ctx.space.id === 'world' || sunk(near, x, z, y, R) < 0.03) /* two pushes can cancel out */ ? y : null }
   const wayOut = () => {
     refresh() // can one still walk away, by whatever crooked path? A pocket a hand wide is no way out
     const x0 = p.x, z0 = p.z, seen = new Set([0]), todo = [0, 0]; for (let q = 0; q < todo.length; q += 2) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i = todo[q] + a, j = todo[q + 1] + b, id = i * 64 + j; if (seen.has(id)) continue; seen.add(id); if (roomAt(x0 + i * 0.1, z0 + j * 0.1) === null) continue; if (Math.hypot(i, j) > 7.5) return false; todo.push(i, j) }

@@ -1,4 +1,4 @@
-/** Fireflies that keep company with what lies in Elderwood. Real ones: small points, each on its own way, seen from far between the trunks. (halo.ts makes pools, and lets near ones flow together.) One draw call. */
+/** Golden ones, unlike the green ones of every summer night (flora/particles.ts): fireflies that keep company with what lies in Elderwood. Real ones: small points, each on its own way, seen from far between the trunks. (halo.ts makes pools, and lets near ones flow together.) One draw call. */
 import * as THREE from 'three'
 import { uniforms as U } from '../core/uniforms.ts'
 
@@ -11,7 +11,7 @@ const m = new THREE.ShaderMaterial({
     vec3 p = position + vec3(sin(t * (.33 + k * .3) + s) * (.45 + .4 * k), up + .16 * sin(t * .9 + s * 2.), cos(t * (.41 + k * .2) + s * 1.7) * (.45 + .4 * k));
     vec4 v = viewMatrix * vec4(p, 1.); float d = -v.z, ends = high > .5 ? smoothstep(3.5, 2.9, up) * smoothstep(.5, .8, up) : 1.; float b = .5 + .5 * sin(t * (1.1 + k * 1.3) + s * 3.); vK = ends * (.25 + .75 * b * b) * smoothstep(aFly.w, aFly.w * .7, d) * smoothstep(.6, 2., d) * mix(.8, 1.25, uNight);
     gl_Position = projectionMatrix * v; gl_PointSize = max(uTall * .018, uTall * .46 / max(d, 1.)) * step(.01, vK); }`,
-  fragmentShader: `varying float vK; void main(){ float r = length(gl_PointCoord - .5) * 2.; float a = (exp(-r * r * 20.) * 3. + .42 * pow(max(1. - r, 0.), 2.)) * vK; if (a < .004) discard; gl_FragColor = vec4(mix(vec3(.95, .78, .1), vec3(1., .97, .62), exp(-r * r * 26.)) * a, 1.); }`,
+  fragmentShader: `varying float vK; void main(){ float r = length(gl_PointCoord - .5) * 2.; float a = (exp(-r * r * 20.) * 3. + .42 * pow(max(1. - r, 0.), 2.)) * vK; if (a < .004) discard; gl_FragColor = vec4(mix(vec3(1., .52, .08), vec3(1., .9, .55), exp(-r * r * 26.)) * a, 1.); }`,
 })
 export const flies = Object.assign(new THREE.Points(g, m), { frustumCulled: false, renderOrder: 6, visible: false, name: 'gather:flies' }); flies.userData.noReflect = true
 flies.onBeforeRender = r => { m.uniforms.uTall.value = r.domElement.height }

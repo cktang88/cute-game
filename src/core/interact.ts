@@ -28,7 +28,7 @@ export const interactSystem: System = {
       const over = d > i.radius; if (over && !(late.on && i === interaction.current && d < Math.min(i.radius + late.more, late.most)) || Math.abs(i.position.y - p.y) > 3.5) continue
       const facing = d < 0.3 ? 1 : (dx * Math.sin(ctx.player.yaw) + dz * Math.cos(ctx.player.yaw)) / d
       const s = (i.priority ?? 0) * 10 - d + facing * 0.9 - (over ? 100 : 0)
-      const s1 = i === wanted ? s + 9 : s
+      /* only over what merely stands nearer. A thing of 1 or more has its place in the order already, and what somebody has put before it stays before it: the bucket beside the rod */ const s1 = i === wanted && (i.priority ?? 0) < 1 ? s + 9 : s
       if (s1 <= bs) continue
       const t = i.prompt(); if (t) { best = i; bs = s1; label = t }
     }

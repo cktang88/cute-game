@@ -22,6 +22,8 @@ export interface Space {
   colliders: Set<Collider>
   /** Extra walkable surfaces: return a height, or -Infinity when not over it. */
   platforms: Set<(x: number, z: number) => number>
+  /** Inside stone that is no collider (mountains), or beyond the edge of the world: no place to be set down in. Changes nothing. */
+  shut?: (x: number, y: number, z: number) => boolean
   /** Clamp a position to the playable area, in place. */
   clamp(p: THREE.Vector3): void
 }
@@ -84,6 +86,14 @@ export interface PlayerApi {
   look: CritterLook
   setLook(l: CritterLook): void
 }
+export interface Sport {
+  kind: 'ski' | 'board' | 'skate' | 'lift'
+  /** -1 a hard right turn .. 1 a hard left one */ lean?: number; /** 0 .. 1 how fast, for the wind and for folding up small */ pace?: number
+  /** skis: 0 .. 1 tips together to brake */ plough?: number; /** 0 .. 1 off the ground, legs drawn up */ air?: number; /** board, in the air: 0 .. 1 the back paw on its edge */ grab?: number
+  /** 0 .. 1, once through in about 2.6 s: over, sitting in the snow, up and shaken off. Leave it out when nobody is falling. */ tumble?: number
+  /** skates, each 0 .. 1: pushing off by turns; on one leg; turning on the spot (turn the yaw yourself); arms going like windmills */ stride?: number; glide?: number; spin?: number; wobble?: number
+  /** on the lift: what hangs from the feet */ gear?: 'ski' | 'board' | null; /** no poles on skis */ bare?: boolean; /** two colours of the skis, the board, the laces */ paint?: [string, string]
+}
 export interface Carry {
   /** Writes the place of the feet (sitting: of the seat) into p and returns the way they face. Called once a frame, before the camera. */ at(dt: number, p: THREE.Vector3): number
   sit?: boolean; /** walking pace shown by the legs */ speed?: number; /** radians, leaning back is positive */ tilt?: number
@@ -91,6 +101,7 @@ export interface Carry {
   /** World points the paws hold on to, left and right. */ hands?: [THREE.Vector3 | null, THREE.Vector3 | null] | null; /** The way the handle runs that each of them holds, in the world: the paw lies across it and closes round it, and `hands` is then the middle of the handle there. Left out: an open paw. */ bars?: [THREE.Vector3 | null, THREE.Vector3 | null] | null; /** sitting: -1 legs tucked back .. 1 stretched out */ kick?: number
   /** With the steady camera (settings.calmCamera) the lens keeps to this point instead of riding along: what it looks at, how far off, and from how high (radians). It has to move evenly by itself, or not at all.
    *  `yaw`: the side it looks from; the view then cuts there instead of gliding. */ eye?: { at: THREE.Vector3; dist: number; pitch: number; yaw?: number; /** also without the steady camera: for what moves fast */ always?: boolean }
+  /** On skis, a board, skates or the chairlift: how they stand just now, read every frame; the gear comes with it (src/critters/snow.ts). `at` gives the snow under their feet; on the lift, the seat. */ sport?: Sport
   /** It ended, by whatever way. */ off?(): void
 }
 export type Species = 'redpanda' | 'fox' | 'bunny' | 'otter' | 'hedgehog' | 'badger' | 'mouse' | 'squirrel' | 'frog' | 'owl' | 'deer' | 'cat' /** the keepers of the wide country; nobody else, and not for the player's own mirror */ | Keeper
@@ -100,7 +111,7 @@ export interface CritterLook {
   base: string; belly: string; accent: string; eyes: string
   /** 0.8 .. 1.2 */ size: number
   /** 0 .. 1 */ fluff: number
-  hat?: string; scarf?: string; necklace?: string; /** jewelry, one piece for each place (src/shop/jewelry): always a new array, never the old one changed */ jewels?: string[]; glasses?: string; bag?: string; /** the keepers' own clothes: oilskin, compass, shawl, apron, blanket (src/critters/garb.ts) */ coat?: string
+  hat?: string; scarf?: string; necklace?: string; /** jewelry, one piece for each place (src/shop/jewelry): always a new array, never the old one changed */ jewels?: string[]; glasses?: string; bag?: string; /** knitted mittens: red, blue, green, cream, plum */ mittens?: string; /** the keepers' own clothes: oilskin, compass, shawl, apron, blanket (src/critters/garb.ts) */ coat?: string
   /** 'patchwork' umbrella or 'leaf'; a species default when unset */ glider?: string
 }
 /** A posable critter body (player and villagers alike). */
