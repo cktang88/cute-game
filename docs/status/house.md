@@ -109,6 +109,10 @@ All exported from `src/house/use.ts`.
 - **The piano**: whoever plays sits, on a stool already standing there or on the piano's own, which comes out from under the keys. With something in the way they stand. Music starts once they sit and stops when they get up.
 - The oven is louder beside it (0.9), as audio measured.
 
+- **The driftwood limb** (`items/drift.ts`): `limb(b, r, from, to, thickness, { snag, bow, end, ends, lim })` and `plank(...)`. Branches grow out of the limb with its colour and grain running into them; scoops, flats, knots, splits; ends torn, worn or flat. Every wooden part of the set is made of it, the swing shelf, hatch table and net included. New piece: `drift-piece`.
+- **The limb judged alone, five rounds against photographs: 4, 5, 5, 6.5, 6. Not passed** (7.5 asked). From round 4 the judge was also told what 5, 7 and 9 mean, so those two scores are not strictly comparable with the first three. After round 5: no bend tighter than the wood is thick, branch roots take the trunk's exact colour; not judged since. Still said: even grain on long limbs, torn ends like card. The furniture made from it has not been judged.
+- Triangles: 27,000 (swing shelf) to 74,000 (rope chair); the wood in thin limbs is coarser on purpose.
+
 ## The lighthouse, inside
 - **A round room** (`round.ts` shell, `tower.ts` room, `items/lighthouse.ts` pieces): a stable door with its top half open, a stair up the wall on an iron string, three deep windows, stove, bunk, desk with the log, a table set for two, eleven keepers in black paper and a nail for the twelfth.
 - **To do there**: read the log, wind the clockwork (the weight climbs in its case), look at the keepers and the chess game, sit, up to the lamp, out.
