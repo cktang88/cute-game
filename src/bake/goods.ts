@@ -9,7 +9,7 @@ export interface Good { r: Recipe; fills: string[]; tone: Tone; /** sea salt ove
 export const encode = (r: string, fills: string[], tone: Tone, salt = false) => 'bk_' + [r, ...[...fills].sort((a, b) => plain(a).localeCompare(plain(b))), tone + (salt ? 's' : '')].join('.')
 export function decodeBake(id: string): Good | null {
   if (!id.startsWith('bk_')) return null
-  const p = id.slice(3).split('.'), r = recipe(p[0]), end = p[p.length - 1], tone = end[0], salt = end[1] === 's', fills = p.slice(1, -1)
+  const p = id.slice(3).split('.'), r = recipe(/* a dish that is no more: what somebody has of it is flatbread */ p[0] === 'shrimptoast' ? 'flat' : p[0]), end = p[p.length - 1], tone = end[0], salt = end[1] === 's', fills = p.slice(1, -1)
   if (!r || p.length < 2 || !/^[pgd]s?$/.test(end) || salt && !suits(r.id) || fills.length > (r.fill?.kinds ?? 0) || fills.some(f => !filling(f))) return null
   return { r, fills, tone: tone as Tone, ...salt && { salt } }
 }

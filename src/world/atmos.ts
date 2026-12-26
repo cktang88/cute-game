@@ -15,7 +15,7 @@ export const atmosUniform = { value: atmos }
 export const ATMOS_GLSL = /* glsl */`
 #ifndef ATMOS
 #define ATMOS
-uniform vec4 uAtmos[25]; // 24.x: valley mist, weather.ts
+uniform vec4 uAtmos[25]; // 24.x: valley mist, weather.ts; 24.y: fill in the Elderwood's shade, daylight.ts
 float aHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float aNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.);
   return mix(mix(aHash(i), aHash(i+vec2(1,0)), f.x), mix(aHash(i+vec2(0,1)), aHash(i+vec2(1,1)), f.x), f.y); }
@@ -108,6 +108,9 @@ if (uAtmos[6].w > .001) { vec3 psP = ((vec4(geometryPosition, 1.) - viewMatrix[3
 	// the hill behind the green looks away from the sun all day: a fill light of its own, so that it is a wood in daylight and not a dark wall
 	float psH = smoothstep(95., 45., distance(psP.xz, vec2(140., 152.))); if (psH > 0.) reflectedLight.indirectDiffuse *= 1. + vec3(1.75, 1.25, .15) * mix(.45, 1.55, smoothstep(-.4, .8, dot((vec4(geometryNormal, 0.) * viewMatrix).xyz, vec3(-.35, .80, -.49)))) * (uAtmos[6].w * psH * smoothstep(20., 45., distance(psP, cameraPosition)) * (1. - smoothstep(.02, .6, psS)));
 	} // what stands upright catches warm light thrown back by the ground
+// under the Elderwood's crowns, from late afternoon until morning: one sees where one walks (24.y, by where the player stands)
+if (uAtmos[24].y > .001) { float odS = dot(reflectedLight.directDiffuse, vec3(.2126, .7152, .0722)) / max(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)), .004) * PI, odU = smoothstep(-.1, .8, (vec4(geometryNormal, 0.) * viewMatrix).y);
+	reflectedLight.indirectDiffuse *= 1. + uAtmos[24].y * (1. - smoothstep(.3, 3., odS)) * mix(vec3(.8, .75, 1.), vec3(2.7, 2.6, 2.9), odU); }
 // lamplight: warm pools on the ground, on walls and on fur, from the lamps nearest the player
 if (uAtmos[9].z > .5) { vec3 lmP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz, lmN = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float lmE = 0., lmR = 0.; vec3 lmV = normalize(cameraPosition - lmP); float lmF = pow(1. - clamp(dot(lmN, lmV), 0., 1.), 3.5); int lmC = int(uAtmos[9].z);
 	for (int i = 0; i < 14; i++) { if (i >= lmC) break; vec4 lm = uAtmos[10 + i]; vec3 lmD = lm.xyz - lmP; float lmQ = dot(lmD, lmD); if (lmQ > 120. || lm.w <= 0.) continue; float lmW = 1. - lmQ / 120.; lmD *= inversesqrt(lmQ + .02); lmW *= lm.w * lmW / (.55 + lmQ * lmQ * .020 + lmQ * .1); lmE += lmW * clamp(dot(lmN, lmD) * .62 + .38, 0., 1.); lmR += lmW * smoothstep(.1, -.7, dot(lmV, lmD)); }

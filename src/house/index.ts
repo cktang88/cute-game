@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import type { Ctx, System } from '../core/types.ts'
 import { HU } from './mats.ts'
 import { FURN } from './items/index.ts'
-import { ROOMS, SPOTS, away, houseGround, inRoom, owned, planChanged, room, roomAt, type Room, type RoomId } from './plan.ts'
+import { ROOMS, SPOTS, away, theirs, houseGround, inRoom, owned, planChanged, room, roomAt, type Room, type RoomId } from './plan.ts'
 import { ceilAt } from './shell.ts'
 import { air, airLight, buildOutside, clockLight, outsideLight, sampleAt, state, sun, sunCol, zoneNow } from './light.ts'
 import { overCushions, STYLES, restyle, style, type StyleId, LIVE, SHELL, batches, flameMat, home, model, openZone, optsFor, own, refresh, shell, type Placed, trayDetail } from './home.ts'
@@ -33,6 +33,7 @@ import { oven } from './oven.ts'
 import { houseDev } from './dev.ts'
 import { cafeRoomSystem, reveil } from './cafe.ts'
 import { lighthouseSystem } from './tower.ts'
+import { clockroomSystem } from './clockroom.ts'
 export { enterLighthouse, leaveLighthouse, lighthouseRoom, type Tower } from './tower.ts'
 export { cafeDoor, cafeRoom, enterCafe, hangCup, leaveCafe, pathTo, seats, serve, station } from './cafe.ts'
 export { houseGround }
@@ -122,7 +123,7 @@ export const houseSystem: System = {
     ctx.items.register([...FURN.values()].map(f => ({ id: f.id, name: f.name, category: ['Paintings', 'Curios', 'Plants', 'Textiles', 'Rugs'].includes(f.group) || f.kind === 'small' ? 'decor' as const : 'furniture' as const, desc: f.desc, value: f.price, rarity: (f.price > 300 ? 3 : f.price > 150 ? 2 : f.price > 60 ? 1 : 0) as 0 | 1 | 2 | 3, color: '#b98a57', tags: ['house', f.group.toLowerCase(), f.col.toLowerCase()].filter(Boolean), build: () => { const b = new Build(); f.build(b, optsFor(f, {})); const g = b.done(); g.scale.setScalar(f.k ?? 1); g.userData.front = true; if (f.tank) { const t = makeTank(f.tank === 'bowl' ? ['fish-perch', 'fish-golden'] : ['fish-perch', 'fish-golden', 'fish-rudd', 'fish-tench'], f.tank === 'bowl' ? BOWL : TANK, 3); t.tick(0.02); g.add(t.group) } if (f.group === 'Paintings') g.userData.inks = 5; if (f.group === 'Paintings' || /^(gem-cabinet|midnight-bookcase|jewel-vitrine|fish-tank|fish-bowl)$/.test(f.id)) g.userData.clear = true; if (f.id.startsWith('plate-') && f.group === 'Paintings') g.userData.sheet = true; return g } })))
     startFor('bramble')
     ctx.save.slice('house', {
-      save: () => (trimAlbum(), { v: 1, style: style.id, chosen: home.chosen, known: home.known, bought: home.bought, books: !home.unbooked, dye: home.dye, items: placed().filter(p => p.room !== 'lighthouse').map(p => ({ ...p, x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3), r: +p.r.toFixed(4) })), next: home.next, owned: [...owned].filter(r => r !== 'lighthouse'), looks: home.looks, snaps, oven: oven.loaf, sets: home.sets, pics: home.pics }),
+      save: () => (trimAlbum(), { v: 1, style: style.id, chosen: home.chosen, known: home.known, bought: home.bought, books: !home.unbooked, dye: home.dye, items: placed().filter(p => !theirs(p.room)).map(p => ({ ...p, x: +p.x.toFixed(3), y: +p.y.toFixed(3), z: +p.z.toFixed(3), r: +p.r.toFixed(4) })), next: home.next, owned: [...owned].filter(r => r !== 'lighthouse'), looks: home.looks, snaps, oven: oven.loaf, sets: home.sets, pics: home.pics }),
       load: (d: any) => { home.items = (d.items as Placed[]).filter(p => FURN.has(p.id)); home.next = d.next; home.sets = d.sets ?? {}; for (const k of Object.values(home.sets)) { k.items = k.items.filter(p => FURN.has(p.id)); k.went = k.went.filter(p => FURN.has(p.id)) } home.setsRev++; home.pics = d.pics ?? {}; owned.clear(); for (const r of ROOMS) if (!r.cost && r.id !== 'terrace' && !away(r.id) || d.owned.includes(r.id)) owned.add(r.id); restyle(d.style ?? 'bramble'); home.chosen = !!d.chosen; oven.loaf = d.oven ?? null; oven.t = 99; home.known = d.known ?? []; home.dye = d.dye ?? {}; home.bought = d.bought ?? {}; home.unbooked = !d.books; home.looks = { ...structuredClone(style.looks), ...d.looks }; snaps.splice(0, 99, ...(d.snaps ?? [])); pending = null; home.shells.forEach(g => SHELL.remove(g)); home.shells.clear(); batches.forEach(b => LIVE.remove(b.g)); batches.clear(); home.ready = false; keys(); clearWay(false) },
     })
     ctx.events.on('space', ({ id }) => { if (id !== 'house') { apart = 0; brought = true; return } finishBuild(); bring(); const p = ctx.player.position, z = roomAt(p.x, p.z)?.zone ?? 'main'; if (z !== zoneNow()) { openZone(z) } refresh(true); lastHour = -9; lastCam.set(1e5, 0, 0); if (!home.chosen && !away(z) && !(globalThis as any).__nochoose) setTimeout(ask, 900) })
@@ -145,4 +146,4 @@ export const houseSystem: System = {
     apply(dt); if (probe(ctx) || mirrors(ctx, dt)) apply(0)
   },
 }
-export const houseSystems: System[] = [houseSystem, useSystem, decorSystem, raiseSystem, cafeRoomSystem, lighthouseSystem, { name: 'house-dev', setup: c => houseDev(c, moveTo) }]
+export const houseSystems: System[] = [houseSystem, useSystem, decorSystem, raiseSystem, cafeRoomSystem, lighthouseSystem, clockroomSystem, { name: 'house-dev', setup: c => houseDev(c, moveTo) }]

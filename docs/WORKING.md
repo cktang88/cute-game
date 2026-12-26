@@ -5,6 +5,7 @@
 **Read first:** docs/DESIGN.md, src/core/types.ts (contracts), src/world/layout.ts (the map and every spatial query), src/data/items.ts, src/main.ts (boot order).
 
 ## Rules
+- **Never anything gross** (the owner, 26 December, about the shrimps: "never do gross things"). No crawling, slimy, many-legged or heaped-up creatures, no worms, eels, slugs, rot, spit or raw flesh, neither in pictures nor in words. Small creatures are round, soft and clean, with a face; if in doubt, leave them out.
 1. **Own your folder.** Only edit files in your stream's folder. `src/core`, `src/data`, `src/world/layout.ts`, `src/main.ts`: additive changes only, in their own small commit. Keep the exports your folder's `index.ts` already has.
 2. **Small commits straight to `main`,** often: `git pull --rebase origin main && npm run check && npm run smoke && git push origin HEAD:main`. Never force-push. Never leave main broken. If somebody else's change broke it, tell them in your status file rather than rewriting their work. **When somebody pushes while your smoke runs:** if your smoke was green and what came in touches none of the files you changed, pull, run `npm run check` only, and push; smoke again just after, and mend at once if it is red. Run the whole smoke first when what came in touches `src/core`, `src/main.ts` or a file of yours.
 3. **Status:** keep `docs/status/<stream>.md` short and current: done, next, needs from others, latest judge scores. Only the director edits TODO.md.
