@@ -26,7 +26,7 @@ export class TartStage {
   }
   /** Fruit that has no picture of its own shares one: a heap, and the piece in the paw. */
   private wet = stains(MAX); private other = cutMat(); private is = ''
-  private cutAs(k: string) { if (this.is === k) return; this.is = k; const q = MORE[k]; this.other.set(q); this.heaps['*'].geometry = this.held['*'].geometry = cutGeo(q.cut) }
+  private cutAs(k: string) { if (this.is === k) return; this.is = k; const q = MORE[k]; this.other.set(q); this.heaps['*'].geometry = this.held['*'].geometry = cutGeo(q.cut, q.shape) }
   coat(a: string, b: string) { this.paw.coat(a, b) }
   reset() { this.rim.fill(0); this.baked = this.cream = this.glaze = this.lean = this.turn = 0; this.hot = this.showing = false; this.fruit = null; this.pieces = []; this.fall = 1; this.rested = new Float32Array(SECT).fill(-9); this.k = 0 }
   private frame(w: number, h: number, dt = 0) { this.sink += ((this.showing ? 1 : 0) - this.sink) * (settings.calmCamera || settings.reducedMotion ? 1 : 1 - Math.exp(-dt * 2.6)); const sk = this.sink; const a = w / Math.max(1, h), c = this.cam; c.aspect = a; c.fov = a < 1.1 ? 2 * Math.atan(0.262 / a) * 57.2958 : 25; c.updateProjectionMatrix(); /* it is laid from above, and looked at from a chair */ c.position.set(0.1 - 0.5 * sk, 7.1 - 3.1 * sk, 3.7 + 1.5 * sk); c.lookAt(0.03, 0.04 * sk, 0.16 - 0.06 * sk); c.updateMatrixWorld(); this.framed = true }
