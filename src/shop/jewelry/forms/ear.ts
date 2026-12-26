@@ -1,7 +1,7 @@
 /** Fifteen pairs of earrings. Each function makes one earring round x = 0; `k` is 1 for the left ear and -1 for the right. */
 import * as THREE from 'three'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
-import { outward, Smith, V, WOOD, at, circle, type Stone } from '../smith.ts'
+import { outward, polished, Smith, V, WOOD, at, circle, type Stone } from '../smith.ts'
 import { SIZES, type Detail, type Piece } from '../spec.ts'
 import { DOWN, EYE, F, LOW, UP, X, carve, flat, flower, halo, hangStone, hook, lathe, over, post, strand, swell, top as crown, wide } from './parts.ts'
 
@@ -55,7 +55,7 @@ const EARS: Record<string, (c: Ear) => void> = {
   huggie({ s, st, d, z, n, k }) {
     // a short wide band closed on a hinge; turned a little so the row of stones can be seen
     const R = z(0.062, 0.076, 0.096, 0.12), W = z(0.026, 0.032, 0.04, 0.05), T = z(0.011, 0.013, 0.016, 0.02), yaw = new THREE.Matrix4().makeRotationY(k * 0.62).setPosition(0, 0.72 - R, 0), Q = (a: number, q = R, x = 0) => V(x, Math.sin(a) * q, Math.cos(a) * q).applyMatrix4(yaw), k0 = s.made.length
-    const prof = [[-W, 0], [-W * 0.92, T * 0.8], [-W * 0.6, T], [W * 0.6, T], [W * 0.92, T * 0.8], [W, 0], [W * 0.9, -T * 0.5], [-W * 0.9, -T * 0.5], [-W, 0]], band = (a0: number, a1: number) => { const M = 60, ps: number[] = [], ix: number[] = []; for (let i = 0; i <= M; i++) { const a = a0 + (a1 - a0) * i / M; for (const [x, y] of prof) { const p = Q(a, R + y, x); ps.push(p.x, p.y, p.z) } } const w = prof.length; for (let i = 0; i < M; i++) for (let j = 0; j < w - 1; j++) { const q = i * w + j; ix.push(q, q + w, q + 1, q + 1, q + w, q + w + 1) } for (const [i, f] of [[0, 1], [M, 0]]) for (let j = 1; j < w - 2; j++) f ? ix.push(i * w, i * w + j, i * w + j + 1) : ix.push(i * w, i * w + j + 1, i * w + j); let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setIndex(ix); s.put(toCreasedNormals(outward(g), 0.7), WOOD[0]) }
+    const prof = [[-W, 0], [-W * 0.92, T * 0.8], [-W * 0.6, T], [W * 0.6, T], [W * 0.92, T * 0.8], [W, 0], [W * 0.9, -T * 0.5], [-W * 0.9, -T * 0.5], [-W, 0]], band = (a0: number, a1: number) => { const M = 60, ps: number[] = [], ix: number[] = []; for (let i = 0; i <= M; i++) { const a = a0 + (a1 - a0) * i / M; for (const [x, y] of prof) { const p = Q(a, R + y, x); ps.push(p.x, p.y, p.z) } } const w = prof.length; for (let i = 0; i < M; i++) for (let j = 0; j < w - 1; j++) { const q = i * w + j; ix.push(q, q + w, q + 1, q + 1, q + w, q + w + 1) } for (const [i, f] of [[0, 1], [M, 0]]) for (let j = 1; j < w - 2; j++) f ? ix.push(i * w, i * w + j, i * w + j + 1) : ix.push(i * w, i * w + j + 1, i * w + j); let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setIndex(ix); s.put(polished(toCreasedNormals(outward(g), 0.7)), WOOD[0]) }
     band(LOW - 0.35, UP - 0.12); band(UP + 0.62, P + UP - 0.38) // front and back; the post crosses the gap at the top
     const hinge = LOW - 0.365; s.wire([Q(hinge, R + 0.002, -W * 0.95), Q(hinge, R + 0.002, W * 0.95)], T * 0.95, { seg: 4, wood: true }); s.wire([Q(UP - 0.13, R + T * 0.2), Q(UP + 0.2, R + 0.002), Q(UP + 0.64, R + T * 0.2)], 0.0068, { seg: 10, wood: true }); s.lobe = Q(UP + 0.25)
     for (const x of [-1, 1]) s.grains(Array.from({ length: 30 }, (_, i) => Q(LOW - 0.25 + i / 29 * (P - 0.05), R + T * 0.72, x * W * 0.86)), T * 0.36)
