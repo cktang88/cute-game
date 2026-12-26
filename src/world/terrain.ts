@@ -13,6 +13,7 @@ import { CONTACT_GLSL, contactUniforms, OUTER_GLSL, outerUniforms } from './cont
 import { TRAMPLE_GLSL, trampleUniforms } from './trample.ts'
 import { PRINT_GLSL, printUniforms } from './prints.ts'
 import { HOLE_GLSL, holeUniforms } from './hole.ts'
+import { cutGlsl } from '../through/way.ts'
 import { createBars } from './wide/bars.ts'
 import { createGuards } from './wide/guard.ts'
 import { createOldWood } from './wide/oldwood.ts'
@@ -323,8 +324,8 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
     // Every piece shares the identity transform. Skip five vertex texture
     // reads for the batch id and matrix. Fused boulders need their matrices.
     if (!prop && !cliff) s.vertexShader = '#undef USE_BATCHING\n' + s.vertexShader
-    s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + LAND + (prop ? '#define PROP\n' : '') + (shore ? '#define SHORE\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + (wide ? SKY_GLSL + TRAMPLE_GLSL + PRINT_GLSL + LIE_GLSL + HOLE_GLSL + GIANT_GLSL + 'uniform float uTide;\n' : shore ? PRINT_GLSL : '') + colour.replace('//WIDEGLSL', wide ? OUTER_GLSL : ''))
-      .replace('#include <map_fragment>', (wide ? 'if (dugOut(vW.xz)) discard;\n' : '') + 'diffuseColor.rgb = terrainAlbedo();')
+    s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + LAND + (prop ? '#define PROP\n' : '') + (shore ? '#define SHORE\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + (wide || shore ? cutGlsl : '') + (wide ? SKY_GLSL + TRAMPLE_GLSL + PRINT_GLSL + LIE_GLSL + HOLE_GLSL + GIANT_GLSL + 'uniform float uTide;\n' : shore ? PRINT_GLSL : '') + colour.replace('//WIDEGLSL', wide ? OUTER_GLSL : ''))
+      .replace('#include <map_fragment>', (wide ? 'if (dugOut(vW.xz) || cutThrough(vW)) discard;\n' : shore ? 'if (cutThrough(vW)) discard;\n' : '') + 'diffuseColor.rgb = terrainAlbedo();')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRough;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(tNrm, 0.)).xyz);')
       .replace('#include <emissivemap_fragment>', wide ? '#include <emissivemap_fragment>\nif (tFilm > .01){ vec3 V = normalize(cameraPosition - vW), Nf = normalize(tNrm * vec3(.25, 1., .25)), R = reflect(-V, Nf); R.y = abs(R.y) + .01; float F = .03 + .97 * pow(1. - max(dot(Nf, V), 0.), 5.); diffuseColor.rgb *= 1. - F * tFilm; totalEmissiveRadiance += skyAll(normalize(R)) * F * tFilm; }' : '#include <emissivemap_fragment>')

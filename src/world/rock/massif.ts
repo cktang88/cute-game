@@ -12,6 +12,7 @@ import type { Block } from './stack.ts'
 import { crown, mass, past, wear } from './weather.ts'
 import { theStand } from '../flora/place.ts'
 import { PALETTES, stoneMaterial } from './material.ts'
+import { uv } from '../../through/way.ts'
 import { seeThrough } from '../../critters/veil.ts'
 
 /** Things to use that stand on steep ground: [x, z, metres to leave free]. */
@@ -38,6 +39,8 @@ export function askMassif(ctx: Ctx) {
     try { const w = new Worker(new URL('./massif.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = e => { w.terminate(); done(e.data) }; w.onerror = e => { e.preventDefault(); w.terminate(); here() }; w.postMessage(rim) } catch { here() } })
 }
 /** Every mountain stone that comes near a place, by cells of 16 m. */
+/** The two ends of the way through (src/through) stand free of trees. */
+const nearWay = (x: number, z: number) => { const [u, v] = uv(x, z); return u > 203 && u < 222 && Math.abs(v) < (u < 209 ? 2.6 : 5.6) || u > 300 && u < 326 && Math.abs(v - 6) < 5 }
 const cells = new Map<string, Block[]>(), C = 16, at = (x: number, z: number) => cells.get(Math.floor(x / C) + ',' + Math.floor(z / C))
 const big = (cuts: Cut[]) => { const was = wear.firm; wear.firm = FIRM; try { return mass(cuts) } finally { wear.firm = was } }
 /** Upper side of the mountains at a place, -Infinity where there are none. */
@@ -45,6 +48,8 @@ export function massifTop(x: number, z: number) { const l = at(x, z); let h = -I
 /** The ground here lies inside a mountain: nothing grows. */
 /** How many metres of stone are round a point; nought in the open. For the tests. */
 export function massifDepth(x: number, y: number, z: number) { const l = at(x, z); let d = 0; if (l) for (const b of l) for (const k of b.solids) d = Math.max(d, -past(big(k), x / UNIT, y / UNIT, z / UNIT) * UNIT); return d }
+/** Metres to the nearest mountain stone, below nought within it. */
+export function massifDist(x: number, y: number, z: number) { const l = at(x, z); let d = 9; if (l) for (const b of l) for (const k of b.solids) d = Math.min(d, past(big(k), x / UNIT, y / UNIT, z / UNIT) * UNIT); return d }
 export const underMassif = (x: number, z: number) => massifTop(x, z) > heightAt(x, z) + .4
 /** Solid as seen: nobody walks into the stone, and whoever comes down on top stands on it. */
 function harden(ctx: Ctx, blocks: Block[]) {
@@ -63,7 +68,7 @@ function harden(ctx: Ctx, blocks: Block[]) {
   W.shut = (x, y, z) => !canGo(x, z) || inside(x, y, z) > .1
   W.platforms.add(massifTop)
   // trees that would stand in the stone are gone before the forest is drawn; what is sown later still reads the forest as it grew
-  const st = theStand(); for (const l of [st.trees, st.saplings, st.logs, st.stumps] as { x: number; z: number }[][]) { let n = 0; for (const t of l) if (!underMassif(t.x, t.z)) l[n++] = t; l.length = n }
+  const st = theStand(); for (const l of [st.trees, st.saplings, st.logs, st.stumps] as { x: number; z: number }[][]) { let n = 0; for (const t of l) if (!underMassif(t.x, t.z) && !nearWay(t.x, t.z)) l[n++] = t; l.length = n }
 }
 export async function raiseMassif(ctx: Ctx) {
   if (!coming) return; const { tiles, blocks } = await coming; harden(ctx, blocks); const grp = new THREE.Group(); grp.name = 'Mountains'; ctx.spaces.world.scene.add(grp)
