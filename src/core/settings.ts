@@ -2,6 +2,7 @@
 import type { Quality } from './types.ts'
 import { store } from './store.ts'
 export interface Settings {
+  /** The small number of frames a second, bottom left. */ fps: boolean
   quality: Quality | 'auto'
   /** 0..1 each */ master: number; music: number; ambience: number; effects: number; voices: number
   /** how long the quiet between two pieces of music is */ musicHow: 'often' | 'sometimes' | 'rarely'
@@ -19,7 +20,7 @@ export interface Settings {
   /** Developer mode: the lands that are not finished may be walked too. Takes effect after a reload. */ openLands: boolean
 }
 const KEY = 'mosswick-settings'
-export const DEFAULT_SETTINGS: Settings = { quality: 'auto', master: 0.8, music: 0.7, ambience: 0.8, effects: 0.8, voices: 0.7, musicHow: 'often', sensitivity: 1, invertY: false, follow: 'gentle', calmCamera: true, fov: 50, textScale: 1, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, hints: true, easyFishing: false, guide: 'full', dev: false, openLands: false }
+export const DEFAULT_SETTINGS: Settings = { fps: true, quality: 'auto', master: 0.8, music: 0.7, ambience: 0.8, effects: 0.8, voices: 0.7, musicHow: 'often', sensitivity: 1, invertY: false, follow: 'gentle', calmCamera: true, fov: 50, textScale: 1, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, hints: true, easyFishing: false, guide: 'full', dev: false, openLands: false }
 let stored: Partial<Settings> = {}; try { stored = JSON.parse(store.get(KEY) ?? '{}') ?? {} } catch { /* unreadable: the defaults will do */ }
 if (stored.calmCamera === undefined && stored.follow === 'firm') delete stored.follow // firm was the default when it was written, not a choice, and it made people seasick
 export const settings: Settings = { ...DEFAULT_SETTINGS, ...stored }

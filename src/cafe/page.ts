@@ -14,13 +14,13 @@ export const nameOf = (o: Ask) => o.menu ? MENU[o.menu].name : o.kind === 'milk'
 /** Whoever made it by hand once can make it again. */
 export const remember = (d: Drink) => { const k = keyOf({ ...d, milk: !!d.art }); C.same[k] = { menu: d.menu, kind: d.kind, art: d.art, mixed: d.mixed, n: (C.same[k]?.n ?? 0) + 1 } }
 export const askOf = (s: Same): Ask => ({ kind: s.kind, milk: !!s.art || !!s.menu && MENU[s.menu].milk, menu: s.menu })
-const LOOK: Partial<Record<MenuId, [low: string, high: string, ice: number]>> = { americano: ['#5a2f16', '#8a5228', 0], longblack: ['#4a2511', '#b07a40', 0], icedlatte: ['#f1e4cf', '#7a4522', 1], icedamericano: ['#6b3718', '#4a2410', 1], coldbrew: ['#4a2814', '#3a1d0e', 1], cortado: ['#a8713f', '#d9b183', 0] }
+const LOOK: Partial<Record<MenuId, [low: string, high: string, ice: number]>> = { americano: ['#5a2f16', '#8a5228', 0], longblack: ['#4a2511', '#b07a40', 0], icedlatte: ['#f1e4cf', '#7a4522', 1], icedamericano: ['#6b3718', '#4a2410', 1], coldbrew: ['#4a2814', '#3a1d0e', 1], cortado: ['#a8713f', '#d9b183', 0], longjing: ['#a9b04f', '#c9cb84', 0] }
 const pics = new Map<string, string>()
 /** Printed from the same small cup that stands on their table. */
 function picture(o: Ask) {
   const k = keyOf(o), was = pics.get(k); if (was) return was; const look = o.menu && LOOK[o.menu], c = h('canvas'); c.width = c.height = 128
   /* a plain heart, drawn: a photograph would come too late, and would not print */ const x = c.getContext('2d')!; x.fillStyle = o.kind === 'matcha' ? '#8fae52' : o.kind === 'milk' ? '#f6ecd6' : '#9a5a34'; x.fillRect(0, 0, 128, 128); x.fillStyle = o.kind === 'milk' ? '#d99a2b' : '#f8efdd'; x.beginPath(); x.moveTo(64, 104); x.bezierCurveTo(8, 66, 26, 22, 64, 48); x.bezierCurveTo(102, 22, 120, 66, 64, 104); x.fill()
-  const g = cupModel(look ? { kind: 'coffee', menu: o.menu, mixed: { name: '', note: '', low: look[0], high: look[1], ice: look[2] } } : { kind: o.kind, ...(o.milk ? { art: { name: '', note: '', img: c.toDataURL() } } : {}) }); let own: THREE.Texture | null = null
+  const g = cupModel(look ? { kind: o.kind, menu: o.menu, mixed: { name: '', note: '', low: look[0], high: look[1], ice: look[2] } } : { kind: o.kind, ...(o.milk ? { art: { name: '', note: '', img: c.toDataURL() } } : {}) }); let own: THREE.Texture | null = null
   if (o.milk && !look) { own = new THREE.CanvasTexture(c); own.colorSpace = THREE.SRGBColorSpace; const m = (g.children.at(-1) as THREE.Mesh).material as THREE.MeshStandardMaterial; m.map = own; m.emissiveMap = null; m.emissive.set('#000000'); m.color.set('#ffffff') }
   const b = new THREE.Box3().setFromObject(g), r = b.getSize(new THREE.Vector3()).length() / 2, u = snapshot(g, b.getCenter(new THREE.Vector3()), r * (look ? 4 : 3), 192, -0.3, look ? 0.42 : 0.95); own?.dispose(); pics.set(k, u); return u
 }

@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { launch, make, sleep } from './player.mjs'
 const names = readdirSync(new URL('./saves', import.meta.url)).filter(f => f.endsWith('.json') && f.includes(process.argv[2] ?? '')); if (!process.argv.includes('nobuild')) await make()
-let bad = 0; const g = await launch({ save: '{}' }), p = g.page, count = l => Array.isArray(l) ? l.length : l && typeof l === 'object' ? Object.keys(l).length : 0
+let bad = 0; const g = await launch({ look: false, save: '{}' }), p = g.page, count = l => Array.isArray(l) ? l.length : l && typeof l === 'object' ? Object.keys(l).length : 0
 for (const f of names) {
   const raw = readFileSync(new URL('./saves/' + f, import.meta.url), 'utf8'), A = JSON.parse(raw), fails = [], ok = (n, v, x) => { if (!v) fails.push(`${n}: ${JSON.stringify(x)}`) }
   await p.evaluate(s => { window.__nosave = true; localStorage.setItem('mosswick-save-1', s) }, raw); g.logs.length = 0; await g.reload(); await sleep(300)

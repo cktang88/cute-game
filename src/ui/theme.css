@@ -65,6 +65,7 @@ button, input, select, textarea { font: inherit; color: inherit }
 button { border: 0; background: none; padding: 0; cursor: pointer; text-align: inherit }
 svg { display: block }
 #game, #game canvas { position: fixed; inset: 0; display: block }
+#game .still { width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity .16s } #game .still.on { opacity: 1 }
 #ui { position: fixed; inset: 0; pointer-events: none; z-index: 5 } #ui > * { pointer-events: auto }
 #fade { position: fixed; inset: 0; background: #0f2b29; opacity: 0; pointer-events: none; transition: opacity .35s; z-index: 8 } #fade.on { opacity: 1 }
 

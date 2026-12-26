@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import { launch, make, sleep } from './player.mjs'
 const o = Object.fromEntries(process.argv.slice(2).map(a => a.split(/=(.*)/s).slice(0, 2))); if (o.save) o.save = readFileSync(o.save, 'utf8'); if (!o.nobuild) await make()
-const g = await launch(o), p = g.page, KB = p.keyboard, cdp = await p.context().newCDPSession(p), rows = []; await g.begin(); for (let i = 0; i < 40 && !o.save && !await p.evaluate(() => __game.ctx.ui.openPanel); i++) await sleep(500); await KB.press('Escape'); await cdp.send('HeapProfiler.enable')
+const g = await launch({ look: false, ...o }), p = g.page, KB = p.keyboard, cdp = await p.context().newCDPSession(p), rows = []; await g.begin(); for (let i = 0; i < 40 && !o.save && !await p.evaluate(() => __game.ctx.ui.openPanel); i++) await sleep(500); await KB.press('Escape'); await cdp.send('HeapProfiler.enable')
 const { processInfo } = await (await p.context().browser().newBrowserCDPSession()).send('SystemInfo.getProcessInfo'), pid = processInfo.filter(q => q.type === 'renderer').map(q => q.id)
 const close = async () => { for (let i = 0; i < 12 && await p.evaluate(() => __game.ctx.ui.openPanel || __ui.talk.active); i++) { const n = await p.locator('.dlg.on .opt').count(); await KB.press(n ? '1' : 'Escape', { delay: 60 }); await sleep(450) } }
 for (let lap = 1; lap <= +(o.laps ?? 8); lap++) {
