@@ -48,7 +48,7 @@ These lines are in the game already. They are the reason to care whether the yea
 
 # 1. The Saltings
 
-**Keeper: Pell.** A grey seal in an oilskin and a knitted hat, if critters can; round, tidy, large dark eyes. *They* in our notes.
+**Keeper: Pell.** A puffin in an oilskin and a knitted hat; round, tidy, upright, and a beak much more colourful than anything Pell would say about it. *They* in our notes.
 **Wants** to be answered. **Hides** that they know very well who used to answer.
 **Voice:** acknowledges everything, once in a conversation with "Received." (Sable's "Noted" is held against you. Pell's "Received" is put somewhere safe.) No apologies: that is Osric. Repeats back the part that matters. Offers you two possible replies when one would do. Formal as a form, and delighted by every single thing you say. Never sarcastic, never a sailor: no "aye", no ropes, no weather proverbs (that is Marlow's ground).
 
@@ -74,7 +74,7 @@ The letter comes with Dorrit's round, the morning after the pass opens. It is in
 | # | On the screen | What happens | Done when |
 |---|---|---|---|
 | 1 | Go south to the lighthouse | Pell receives you. Trouble in four lines. Tea, the second cup. | talked to Pell |
-| 2 | Turn the great light with Pell | Up on the gallery. Tons of glass move under one finger. You stop it where Pell always stops it, by day or by night, and look along it: across the flats something round lies face down. "Ah," says Pell. "You have seen it as well. Received." | light stopped at the gap |
+| 2 | Turn the great light with Pell | Up on the gallery. Tons of glass move under the tip of one wing. You stop it where Pell always stops it, by day or by night, and look along it: across the flats something round lies face down. "Ah," says Pell. "You have seen it as well. Received." | light stopped at the gap |
 | 3 | Go down to the fallen mirror | explore's `p-tidemirror` takes over, with its own lines for the panes, the wheel and the turning. | |
 | 3a | Find a pearl on the flats | Pell gives you the box and Ansel's slip as you leave, or the first time you ask about the empty ring. The step names whatever stone the ring will really take. | a stone that fits |
 | 3b | Make a jewel for the ring | At your own bench. Any form, any metal. Nothing to do if you already have a piece with such a stone. | a piece that fits |
@@ -115,7 +115,7 @@ The second cup is yours from then on. The page: *Thursday. Asked. No answer. Per
 
 # 2. Elderwood
 
-**Keeper: Hobday,** a mole with a brass compass and very thick glasses. **Wants** to be looked for. **Hides** that he left his door open. *He.*
+**Keeper: Hobday,** a sloth with a brass compass and very thick glasses. Eleven years has been, to him, a longish afternoon. **Wants** to be looked for. **Hides** that he left his door open. *He.*
 **Voice:** gives directions to everything, feelings included. Admits to nothing but edges: "That is not on this sheet."
 > "You go straight on at cross, you bear left at sorry, and if you come to a shed you have gone too far."
 
@@ -127,26 +127,26 @@ The second cup is yours from then on. The page: *Thursday. Asked. No answer. Per
 **For good:** the Old Mother flowers. The valley's map has its corner.
 
 # 3. The Drowned Wood
-**Keepers: Hatch and Weir,** twin water voles, two banks, one ferry each. **Voice:** Hatch says half of a sentence, and Weir, over the water, crossly, the other half, neither admitting it. **You see first** two lamps, two bells rung at six, two suppers. **They believe** that the other one is waiting for an apology, and neither can remember for what. **True:** the Heron's foot takes two to lift, at the same moment, from both banks.
+**Keepers: Hatch and Weir,** twin beavers, two banks, one ferry each. **Voice:** Hatch says half of a sentence, and Weir, over the water, crossly, the other half, neither admitting it. **You see first** two lamps, two bells rung at six, two suppers. **They believe** that the other one is waiting for an apology, and neither can remember for what. **True:** the Heron's foot takes two to lift, at the same moment, from both banks.
 **Lead `drowned`, "Two bells at six":** Call the ferry / Cross to the other bank / Carry what each will not say (it changes on the way: you choose how) / Put the bell frogs in tune / Step where the herons step (sign of Stone) / Set a jewel in the Heron Lock / Ring both bells at once.
 **Slip:** *Dark, with something moving in it. Two people wrote to me about this in one day, and I am sorry if I answered the wrong one.*
 **Answers at home:** Barnaby. The heron stands in the low pool in the morning. He does not sneeze. And Marlow, on the river: "Lost my heron. Don't tell me where it's gone. Is it eating?" **Said first by** Marlow, who trained them both and will not say which was better.
 
 # 4. Harrow Heath
-**Keeper: Tamsin,** a hare with a crook and no sheep. **Voice:** calls everything as though it were a long way off, then remembers that you are next to her. **You see first** a whistle, a dog-basket, forty bells on hooks, and nothing on the hill. **She believes** that the flock left because she once said, out loud, that she would give anything for a quiet day. **True:** thistle sheep steer by the harp, and it fell silent.
+**Keeper: Tamsin,** a highland cow with a crook and no sheep, and a fringe that she has to blow out of her eyes to look at an empty hill. **Voice:** calls everything as though it were a long way off, then remembers that you are next to her. **You see first** a whistle, a dog-basket, forty bells on hooks, and nothing on the hill. **She believes** that the flock left because she once said, out loud, that she would give anything for a quiet day. **True:** thistle sheep steer by the harp, and it fell silent.
 **Lead `heath`, "Forty bells and no sheep":** Follow the bells up to the heath / Fetch a sheep out of Tilly's yard / Turn the vanes to steer the wind (sign of Wind) / Free the harp's cables / Set a jewel in its heart / Let the wind in.
 **Slip:** *Red, and not too heavy. It will be blown about. I am sorry, I tried it in a draught and lost the first.*
 **The first sheep** has been in the game since the first week: "I had sheep in the yard. Not my sheep. I don't know anybody with sheep." You know somebody now. It goes home by umbrella.
 **Answers at home:** Tilly. If her mill turns: "It is in tune. I did not know that it was out." If it does not: "There is a hum. It is not wind. It is a hum." **Said first by** Isolde, whose ballroom shawl came from there and is nearly through at the elbow.
 
 # 5. The Amberlands
-**Keeper: Umber,** a pangolin, a potter, dust to the elbows. **Voice:** goes by sound. Knocks on things and listens: a pot, a door, what you have just said. "That rang." "That one has a crack in it, try it again." Cheerful, blunt about faults, never about yours. **You see first** a hundred raw pots in rows, waiting. **She believes** that her hands have gone, because everything in the last firing cracked. **True:** the kiln had lost its breath and cooled in a night. The pots were the best she ever made.
+**Keeper: Umber,** a koala, a potter, dust to the elbows. **Voice:** goes by sound. Knocks on things and listens: a pot, a door, what you have just said. "That rang." "That one has a crack in it, try it again." Cheerful, blunt about faults, never about yours. **You see first** a hundred raw pots in rows, waiting. **She believes** that her hands have gone, because everything in the last firing cracked. **True:** the kiln had lost its breath and cooled in a night. The pots were the best she ever made.
 **Lead `amber`, "A hundred pots, not one fired":** Follow the raw pots to the kiln / Throw one bowl beside her / Wake an ember fox for its warmth / Lead the light down the canyon (sign of Sun) / Set a jewel in the Great Kiln / Open its mouth.
 **Slip:** *Fire, but calm. I am sorry, that is all that the letter said, and I have been thinking about it ever since.*
 **Answers at home:** Bettony. Alder bought all his jam pots there, the brown ones with a thumbprint. Then they stopped coming, and he wrote twice and thought that he must have said something. She has two left and keeps nothing in them. The first pot out of the kiln is brown, and has a thumbprint: "He'd have had something to say, pet. He'd have said, *about time.*" **Said first by** Fennimore, who has a cracked bowl from there and is, for once, not selling it.
 
 # 6. Whitecap
-**Keeper: Edda,** a marmot who ought to have been asleep for seven years. Up here the cold weeks never leave, and never settle into a proper winter that one could sleep through. **Voice:** much too awake. Notices everything, one thing at a time, in a whisper, and answers what you were about to say. "You have a snowflake on your left ear. It is new." "Yes, you may. The other chair." **You see first** a telescope under a tarpaulin, and a bed that is made. **She believes** that she did it: on the last clear night she wished on a star for one night off. **True:** the Orrery had stopped, and the clouds with it. It was one of the falling stars that never minded.
+**Keeper: Edda,** a polar bear who ought to have been asleep for seven years. Up here the cold weeks never leave, and never settle into a proper winter that one could sleep through. **Voice:** much too awake. Notices everything, one thing at a time, in a whisper, and answers what you were about to say. "You have a snowflake on your left ear. It is new." "Yes, you may. The other chair." **You see first** a telescope under a tarpaulin, and a bed that is made. **She believes** that she did it: on the last clear night she wished on a star for one night off. **True:** the Orrery had stopped, and the clouds with it. It was one of the falling stars that never minded.
 **Lead `whitecap`, "One night off":** Climb to the cabin under the snow / Keep the fire while she sleeps / Find the owlets by their eyes / Lay the ice maps on the sky (sign of Star) / Set a jewel in the Orrery / Wind it for one night.
 **Slip:** *Clear, for somebody who looks through things. I am sorry about the fingerprints.*
 **Answers at home:** Wick, whose clock was always meant to be set by it. If he has put it right: "She says that it was slow, for years, and always by the same amount, and she thought, that is not a mistake, that is a person. No, sorry. I'm all right." If he has not: "She says it's slow. I know. I know it is. I'm, could you hold this?" **Said first by** Osric, who misses four particular stars and names them.
@@ -173,7 +173,7 @@ He does not want the house. He has taken a room over the bakery, and would like 
 ---
 
 # Who needs what, for the Saltings
-- **critters:** Pell (seal, oilskin, hat); washing a cup, turning the lens with one finger, *not looking*. Crabs: a pane as the brightest thing in the row, given up for a brighter one.
+- **critters:** Pell (`puffin`, oilskin, hat); washing a cup, turning the lens with the tip of one wing, *not looking*. Crabs: a pane as the brightest thing in the row, given up for a brighter one.
 - **explore:** the light stops at one bearing on every turn; `turn the great light` by hand on the gallery, done when it is stopped at the gap; a seat for two up there; one pane with the crabs; an event when `work-tide` is done. Then a way for the beam to reach the valley's sky, and `ninthLantern` to be raised and lowered.
 - **gather:** pearl, sea glass and carnelian as items. **jewelry** (or shop): the three as gems at the bench.
 - **world:** the pass, open only when the land is finished; two inches of tide in the river.
