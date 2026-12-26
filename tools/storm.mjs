@@ -1,0 +1,93 @@
+/* Tries to break the panels: every one from every other, every key while each is open, then a long run of random keys, pad buttons, clicks, letters, talks and window sizes.
+   After each step: one panel at most, the game locked exactly while something is up, time running again afterwards, and Escape always gets you out.
+   node tools/storm.mjs [pairs|keys|wild|text] [--seed 3] [--n 400] [--size 390x844] [--scale 1.5] */
+import { open } from './lib.mjs'
+import { PANELS, show } from './panels.mjs'
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1] }, part = /^\w+$/.test(process.argv[2] ?? '') ? process.argv[2] : null, want = p => !part || part === p
+const g = await open({ w: 1280, h: 720, q: 'low' }), p = g.page; let bad = 0; const fails = new Map(), fail = (k, m) => { bad++; const l = fails.get(k) ?? []; l.push(m); fails.set(k, l) }
+// the ones that open at once, without a tab to press or a room to walk into
+const PLAIN = Object.entries(PANELS).filter(([k, s]) => !/z\(|deco\(|tab\(|dialogue|registerOrders/.test(s) && !/^(journal-(plants|rocks|people|things|places|mended|songs|fish|trays|lands|letters|wish|quiet)|controls-touch|tend-priced|letter)$/.test(k))
+await p.evaluate(async plain => {
+  const G = __game, c = G.ctx, U = __ui, L = window.LOCKS = new Set(), lock = c.input.lock.bind(c.input); c.input.lock = n => { const u = lock(n), k = { n }; L.add(k); return () => { u(); L.delete(k) } }; const M = u => import(/* @vite-ignore */u), S = (await M('/src/shop/state.ts')).S, H = window.__house; G.render = () => {}
+  const pic = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224"><circle cx="112" cy="112" r="100" fill="#c0265a"/></svg>'); c.items.icon = () => pic
+  for (const cat of ['flower', 'mushroom', 'fruit', 'nut', 'crop', 'seed', 'gem', 'material', 'keepsake', 'decor', 'furniture']) for (const d of c.items.list(cat)) c.inventory.add(d.id, 2); c.inventory.petals = 2000
+  const AF = Object.getPrototypeOf(async () => {}).constructor, z = () => new Promise(r => setTimeout(r)), read = t => { const i = [...c.interactables].find(i => { try { return (typeof i.prompt == 'function' ? i.prompt() : i.prompt) == t } catch { return false } }); if (!i) throw Error('nobody offers "' + t + '"'); i.interact(c) }
+  const pad = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }
+  window.W = { z, pad, plain: Object.fromEntries(plain.map(([k, s]) => [k, () => new AF('c', 'U', 'M', 'S', 'z', 'read', 'H', s)(c, U, M, S, z, read, H)])),
+    padOn: on => { navigator.getGamepads = () => on ? [pad] : [] },
+    /** What is wrong right now, or ''. */
+    wrong() {
+      const live = [...document.querySelectorAll('.panel:not(.out)')], id = c.ui.openPanel, out = [], busy = !!id || U.talk.active || document.documentElement.classList.contains('talking') || U.title.on || !!document.querySelector('.house-snapmode,.house-deco')
+      if (live.length !== (id ? 1 : 0)) out.push(`${live.length} panels on screen, the game says ${id}`); if (id && live[0]?.dataset.id !== id) out.push(`${live[0]?.dataset.id} is up, the game says ${id}`)
+      if (id && !c.input.locked) out.push(id + ' open and the player still walks'); if (!busy && c.input.locked && c.player.state !== 'action') out.push('nothing up and the player is locked by ' + [...LOCKS].map(l => l.n))
+      if (document.documentElement.classList.contains('panel-open') !== !!id) out.push('the page thinks a panel is ' + (id ? 'closed' : 'open')); if (!busy && c.clock.paused) out.push('time stands still with nothing up'); return out.join('; ')
+    },
+    async clear() { for (let i = 0; i < 8 && (c.ui.openPanel || U.talk.active); i++) { c.ui.close(); while (U.talk.t) U.talk.end(); await new Promise(r => setTimeout(r, 5)) } c.clock.paused = false; await z() } }
+  W.padOn(false); G.step(0.05)
+}, PLAIN)
+await p.evaluate(() => { for (let i = 0; i < 40; i++) __game.step(0.05) })
+const press = async k => { await p.keyboard.press(k); await p.evaluate(() => { __game.step(0.05); return W.z() }) }
+/** Escape until nothing is up; how many it took, or what stands in the way. */
+const out = async () => { for (let i = 0; i < 16; i++) { if (await p.evaluate(() => !__game.ctx.ui.openPanel && !__ui.talk.active && !document.querySelector('.house-snapmode'))) { const w = await p.evaluate(() => W.wrong()); return w || i } await press(await p.evaluate(() => !__game.ctx.ui.openPanel && !!__ui.talk.t?.asked) ? 'Enter' : 'Escape'); await p.evaluate(() => { for (let j = 0; j < 8 && __ui.talk.active; j++) __game.step(0.05) }); if (await p.evaluate(() => !!__ui.talk.t?.asked)) await p.waitForTimeout(450) } return 'sixteen Escapes and still ' + await p.evaluate(() => { const t = __ui.talk.t; return __game.ctx.ui.openPanel ?? 'talking ' + JSON.stringify(t && { who: t.lines[t.i]?.who, say: t.text, i: t.i, of: t.lines.length, full: t.full, asked: t.asked, choices: t.choices, queue: __ui.talk.queue.length, on: document.activeElement?.className }) }) }
+
+if (want('pairs')) {
+  const r = await p.evaluate(async () => { const out = [], k = Object.keys(W.plain); let n = 0; await W.clear()
+    for (const a of k) for (const b of k) { try { await W.plain[a](); await W.plain[b](); await W.z(); n++; const w = W.wrong(), now = __game.ctx.ui.openPanel; if (w) out.push(`${a} then ${b}: ${w}`); __game.ctx.ui.close(); await new Promise(r => setTimeout(r, 3)); const left = __game.ctx.ui.openPanel; if (left && left !== 'settings') out.push(`${a} then ${b}: closing ${now} brings up ${left}`); await W.clear(); const v = W.wrong(); if (v) out.push(`${a} then ${b}, closed: ${v}`) } catch (e) { out.push(`${a} then ${b}: ${e.message}`); await W.clear() } } return { n, out, k } })
+  console.log(`pairs: ${r.n} of ${r.k.length} panels (${r.k.join(' ')})`); for (const m of r.out) fail('pair ' + m.split(': ').slice(1).join(': '), m)
+}
+if (want('keys')) {
+  const KEYS = ['i', 'Tab', 'j', 'm', 'h', 'l', 'n', 't', 'k', 'p', 'c', 'b', 'f', 'r', 'q', 'x', 'u', 'Space', 'Enter', 'ArrowDown', 'ArrowLeft', '1', 'Escape'], ids = Object.keys(await p.evaluate(() => Object.fromEntries(Object.keys(W.plain).map(k => [k, 1])))); let n = 0
+  for (const id of ids) { const r = await p.evaluate(async ([id, KEYS]) => { const c = __game.ctx, out = [], name = k => k.length > 1 ? k : /\d/.test(k) ? 'Digit' + k : 'Key' + k.toUpperCase()
+      const tap = async k => { for (const t of ['keydown', 'keyup']) (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(t, { key: k, code: name(k), bubbles: true, cancelable: true })); __game.step(0.05); await W.z() }
+      for (const k of KEYS) { await W.clear(); await W.plain[id](); await new Promise(r => requestAnimationFrame(() => r())); await tap(k); const w = W.wrong(); if (w) out.push([`key ${k}: ${w}`, `${id}, ${k}: ${w}`]); let i = 0; for (; i < 9 && (c.ui.openPanel || __ui.talk.active); i++) { if (!c.ui.openPanel && __ui.talk.t?.asked) { await new Promise(r => setTimeout(r, 450)); await tap('Enter') } else await tap('Escape'); for (let j = 0; j < 8 && __ui.talk.active; j++) __game.step(0.05) }
+        const v = i > 8 ? 'nine Escapes and still ' + (c.ui.openPanel ?? 'talking') : W.wrong(); if (v) out.push([`key ${k}, leaving: ${v}`, `${id}, ${k}, then Escape: ${v}`]); else if (k === 'Escape' && i > (id === 'credits' ? 1 : 0)) out.push(['Escape once does not close', `${id}: ${i} more`]) } return out }, [id, KEYS]); n += KEYS.length; for (const [k, m] of r) fail(k, m) }
+  console.log(`keys: ${n} presses in ${ids.length} panels`)
+}
+if (want('ways')) { // from page to page inside the pause, and whether time waits for exactly as long
+  const at = async (n, id, still) => { await p.waitForTimeout(30); const v = await p.evaluate(() => { __game.step(0.05); return [__game.ctx.ui.openPanel, __game.ctx.clock.paused] }); if (v[0] !== id || v[1] !== still) fail('ways: ' + n, `${v[0]}, time ${v[1] ? 'waits' : 'runs'}; wanted ${id}, ${still ? 'waits' : 'runs'}`) }, hit = t => p.evaluate(t => [...document.querySelectorAll('.panel:not(.out) button')].find(b => b.textContent.startsWith(t)).click(), t), up = () => p.evaluate(async () => { await W.clear(); __ui.openPause() })
+  await up(); await at('pause', 'pause', true); await hit('Settings'); await at('pause, settings', 'settings', true); await hit('Back to defaults'); await at('settings put back', 'settings', true); await hit('Credits'); await at('credits', 'credits', true); await press('Escape'); await at('back from the credits', 'settings', true); await press('Escape'); await at('out of the settings', null, false)
+  await up(); await hit('Settings'); await hit('Credits'); await press('i'); await at('the bag from the credits', 'bag', false); await press('Escape'); await at('and closed', null, false)
+  await up(); await hit('Controls'); await at('controls', 'controls', true); await press('j'); await at('field notes from the controls', 'journal', false); await press('Escape'); await up(); await hit('Your homes'); await at('homes from the pause', 'homes', false); await press('Escape')
+  await p.evaluate(async () => { await W.clear(); window.R = -1; __game.ctx.ui.dialogue([{ who: 'Tilly', text: 'One.' }], ['a', 'b']).then(i => R = i); for (let i = 0; i < 30; i++) __game.step(0.05) }); await p.waitForTimeout(500); await p.evaluate(() => { for (let i = 0; i < 6; i++) __game.step(0.05) }); await p.evaluate(() => __ui.bag.open()); await press('2'); if (await p.evaluate(() => R) !== -1) fail('ways: a figure answers the talk under the bag', 'bag open, 2'); await press('Escape'); await press('2'); await p.waitForTimeout(60); if (await p.evaluate(() => R) !== 1) fail('ways: a figure answers', 'after the bag, 2 gave ' + await p.evaluate(() => R));
+  await p.evaluate(async () => { await W.clear(); window.R = -1; __game.ctx.ui.dialogue([{ who: 'Tilly', text: 'One.' }], ['a', 'b']).then(i => R = i); for (let i = 0; i < 30; i++) __game.step(0.05); __ui.bag.open(); await new Promise(r => setTimeout(r, 60)); __game.ctx.ui.close(); for (let i = 0; i < 8; i++) __game.step(0.05) }); await p.waitForTimeout(500); await press('Enter'); await p.waitForTimeout(60); if (await p.evaluate(() => R) !== 0) fail('ways: Enter answers after a panel lay over the question', 'gave ' + await p.evaluate(() => R)); await p.evaluate(() => W.clear())
+  // an answer clicked twice in one go
+  await p.evaluate(async () => { __game.ctx.ui.dialogue([{ who: 'Tilly', text: 'One.' }], ['a', 'b']); for (let i = 0; i < 30; i++) __game.step(0.05); await new Promise(r => setTimeout(r, 500)); __game.step(0.05); const b = document.querySelector('.opt'); b.click(); b.click() });console.log('ways: done')
+}
+if (want('wild')) {
+  let s = +arg('seed', 1); const R = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32 }, any = l => l[Math.floor(R() * l.length)], N = +arg('n', 400), log = [], ids = await p.evaluate(() => Object.keys(W.plain))
+  const SIZES = [[1280, 720], [390, 844], [844, 390], [640, 360], [1920, 1080]], KEYS = ['i', 'j', 'm', 'h', 'l', 'n', 't', 'Tab', 'Escape', 'Escape', 'Enter', 'Space', 'e', 'ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', '1', '2']
+  const ACT = {
+    key: async () => { const k = any(KEYS); await press(k); return 'key ' + k },
+    two: async () => { const a = any(KEYS), b = any(KEYS); await p.keyboard.down(a); await p.keyboard.down(b); await p.evaluate(() => __game.step(0.05)); await p.keyboard.up(a); await p.keyboard.up(b); return `keys ${a} and ${b} at once` },
+    open: async () => { const k = any(ids); await p.evaluate(k => W.plain[k](), k); return 'open ' + k },
+    twice: async () => { const a = any(ids), b = any(ids); await p.evaluate(([a, b]) => Promise.all([W.plain[a](), W.plain[b]()]), [a, b]); return `open ${a} and ${b} at once` },
+    click: async () => 'click ' + await p.evaluate(r => { const l = [...document.querySelectorAll(':is(.panel:not(.out), .dlg.on, .menu, .bar) button:not(:disabled)')].filter(e => e.offsetParent && !/save and leave|redraw now|developer|copy of my|start fresh|carry on testing|move in|bring my|go there|photograph|take a|open the shop|back to the|decorate|home$/i.test(e.textContent + e.getAttribute('aria-label')) && !e.closest('.dev-set') && !e.closest('.home-grid')); const b = l[Math.floor(r * l.length)]; if (!b) return 'nothing'; const n = (b.getAttribute('aria-label') || b.textContent).slice(0, 40); b.click(); return n }, R()),
+    pad: async () => { const i = any([0, 1, 1, 2, 3, 4, 5, 8, 9, 12, 13, 14]); await p.evaluate(i => { W.padOn(true); W.pad.buttons[i].pressed = true; __game.step(0.05); W.pad.buttons[i].pressed = false; __game.step(0.05); W.padOn(false) }, i); return 'pad ' + i },
+    size: async () => { const [w, h] = any(SIZES); await p.setViewportSize({ width: w, height: h }); return `window ${w}x${h}` },
+    set: async () => 'setting ' + await p.evaluate(async r => { const S = await import('/src/core/settings.ts'), l = [{ textScale: 1.5 }, { textScale: 0.85 }, { textScale: 1 }, { reducedMotion: true }, { reducedMotion: false }, { guide: 'off' }, { guide: 'light' }, { guide: 'full' }, { hints: false }, { hints: true }, { calmCamera: true }], v = l[Math.floor(r * l.length)]; S.setSettings(v); return JSON.stringify(v) }, R()),
+    news: async () => { await p.evaluate(async r => { const c = __game.ctx; c.ui.toast('Something worth saying'); c.ui.banner('A place'); c.inventory.add('apple', 1); if (r > 0.5) { const X = await import('/src/ui/dev/leads.ts'); W.A ??= (() => { const A = {}; X.leadEntries((...e) => e.forEach(x => A[x.label] = x.actions), () => {}); return A })(); W.A['Invented: the lost spoon']['Make new']() } }, R()); return 'a letter, a notice' },
+    talk: async () => { await p.evaluate(() => { if (!__ui.talk.active) void __game.ctx.ui.dialogue([{ who: 'Tilly', text: 'One. Two, three?' }], ['a', 'b']) }); return 'Tilly talks' },
+    time: async () => { await p.evaluate(() => { for (let i = 0; i < 20; i++) __game.step(0.05) }); return 'a second' },
+  }, NAMES = ['key', 'key', 'key', 'open', 'open', 'click', 'click', 'click', 'click', 'pad', 'pad', 'two', 'twice', 'size', 'set', 'news', 'talk', 'time']
+  await p.evaluate(() => W.clear()); let errs = g.logs.length
+  for (let i = 0; i < N; i++) { const a = any(NAMES); let did; try { did = await ACT[a]() } catch (e) { did = a + ' threw'; fail('threw: ' + e.message.split('\n')[0], [...log.slice(-3), did].join(' > ')) } log.push(did); await p.evaluate(() => { __game.step(0.05); return W.z() }); const w = await p.evaluate(() => W.wrong()); if (w) { fail('wild: ' + w, log.slice(-5).join(' > ')); await p.evaluate(() => W.clear()) }
+    const e = g.logs.slice(errs).filter(l => /^(error|pageerror)/.test(l)); errs = g.logs.length; if (e.length) fail('wild: ' + e[0].slice(0, 200), log.slice(-4).join(' > '))
+    if (i % 12 === 11) { const o = await out(); if (typeof o === 'string') { fail('wild, leaving: ' + o, log.slice(-5).join(' > ')); await p.evaluate(() => W.clear()) } } }
+  await p.evaluate(async () => { (await import('/src/core/settings.ts')).setSettings({ textScale: 1, reducedMotion: false, guide: 'full', hints: true }); await W.clear() }); console.log(`wild: ${N} steps, seed ${arg('seed', 1)}`)
+}
+if (want('text')) for (const size of arg('size', '1280x720,390x844,844x390').split(',')) for (const scale of arg('scale', '1,1.5').split(',')) {
+  const [width, height] = size.split('x').map(Number); await p.setViewportSize({ width, height }); await p.evaluate(async t => { __game.ctx.clock.paused = true; (await import('/src/core/settings.ts')).setSettings({ textScale: +t }); dispatchEvent(new Event('resize')) }, scale); let n = 0
+  for (const [id, src] of Object.entries(PANELS)) { if (/^decorate|^plain/.test(id)) continue; const only = arg('only'); if (only && !only.split(',').includes(id)) continue
+    try { await p.evaluate(show, src) } catch (e) { fail('did not open: ' + e.message.split('\n')[0], `${size} ${id}`); continue } n++; await p.evaluate(() => document.getAnimations().forEach(a => { try { a.finish() } catch { } })); await p.waitForTimeout(30)
+    if (arg('shots')) await p.screenshot({ path: `${arg('shots')}/${id}-${width}-${scale}.jpg`, type: 'jpeg', quality: 75 })
+    const l = await p.evaluate(() => { const out = [], root = document.querySelector('.panel:not(.out)') ?? document.querySelector('.dlg.on'); if (!root) return ['nothing is up']; const P = root.getBoundingClientRect(), w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+      for (let t; t = w.nextNode();) { const s = t.textContent.trim(), e = t.parentElement; if (!s || !e.offsetParent || e.closest('.map-sheet, svg, style, [aria-hidden=true]')) continue; const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || +cs.opacity === 0) continue; const r = document.createRange(); r.selectNodeContents(t); const q = r.getBoundingClientRect(); if (q.width < 1) continue; const say = m => out.push(`"${s.slice(0, 34)}" ${m} (.${String(e.className).split(' ').join('.') || e.tagName})`)
+        let sx = false; for (let a = e; a && a !== root; a = a.parentElement) if (/auto|scroll/.test(getComputedStyle(a).overflowX) && a.scrollWidth > a.clientWidth + 2) sx = true
+        if (!sx && (q.left < P.left - 2 || q.right > P.right + 2 || q.right > innerWidth + 1 || q.left < -1)) { say('runs out of the panel'); continue }
+        const b = e.closest('button, .chip, .tag'); if (b) { const k = b.getBoundingClientRect(); if (q.right > k.right + 2 || q.left < k.left - 2 || q.bottom > k.bottom + 4 || q.top < k.top - 4) { say(`runs out of its button by ${Math.round(Math.max(q.right - k.right, k.left - q.left, q.bottom - k.bottom, k.top - q.top))}`); continue } }
+        for (let a = e; a && a !== root; a = a.parentElement) { const c = getComputedStyle(a), k = a.getBoundingClientRect(); if (/hidden|clip/.test(c.overflowX) && (q.right > k.right + 2 || q.left < k.left - 2)) { say('is cut off at the side'); break } if (/hidden|clip/.test(c.overflowY) && (q.bottom > k.bottom + 3 || q.top < k.top - 3)) { say('is cut off below'); break } if (/auto|scroll/.test(c.overflowY)) break } }
+      return out }); for (const m of l) fail(`${id}: ${m}`, `${size} at ${scale}`) }
+  console.log(`text: ${n} at ${size}, letters ${scale}`)
+}
+for (const [k, l] of fails) console.log(`FAIL ${k}  [${l.length}]\n       ${l.slice(0, 3).join('\n       ')}`)
+const er = g.logs.filter(l => /^(error|pageerror)/.test(l)); console.log(er.length ? [...new Set(er)].slice(0, 6).join('\n').slice(0, 1800) : 'no errors', `\n${bad} failures`); await g.close(); process.exit(bad || er.length ? 1 : 0)
