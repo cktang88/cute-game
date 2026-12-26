@@ -123,7 +123,7 @@ export const ROADS: readonly Road[] = [
   { id: 'salt-cliff', pts: [at('salt-light'), [231, 540], at('salt-arch'), [331, 524], [365, 500], at('salt-dunes')] },
   { id: 'salt-wreck', pts: [at('salt-dunes'), [399, 552], at('salt-wreck')] },
   { id: 'salt-shore', pts: [at('salt-way'), [48, 388], [12, 420], [-30, 432], at('salt-pans'), [-58, 496], at('salt-boats'), [-19, 564], at('salt-stair'), [54, 616], at('salt-mirror')] },
-  { id: 'salt-edge', pts: [[231, 540], [240, 562], [245, 584]] },
+  { id: 'salt-edge', pts: [[231, 540], [240, 562], [245, 580], [246, 591]] },
   { id: 'salt-red', pts: [[106, 412], [113, 430], at('salt-red'), [142, 443], [160, 455], [180, 447], at('salt-down'), [226, 434], [238, 452], [232, 486], [262, 520], at('salt-arch')] },
   { id: 'salt-pines', pts: [at('salt-dunes'), [396, 474], at('salt-pines')] },
   { id: 'salt-yacht', pts: [at('salt-wreck'), [402, 584], at('salt-yacht')] },
@@ -224,6 +224,7 @@ export function duneForm(x: number, z: number) { const v = ((x * 0.8 - z * 0.6) 
 export const GIANT = { x: 122, z: 313, yaw: 0.842, low: 7.5, rise: 0.53 }
 /** Field walls on the downs. They stop of themselves at roads, sites and the cliff's edge. */
 export const WALLS: readonly (readonly V2[])[] = [
+  [[66, 362], [72, 372], [80, 383], [80, 398]],
   [[148, 364], [158, 366], [184, 378], [214, 380], [246, 388], [278, 402], [304, 424]],
   [[180, 407], [184, 430], [178, 452], [182, 478], [196, 502], [200, 528]],
   [[278, 402], [270, 428], [272, 458], [262, 484], [266, 512], [252, 530]],
