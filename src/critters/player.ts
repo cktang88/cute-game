@@ -114,7 +114,7 @@ export function createPlayer(ctx: Ctx): Player {
     let vx = velocity.x, vz = velocity.z; const sp0 = Math.hypot(vx, vz)
     // ---- slopes: a little slower up, a little quicker down; too steep and you slip
     let gx = 0, gz = 0
-    if (grounded && !swim && !top0) { const e = 0.3; gx = (sp.groundAt(p.x + e, p.z, p.y + 0.3) - sp.groundAt(p.x - e, p.z, p.y + 0.3)) / (2 * e); gz = (sp.groundAt(p.x, p.z + e, p.y + 0.3) - sp.groundAt(p.x, p.z - e, p.y + 0.3)) / (2 * e); if (!Number.isFinite(gx + gz) || Math.abs(gx) + Math.abs(gz) > 5) gx = gz = 0; const up = gx * mx + gz * mz; top *= cl(1 - up * 0.42, 0.5, 1.14) }
+    if (grounded && !swim && !top0) { const e = 0.3; gx = (sp.groundAt(p.x + e, p.z, p.y + 0.3) - sp.groundAt(p.x - e, p.z, p.y + 0.3)) / (2 * e); gz = (sp.groundAt(p.x, p.z + e, p.y + 0.3) - sp.groundAt(p.x, p.z - e, p.y + 0.3)) / (2 * e); if (!Number.isFinite(gx + gz) || Math.abs(gx) + Math.abs(gz) > 5) gx = gz = 0; const up = gx * mx + gz * mz; top *= cl(1 - up * 0.42, 0.5, 1.14) * cl(1 - (up - 1.2) * 0.4, 0.75, 1) }
     const steep = Math.hypot(gx, gz)
     // ---- speed and turning: velocity steers rather than snaps, more so at a run
     const a = swim ? 9 : !grounded ? glide ? gust > 0 ? 14 : sp0 > 7.7 ? 3 : 8 : 13 : mag > 0.01 ? (sp0 > 5.5 ? 27 : 34) : late.at && sp0 > 3 ? 52 /* let go beside something small: one means to stop there, not three steps on */ : (sp0 > 5.5 ? 26 : 30)
@@ -125,7 +125,7 @@ export function createPlayer(ctx: Ctx): Player {
     }
     if (lungeT > 0) { lungeT -= h; vx = lunge.x; vz = lunge.z }
     slide -= h
-    if (steep > 1.25 && !swim && sp.id === 'world' && Math.abs(g0 - heightAt(p.x, p.z)) < 0.05) { const n = 1 / steep, dn = vx * gx * n + vz * gz * n; if (dn > 0) { vx -= gx * n * dn; vz -= gz * n * dn } vx -= gx * n * 9 * h * (steep - 0.6); vz -= gz * n * 9 * h * (steep - 0.6) }
+    if (steep > MOVE.grip && !swim && sp.id === 'world' && Math.abs(g0 - heightAt(p.x, p.z)) < 0.05) { const n = 1 / steep, dn = vx * gx * n + vz * gz * n; if (dn > 0) { vx -= gx * n * dn; vz -= gz * n * dn } vx -= gx * n * 9 * h * (steep - 1); vz -= gz * n * 9 * h * (steep - 1) }
     // ---- jump: a blink of a crouch, then up. Coyote time and a buffered press make it kind.
     coyote = grounded ? MOVE.coyote : coyote - h; if (grounded || swim) { from = p.y; gusts = MOVE.gusts; gust = 0 }; buffer += h
     if (buffer < MOVE.buffer && wind < 0 && (coyote > 0 || swim)) { wind = swim ? 0 : 0.045; buffer = 9 }

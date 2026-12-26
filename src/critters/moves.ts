@@ -6,6 +6,7 @@ import { look } from './input.ts'
 export const MOVE = {
   /** still able to jump this long after the ground ends */ coyote: 0.18, /** a press this early still counts */ buffer: 0.18,
   /** feet this far short of a top are simply lifted onto it */ nudge: 0.45, /** the highest edge paws can catch, above the feet */ reach: 1.4, /** and above where the feet last stood */ tall: 1.95,
+  /** the steepest ground paws hold on to, metres up for one along: beyond it nothing grows and it looks like a wall. Below it they scramble, slower the steeper */ grip: 1.75,
   /** one gust: metres up, over seconds, and how much quicker forward */ gustUp: 2.5, gustFor: 1, gustPush: 3.4, gusts: 3, endless: false,
   /** camera: seconds after the last look before it comes round, and how briskly */ wait: 0.4, brisk: 1,
 }
