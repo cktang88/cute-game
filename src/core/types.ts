@@ -42,6 +42,8 @@ export interface Interactable {
   tells?(): boolean
   /** Higher wins over closer. Default 0. */
   priority?: number
+  /** It grows wild: the thing a job is waiting for goes before it (core/interact.ts). */
+  wild?: boolean
   interact(): void
 }
 

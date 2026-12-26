@@ -167,12 +167,12 @@ export async function converse(ctx: Ctx, b: Body) {
     let small2 = 0
     for (let loop = 0; last; loop++) {
       const opts: [string, () => Promise<Last | null>][] = [], hand: typeof opts = [] /* whatever leaves your bag: never the answer that is ready under your paw */, sv = services[b.v.id], more = first ? null : choose(ctx, b)
-      if (sv) opts.push([sv.label, async () => { sv.run(ctx); beside(ctx, b); await shut(ctx); return null }])
       if (more) opts.push(['And how is everything else?', async () => run(ctx, b, more)])
+      if (sv) hand.push([sv.label, async () => { sv.run(ctx); beside(ctx, b); await shut(ctx); return null }]) // never the answer that is ready under your paw: whoever talks on with E bought two cabbages
       const od = order(ctx, b) /* at a first meeting too: what they have just asked for may be in the bag already */, fit = od ? held(ctx, od) : []
       if (od && fit.length) hand.push([od.label, async () => { const id = fit.length > 1 ? await present(ctx, b, fit) : fit[0]; if (!id || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; ctx.audio.play('place'); return (await whole(() => od.take(id))) ?? null }])
-      if (!given && p.f >= 4 && gifts(ctx).length > 0) {
-        hand.push(['I have something for you.', async () => { const id = await present(ctx, b, gifts(ctx).map(i => i.id)); if (!id || !await sure(ctx, b, id) || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; if (od?.fits(id)) return (await whole(() => od.take(id))) ?? null; given = true; return whole(() => give(ctx, b, id)) }]) }
+      if (!given && (p.f >= 4 || gifts(ctx, b.v.id).some(i => meantFor.some(f => f(b.v.id, i.id)))) && gifts(ctx, b.v.id).length > 0) {
+        hand.push(['I have something for you.', async () => { const id = await present(ctx, b, gifts(ctx, b.v.id).map(i => i.id)); if (!id || !await sure(ctx, b, id) || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; if (od?.fits(id)) return (await whole(() => od.take(id))) ?? null; given = true; return whole(() => give(ctx, b, id)) }]) }
       const end = !opts.length && !hand.length, bye: typeof opts[0] = [['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => null], how = hand.length && !opts.length && small2 < 2 /* small talk runs out before it comes round again */
       if (how) opts.push(['And how are you?', async () => { small2++; return { line: small(ctx, b), n: 0 } }]); if (opts.length) opts.push(...hand, bye); else opts.push(bye, ...hand)
       const { line, n, gives }: Last = last, i = await speak(ctx, b, [line], end ? undefined : opts.map(o => o[0]), n).catch(e => { reward(ctx, b, gives); throw e }); reward(ctx, b, gives); last = end ? null : await opts[i][1]()
@@ -240,7 +240,9 @@ export const orders: ((ctx: Ctx, b: Body) => Order | null)[] = []
 const order = (ctx: Ctx, b: Body) => orders.map(f => f(ctx, b)).find(Boolean) ?? null, held = (ctx: Ctx, o: Order) => ctx.inventory.all().map(i => i.id).filter(o.fits)
 /** Something you will want yourself: the last one of what a notice, an order or the letter in the workbox asks for. It is never put forward as a present. */
 const needed = (ctx: Ctx, id: string) => ctx.inventory.count(id) < 2 && (S.opening < 3 && id.startsWith('jw_') || errands.some(f => f().some(e => e.ok?.(id))) || bodies.some(q => order(ctx, q)?.fits(id)))
-const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furniture', 'decor', 'keepsake', 'seed'].includes(ctx.items.get(i.id).category) && !needed(ctx, i.id))
+/** What an errand is for is kept back, but not from the very one it is meant for (ansel.ts says who that is). */
+export const meantFor: ((who: string, id: string) => boolean)[] = []
+const gifts = (ctx: Ctx, who = '') => ctx.inventory.all().filter(i => !['material', 'furniture', 'decor', 'keepsake', 'seed'].includes(ctx.items.get(i.id).category) && (meantFor.some(f => f(who, i.id)) || !needed(ctx, i.id)))
 /** Asked once, before anything that took work or would fetch a good price changes hands. */
 async function sure(ctx: Ctx, b: Body, id: string) { const d = ctx.items.get(id); return !id.startsWith('jw_') && d.category !== 'gem' && d.value < 60 || await ctx.ui.dialogue([{ who: '', text: `${d.name}. On your stall it would fetch about ${d.value} petals. Give it to ${b.v.name}?` }], ['Keep it', 'Give it']) === 1 }
 /** A grid of things from the bag. Shared by gifts and the notice board. */

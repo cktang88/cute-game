@@ -166,6 +166,10 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U49 | Plants win over the thing one was sent to; the bench does not say what is on order; letters in heaps | A morning in the village | 3 | fourth fresh player | fixed: jobs first; a strip at the bench; one new letter a day besides the story's (`urgent` for what cannot wait) |
 | U50 | Osric's half-moons sit on the beak in the portrait and hang on the chest on the figure (Sable's monocle too) | Any talk | 3 | fourth fresh player | fixed: portraits follow critters/wear.ts, the player's own as well |
 | U51 | The flower beside a job's spot was lifted along with the job, so it still won | A job among flowers | 2 | own test (tools/indoors.mjs) | fixed: only the thing nearest the spot |
+| U52 | The marker flame takes the mouse: what it stands over cannot be pointed at or clicked (`#ui > *` gives every child the mouse). The garden's tag and its strip of keys too | Mouse, any job in reach | 1 | gardentest, by the director | fixed; tools/indoors.mjs looks for anything but buttons that takes the mouse |
+| U53 | A job lifted its crop above the sign that sells the next bed | Garden, first day | 2 | gathertest, by the director | fixed: only what grows wild (`wild` on an Interactable) gives way to a job |
+| U54 | The prompt says "Pick pumpkin", E picks something else: the target was chosen anew in the frame of the press | Pressing while the hero still drifts; 5 of 36 in the test | 1 | baking's blind player | fixed by construction in core/interact.ts: a press does what was on the screen, or nothing; `shown()` for a click. tools/prompttest.mjs, by key and by mouse |
+| U55 | A letter that comes with a step already done takes the card from the story | The wagon's letter, at a stop | 2 | shop | fixed: new is not begun |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 

@@ -192,3 +192,10 @@ Blind players: twelve (everything everywhere): seen by eye 9, belongs 8, to do 7
 - `away.ts`: from far off the kitchen garden is not drawn (behind a hill from 300 m, always from 480 m).
 - The "boulders that do nothing" on the downs were our own flints. Now several small ones lie together, grey, sunk in the turf, one broken open and black.
 - The mouse passes through the task flame and the garden's labels now: `#ui > *` had given both the mouse, and a plant under them could not be picked. Close before a new bed's sign and facing it, the sign gets the key, not the ripe carrot next door.
+
+**Things to do on the bare coast** (`src/gather/coast.ts`, shapes in `coastmodels.ts`, `node tools/coasttest.mjs` plays all five through):
+- Between the pines and the dunes: a sea-buckthorn hedge (351,460): take the cloth, spread it, shake in time with the swing, fold up what fell. A pine with bees (307,470): they hear running; come slowly for the best honey. A weaver's place (357,498): cut three tufts, choose the colour of each band: 27 baskets.
+- On the marsh: samphire that jumps into the creel as one walks along the beds (-190,460); a salt garden (-150,433): set cuttings, lift the board once a day, pick green on the third day or leave it to turn red.
+- New items: `sea-buckthorn` (fruit), `red-glasswort` (flower), `basket-***` (material; a shelf in the house would need house's own entry).
+- Nothing to do within 40 m: 47 % of the Saltings before, 40 % with these. The rest is the west shore (fishing) and the north edge (explore).
+- The creek at the beds does not feel the tide (it lies more than 60 m inland), so the samphire comes back by days and not by low water.

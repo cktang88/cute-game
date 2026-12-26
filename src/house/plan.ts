@@ -123,6 +123,13 @@ export function houseGround(x: number, z: number) {
   for (const p of pass ??= passages()) if (Math.abs(x - p.x) <= p.hx && Math.abs(z - p.z) <= p.hz) return 0
   return -Infinity
 }
+/** Can what is at b be used from a: the same room, or a straight line through an open doorway. What hangs on a wall, or stands in its thickness, belongs to the room it is nearest to. */
+export function inReach(ax: number, az: number, bx: number, bz: number) {
+  if (houseGround(ax, az) < 0) return true // not standing in a room at all: nothing to go by
+  if (houseGround(bx, bz) < 0) { let best = 0.7, x = bx, z = bz; for (const r of ROOMS) { if (!owned.has(r.id)) continue; const [qx, qz] = within(r, bx, bz, 0.03), d = Math.hypot(qx - bx, qz - bz); if (d < best) { best = d; x = qx; z = qz } } if (best === 0.7) return true; bx = x; bz = z }
+  const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.05); for (let i = 1; i < n; i++) if (houseGround(ax + (bx - ax) * i / n, az + (bz - az) * i / n) < 0) return false
+  return true
+}
 export const ZONES: Record<ZoneId, { x0: number; x1: number; z0: number; z1: number; h: number }> = {
   main: { x0: -16.8, x1: 17, z0: -11.8, z1: 11.4, h: 6.6 }, attic: { x0: 55.5, x1: 65.1, z0: -3.9, z1: 3.9, h: 4.25 }, cellar: { x0: -65.5, x1: -56.1, z0: -3.7, z1: 3.7, h: 3.5 }, cafe: { x0: 124.7, x1: 135.3, z0: -4, z1: 4, h: 3.9 }, lighthouse: { x0: 156.4, x1: 163.6, z0: -3.6, z1: 3.6, h: 4.8 }, clockroom: { x0: 186.5, x1: 193.5, z0: -3.6, z1: 3.6, h: 4.9 }, chambers: { x0: 216.7, x1: 223.3, z0: -3.2, z1: 3.2, h: 4.1 },
 }
