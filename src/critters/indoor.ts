@@ -10,10 +10,20 @@ function find() {
   const key = [...owned].join(); if (key === had) return; had = key
   doors = passages().map(p => { const o = OPENINGS.find(q => q.id === p.id)!, ns = o.side === 'n' || o.side === 's', w = (ns ? p.hx : p.hz) - 0.42; return { x: p.x, z: p.z, hx: ns ? w : p.hx + M + 0.05, hz: ns ? p.hz + M + 0.05 : w, sx: ns ? 0.42 - GAP : 0, sz: ns ? 0 : 0.42 - GAP, top: (o.kind === 'garden' ? 2.35 : o.head) /* a garden door is lower than the window it stands in */ - (o.arched ? 0.62 : 0.3) } }).filter(d => d.hx > 0 && d.hz > 0)
 }
+/** So near the hero the lens may always be, wall or no wall: the wall it stands in or behind opens (`through`, asked by house/index.ts). So a wall close behind never lifts the view over the head. Not in round rooms. */
+const BACK = 1.6, about = { on: false, x: 0, z: 0, r: null as Room | null }
+const beside = (x: number, z: number) => about.on && Math.abs(x - about.x) < BACK && Math.abs(z - about.z) < BACK
+export function around(p: { x: number; z: number }) { about.on = false; about.x = p.x; about.z = p.z; for (const r of ROOMS) if (owned.has(r.id) && !r.round && inRoom(r, p.x, p.z, -0.1)) { about.r = r; about.on = true; return } if (about.r && !about.r.round && owned.has(about.r.id) && inRoom(about.r, p.x, p.z, -0.7)) about.on = true /* on a threshold: still the room one comes from */ }
+/** Is there a wall between the hero and the lens, or the lens in one? */
+export function through(x: number, y: number, z: number) {
+  if (!about.on || !beside(x, z)) return false; const was = about.on; about.on = false; let shut = false
+  const dx = x - about.x, dz = z - about.z; for (let i = 1; i <= 16 && !shut; i++) shut = !open(about.x + dx * i / 16, Math.min(y, 1.4), about.z + dz * i / 16); shut ||= !indoorsAt(x, Math.min(y, 1.4), z); about.on = was; return shut
+}
 /** May the lens be here? */
 export function indoorsAt(x: number, y: number, z: number) {
   if (y < 0.24) return false
   for (const r of ROOMS) if (owned.has(r.id) && inRoom(r, x, z, M)) return y < roof(r, x, z)
+  if (beside(x, z)) return y < roof(about.r!, ...within(about.r!, x, z, M))
   for (const d of doors) if (Math.abs(x - d.x) < d.hx && Math.abs(z - d.z) < d.hz) return y < d.top
   return false
 }
@@ -22,11 +32,17 @@ export function hold(p: THREE.Vector3) {
   find(); if (indoorsAt(p.x, p.y, p.z)) return p
   let best = 1e9, bx = p.x, by = p.y, bz = p.z; const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
   const take = (x: number, z: number, top: (x: number, z: number) => number) => { const y = cl(p.y, 0.25, Math.max(0.25, top(x, z) - 0.01)), d = (x - p.x) ** 2 + (y - p.y) ** 2 + (z - p.z) ** 2; if (d < best) { best = d; bx = x; by = y; bz = z } }
+  if (about.on) take(cl(p.x, about.x - BACK + 0.005, about.x + BACK - 0.005), cl(p.z, about.z - BACK + 0.005, about.z + BACK - 0.005), (x, z) => roof(about.r!, ...within(about.r!, x, z, M)))
   const e = M + 0.005; for (const r of ROOMS) if (owned.has(r.id)) take(...within(r, p.x, p.z, e), (x, z) => roof(r, x, z)); for (const d of doors) take(cl(p.x, d.x - d.hx + 0.005, d.x + d.hx - 0.005), cl(p.z, d.z - d.hz + 0.005, d.z + d.hz - 0.005), () => d.top)
   return p.set(bx, by, bz)
 }
 /** How far the lens can go from o along yaw and pitch. The first steps may still be nearer to a wall than a lens may be: the hero can stand there. */
-function reach(o: THREE.Vector3, yaw: number, pitch: number, want: number) {
+function reach(o: THREE.Vector3, yaw: number, pitch: number, want: number) { return about.on ? Math.max(lawful(() => reach0(o, yaw, pitch, want)), Math.min(want, exit(o, Math.sin(yaw), Math.cos(yaw)) / Math.max(0.05, Math.cos(pitch)))) : reach0(o, yaw, pitch, want) }
+/** As if walls were walls for the lens too. */
+function lawful<X>(f: () => X) { const was = about.on; about.on = false; const x = f(); about.on = was; return x }
+/** How far it is from o to the edge of the square round the hero, on the level. */
+const exit = (o: { x: number; z: number }, dx: number, dz: number) => Math.max(0, Math.min(dx ? (about.x + Math.sign(dx) * (BACK - 0.01) - o.x) / dx : 99, dz ? (about.z + Math.sign(dz) * (BACK - 0.01) - o.z) / dz : 99))
+function reach0(o: THREE.Vector3, yaw: number, pitch: number, want: number) {
   const c = Math.cos(pitch), dx = Math.sin(yaw) * c, dy = Math.sin(pitch), dz = Math.cos(yaw) * c, ok = (s: number) => indoorsAt(o.x + dx * s, o.y + dy * s, o.z + dz * s)
   let a = 0; for (let s = 0.1; ; s += 0.12) { if (s > want) s = want; if (!ok(s)) { if (a === 0 && s < 0.3) { continue } let b = s; for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (ok(m)) a = m; else b = m } return a } a = s; if (s >= want) return want }
 }
@@ -35,8 +51,9 @@ export function room(o: THREE.Vector3, yaw: number, pitch: number, want: number)
   find(); let L = reach(o, yaw, pitch, want); for (let i = 1; i < 15; i++) { const a = i * 0.05, more = a * 6.5; if (more >= L) break; L = Math.min(L, reach(o, yaw + a, pitch, want) + more, reach(o, yaw - a, pitch, want) + more) } return L
 }
 /** How far one can see from o: only the line has to be clear, a lens needs more room than that. */
-const GAP = 0.09, open = (x: number, y: number, z: number) => { for (const r of ROOMS) if (owned.has(r.id) && inRoom(r, x, z, GAP)) return true; for (const d of doors) { if (Math.abs(x - d.x) < d.hx + d.sx && Math.abs(z - d.z) < d.hz + d.sz) return y < d.top + 0.2 } return false }
-function sight(ox: number, oy: number, oz: number, yaw: number, pitch: number, len: number) {
+const GAP = 0.09, open = (x: number, y: number, z: number) => { if (beside(x, z)) return true; for (const r of ROOMS) if (owned.has(r.id) && inRoom(r, x, z, GAP)) return true; for (const d of doors) { if (Math.abs(x - d.x) < d.hx + d.sx && Math.abs(z - d.z) < d.hz + d.sz) return y < d.top + 0.2 } return false }
+function sight(ox: number, oy: number, oz: number, yaw: number, pitch: number, len: number) { return about.on ? Math.max(lawful(() => sight0(ox, oy, oz, yaw, pitch, len)), beside(ox, oz) ? Math.min(len, exit({ x: ox, z: oz }, Math.sin(yaw), Math.cos(yaw)) / Math.max(0.05, Math.cos(pitch))) : 0) : sight0(ox, oy, oz, yaw, pitch, len) }
+function sight0(ox: number, oy: number, oz: number, yaw: number, pitch: number, len: number) {
   const c = Math.cos(pitch), dx = Math.sin(yaw) * c, dy = Math.sin(pitch), dz = Math.cos(yaw) * c; let a = 0
   for (let s = 0.12; ; s += 0.12) { if (s > len) s = len; if (!open(ox + dx * s, oy + dy * s, oz + dz * s)) { let b = s; for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (open(ox + dx * m, oy + dy * m, oz + dz * m)) a = m; else b = m } return a } a = s; if (s >= len) return len }
 }
@@ -50,6 +67,7 @@ export function tether(o: THREE.Vector3, v: THREE.Vector3, turn: number, walk: {
 }
 /** The point the lens turns about: over the hero, but no nearer to a wall than a lens may be. */
 export const pivot = (o: THREE.Vector3) => hold(o)
+const lim = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 const ease = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) }
 /** How far the view may stand back into the next room, 0 to 1. Less while it turns fast, or it would whip round the door posts. */
 export const beyond = { k: 1 }
@@ -64,7 +82,7 @@ function inRing(o: THREE.Vector3, dx: number, dz: number) { const r = ringOf(o),
 export function place(o: THREE.Vector3, yaw: number, pitch: number, want: number, out: THREE.Vector3) {
   find(); const c = Math.cos(pitch), dx = Math.sin(yaw) * c, dy = Math.sin(pitch), dz = Math.cos(yaw) * c; let L = Math.min(room(o, yaw, pitch, want), inRing(o, dx, dz)), w = 0, x = 0, y = 0, z = 0
   for (const r of ROOMS) if (owned.has(r.id) && inRoom(r, o.x, o.z, M - 0.01)) {
-    const e = shy(r, o); [x, z] = within(r, o.x + dx * want, o.z + dz * want, e); y = Math.max(0.26, Math.min(roof(r, x, z) - 0.01, o.y + Math.min(dy * want, 1.2 + 0.6 * Math.hypot(x - o.x, z - o.z)) /* right against the wall: over the ears, not from the ceiling */))
+    const e = shy(r, o); [x, z] = within(r, o.x + dx * want, o.z + dz * want, e); if (about.on) { x = lim(o.x + dx * want, Math.min(r.x0 + e, about.x - BACK + 0.01), Math.max(r.x1 - e, about.x + BACK - 0.01)); z = lim(o.z + dz * want, Math.min(r.z0 + e, about.z - BACK + 0.01), Math.max(r.z1 - e, about.z + BACK - 0.01)) } y = Math.max(0.26, Math.min(roof(r, ...within(r, x, z, e)) - 0.01, o.y + Math.min(dy * want, 1.2 + 0.6 * Math.hypot(x - o.x, z - o.z)) /* right against the wall: over the ears, not from the ceiling */))
     if (beyond.k < 1) { const wall = Math.min(dx ? ((dx > 0 ? r.x1 - e : r.x0 + e) - o.x) / dx : 99, dz ? ((dz > 0 ? r.z1 - e : r.z0 + e) - o.z) / dz : 99); if (L > wall) L = Math.max(0, wall) + (L - Math.max(0, wall)) * beyond.k }
     let d = 9; for (const q of doors) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(o.x - q.x) - q.hx), Math.max(0, Math.abs(o.z - q.z) - q.hz))); w = ease(d / 0.6) * (1 - ease((L - Math.hypot(x - o.x, y - o.y, z - o.z)) / 0.8)); break
   }
@@ -72,7 +90,7 @@ export function place(o: THREE.Vector3, yaw: number, pitch: number, want: number
 }
 /** How much higher the view has to look down for there to be room behind the hero. */
 export function rise(o: THREE.Vector3, yaw: number, pitch: number, want: number, v: THREE.Vector3) {
-  let best = 1e9, at = 0; const need = Math.min(want, 2)
+  let best = 1e9, at = 0; const need = Math.min(want, about.on ? 1.3 : 2)
   for (let c = Math.min(0, 0.2 - pitch); pitch + c <= 1.32; c += 0.12) { const L = place(o, yaw, pitch + c, want, v), cost = Math.max(0, need - L) + Math.abs(c) * 0.6; if (cost < best - 1e-6) { best = cost; at = c } } return at
 }
 /** The nearest direction from which there is room at a comfortable height. */

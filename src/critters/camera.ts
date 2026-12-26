@@ -5,7 +5,7 @@ import { heightAt, pathDist } from '../world/layout.ts'
 import { settings } from '../core/settings.ts'
 import { look } from './input.ts'
 import { MOVE } from './moves.ts'
-import { roundRoom, beyond, hold, pivot, place, rise, round, tether } from './indoor.ts'
+import { around, roundRoom, beyond, hold, pivot, place, rise, round, tether } from './indoor.ts'
 import { setVeil } from './veil.ts'
 import { env, newFrame, social, Spring } from './rig.ts'
 
@@ -139,7 +139,7 @@ export function createCamera(ctx: Ctx): Cam {
       social.x = p.position.x; social.z = p.position.z
       let soc = inside || f || gl || tending ? 0 : 1 - cl((social.d - 5) / 5, 0, 1); if (!inside && !gl) for (const q of FACING) soc = Math.max(soc, 1 - cl((Math.hypot(p.position.x - q.x, p.position.z - q.z) - q.r) / 6, 0, 1))
       near01 += (soc * (1 - cl((pitch - 0.42) / 0.25, 0, 1)) - near01) * (1 - Math.exp(-dt * (fresh ? 1e3 : steady ? 0.8 : 1.6)))
-      const pi = inside ? Math.max(0.12, pitch) + climb : pitch - near01 * Math.max(0, Math.min(0.15, pitch - 0.06)) + climb; if (inside) pivot(at); T.copy(at)
+      const pi = inside ? Math.max(0.12, pitch) + climb : pitch - near01 * Math.max(0, Math.min(0.15, pitch - 0.06)) + climb; if (inside) { around(p.position); pivot(at) } T.copy(at)
       // a tool in hand is worked in front, behind a big head: lean round to the side it is on, and stay a moment for the next stroke
       social.tool -= dt; { let d = yaw - p.yaw - Math.PI; d -= Math.round(d / (Math.PI * 2)) * Math.PI * 2; const to = calm && social.tool > 0 && !inside && !f ? Math.max(0, 0.72 - Math.abs(d - 0.12)) * (d > -0.3 ? 1 : -1) : 0; peek += (to - peek) * (1 - Math.exp(-dt * (to ? 4.5 : 1.8))) }
       aim(yaw + peek, pi)

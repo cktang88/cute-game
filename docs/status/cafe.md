@@ -1,5 +1,9 @@
 # Café
 
+## The page behind the counter (26 December)
+
+In the order of the page at the range: who is waiting; **the same again**, one press, for the guest or for yourself; what can be made now; what is missing something, and what; then the tins. The first of each drink is always made by hand, and "the same again" puts that very cup on the table, picture and all, for the plain price and out of the same tins. A cup made by hand may earn a tip (2 to 5 petals, oftener for a named pattern; the first one always does), and only over such a one do regulars tell their stories or two of them talk; the press keeps those for later, and the page says so. `src/cafe/page.ts`, test `src/cafe/dev/page.mjs`, picture `cafe-steps/counter-page.jpg`. Not yet used by anybody who had not seen it.
+
 ## The steps, so that nobody has to guess (26 December)
 
 - **Milk**: cold from a bottle into the jug, white beside the steel; the wand goes in, the milk turns, grows and steams harder as it warms; two taps at the end. It takes about 2 s to fill and 7 s to steam by hand.

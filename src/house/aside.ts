@@ -19,7 +19,7 @@ function find(zone: ZoneId, id: string) {
 }
 const near = (l: Leaf, x: number, z: number) => { const dx = l.bx - l.ax, dz = l.bz - l.az, t = Math.max(0, Math.min(1, ((x - l.ax) * dx + (z - l.az) * dz) / (dx * dx + dz * dz))); return Math.hypot(l.ax + dx * t - x, l.az + dz * t - z) }
 const veil = { k: 0, to: 0, x: 0, y: 0, z: 0 }
-/** Is a piece of furniture standing in front of the player's face? Two of three points across it have to be covered. */
+/** Is a piece of furniture standing in front of the player's face? One of three points across it is enough. */
 function hidden(c: THREE.Vector3, f: THREE.Vector3, zone: ZoneId, style: string) {
   const dx = f.x - c.x, dz = f.z - c.z, L = Math.hypot(dx, dz) || 1, sx = -dz / L * 0.2, sz = dx / L * 0.2, end = 1 - 0.3 / Math.max(L, 0.5); let n = 0
   for (let i = -1; i < 2; i++) { const tx = f.x + sx * i, tz = f.z + sz * i, ty = f.y + 0.52; let hit = false
@@ -29,7 +29,8 @@ function hidden(c: THREE.Vector3, f: THREE.Vector3, zone: ZoneId, style: string)
     if (!hit && style === 'hollow' && zone === 'main') hit = crosses(c, tx, ty, tz, end, TRUNK.x, 0, TRUNK.z, 0, TRUNK.r * 2, 5, TRUNK.r * 2) || crosses(c, tx, ty, tz, end, TRUNK.x, 2.2, TRUNK.z, 0, 1.8, 3, 1.8)
     if (!hit && zone === 'lighthouse') for (let i = 0; i < STEPS && !hit; i++) { const { a, y } = stepAt(i); hit = crosses(c, tx, ty, tz, end, TX + Math.sin(a) * (TR - 0.36), y - 0.21, Math.cos(a) * (TR - 0.36), a, TURN * (TR - 0.4) + 0.05, 0.21, 0.8) }
     if (hit) n++ }
-  return n > 1 ? 1 : 0
+  if (!n && zone === 'main' && owned.has('hall')) { const X = STAIR.x1 - 0.03, t = (X - c.x) / (f.x - c.x || 1e-6), z = c.z + (f.z - c.z) * t, y = c.y + (f.y + 0.52 - c.y) * t, line = STAIR.steps * STAIR.rise * (STAIR.z1 - z) / (STAIR.z1 - STAIR.z0); if (t > 0 && t < end && z > STAIR.z0 && z < STAIR.z1 + 0.15 && y > line && y < line + 1.15) return 1 } // the banister
+  return n > 0 ? 1 : 0
 }
 /** Does the line from c to t meet the upright box, before `end` of the way? */
 function crosses(c: THREE.Vector3, tx: number, ty: number, tz: number, end: number, x: number, y: number, z: number, r: number, w: number, h: number, d: number) {

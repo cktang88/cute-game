@@ -65,12 +65,11 @@ export function openMirror(ctx: Ctx, first = false) {
   live = { rig, frame }; draw(); setTimeout(pics, 60)
   ctx.ui.open({ id: 'mirror', title: first ? 'Who lives here' : 'The mirror', element: el, width: 'full', side: 'center', onClose: () => { live = null; ctx.player.setLook(L); chosen.look = true; ctx.save.write(); rig.dispose(); r.dispose(); r.forceContextLoss() } })
 }
-let wait = 0
 export const mirrorSystem: System = {
   name: 'mirror',
   update(ctx, dt) {
     live?.frame(dt)
-    // a new game begins at the mirror, once the title has cleared
-    if (!chosen.look && !live && !new URLSearchParams(location.search).has('test')) { if (ctx.input.locked || ctx.ui.openPanel) wait = 0; else if ((wait += dt) > 2.6) { chosen.look = true; openMirror(ctx, true) } }
+    // a new game begins at the mirror: the moment the title lets go, before a key can do anything else
+    if (!chosen.look && !live && !new URLSearchParams(location.search).has('test')) if (!ctx.input.locked && !ctx.ui.openPanel) { chosen.look = true; openMirror(ctx, true) }
   },
 }

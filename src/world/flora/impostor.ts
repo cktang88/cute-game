@@ -2,6 +2,7 @@
  *  The atlas holds no colour or light, only what crown shading needs (leaf tone, normal, openness), so a card is lit by the same code as the
  *  tree it stands for: sun, sky, dusk and night all agree. All far trees of all kinds are one draw call. */
 import * as THREE from 'three'
+import { squeeze } from '../../core/squeeze.ts'
 import { uniforms, WIND_GLSL } from '../../core/uniforms.ts'
 import { COMMON_FRAG, CROWN_LIGHT, NOISE_GLSL, shared } from './material.ts'
 import { CROWN_GLSL } from './crownlight.ts'
@@ -60,7 +61,8 @@ export function shoot(gl: THREE.WebGLRenderer, shapes: (Shape | undefined)[], si
       if (i === LAST(shapes) && v === VIEWS - 1) for (const t of atlas.textures) t.generateMipmaps = true
       gl.setRenderTarget(atlas); gl.render(s2, cam) } })
   gl.setRenderTarget(was.rt); gl.autoClear = was.auto; gl.setClearColor(was.col, was.a); gl.shadowMap.autoUpdate = was.sh; big.dispose(); shot.dispose(); fit.dispose(); quad.geometry.dispose()
-  return { t0: atlas.textures[0], t1: atlas.textures[1], box, kind: Array.from({ length: SHAPES }, (_, i) => shapes[i]?.kind ?? 0), size, slots, dispose: () => atlas.dispose() }
+  const [t0, t1] = atlas.textures.map(t => squeeze(gl, t)), small = t0 !== atlas.textures[0]; if (small) atlas.dispose()
+  return { t0, t1, box, kind: Array.from({ length: SHAPES }, (_, i) => shapes[i]?.kind ?? 0), size, slots, dispose: () => { if (small) { t0.dispose(); t1.dispose() } else atlas.dispose() } }
 }
 const LAST = (s: unknown[]) => { let k = 0; s.forEach((q, i) => { if (q) k = i }); return k }
 

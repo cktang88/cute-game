@@ -8,6 +8,8 @@ const fill = (d: string, c: string, x = '') => `<path d="${d}" fill="${c}" ${x}/
 const line = (d: string, c: string, w = 3, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`
 const dot = (x: number, y: number, rx: number, c: string, ry = rx, x2 = '') => `<ellipse cx="${n1(x)}" cy="${n1(y)}" rx="${n1(rx)}" ry="${n1(ry)}" fill="${c}" ${x2}/>`
 /** Draws something and its reflection. */
+/** Glasses worn on a cord against the chest, as the figures have them (critters/wear.ts): a monocle always, half-moons on whoever has a beak. */
+const hung = (kind: 'half' | 'monocle') => kind === 'half' ? line('M66 150Q70 166 80 174M118 174Q128 164 134 150', GOLD, 2) + ([80, 104] as const).map(x => line(`M${x - 10} 176Q${x - 9} 189 ${x} 189Q${x + 9} 189 ${x + 10} 176z`, GOLD, 3)).join('') + line('M90 177Q92 173 94 177', GOLD, 3) : line('M64 150Q66 166 76 172', GOLD, 2) + `<circle cx="82" cy="182" r="11.500" fill="#e8f0e2" fill-opacity=".18" stroke="${GOLD}" stroke-width="3.4"/>`
 const both = (s: string) => s + `<g transform="matrix(-1 0 0 1 200 0)">${s}</g>`
 interface Act { tilt: number; dx: number; dy: number; ear: number; lid: number; slope: number; size: number; look: [number, number]; brow: [number, number]; turn: [number, number]; shoulders: number }
 /** brow: how far each is raised. turn: how far its inner end lifts. lid: how much of the eye it covers; slope: which way it leans. ear: degrees outward. */
@@ -126,8 +128,7 @@ const FACES: Record<string, Face> = {
     eyes: [25, 88, 13.5], iris: GOLD, lid: BROWN, brow: '#5c3320', browY: 66, browW: 7, mouth: [104, 9], beak: true, rest: 0.1,
     body: fill('M38 236Q34 160 64 142H136Q166 160 162 236z', BROWN) + fill('M66 236Q64 164 100 158Q136 164 134 236z', CREAM) + line('M82 184q4 5 8 0M96 184q4 5 8 0M110 184q4 5 8 0M46 176q5 6 10 0M144 176q5 6 10 0', '#5c3320', 2.8),
     head: fill('M44 28Q62 44 78 46Q100 40 122 46Q138 44 156 28Q158 52 156 74C164 118 138 140 100 140S36 118 44 74Q42 52 44 28z', BROWN), over: fill('M46 32Q60 46 74 50L56 62z', '#5c3320') + fill('M154 32Q140 46 126 50L144 62z', '#5c3320') + both(dot(75, 90, 27, CREAM, 29)) + fill('M100 60L91 84Q100 96 109 84z', BROWN) + both(line('M58 112l-5 4M66 119l-4 5M76 123l-2 5', TAN, 2.6)) + line('M92 50l3 5M100 49v6M108 50l-3 5', TAN, 2.6),
-    specs: both(line('M60 92Q61 108 75 108Q89 108 90 92z', K, 2.4)) + line('M90 94Q100 88 110 94', K, 2.4),
-    front: scarf(NAVY) + line('M66 146l3 17M80 153l2 17M94 156v18M108 156l-1 18M122 153l-3 17M135 146l-4 17M116 182h21M116 194h22', P, 5), prop: line('M34 210V128Q34 118 44 118', K, 4) + fill('M34 130L44 121L54 130z', K) + fill('M36 131H52L50 152H38z', GOLD, `stroke="${K}" stroke-width="2.4"`) + fill('M44 135c1 4 4 5 4 9a4 4 0 0 1-8 0c0-4 3-5 4-9z', P) + fill('M26 178Q22 192 34 194Q46 192 43 178Q34 172 26 178z', BROWN),
+    front: scarf(NAVY) + line('M66 146l3 17M80 153l2 17M94 156v18M108 156l-1 18M122 153l-3 17M135 146l-4 17M116 182h21M116 194h22', P, 5) + hung('half'), prop: line('M34 210V128Q34 118 44 118', K, 4) + fill('M34 130L44 121L54 130z', K) + fill('M36 131H52L50 152H38z', GOLD, `stroke="${K}" stroke-width="2.4"`) + fill('M44 135c1 4 4 5 4 9a4 4 0 0 1-8 0c0-4 3-5 4-9z', P) + fill('M26 178Q22 192 34 194Q46 192 43 178Q34 172 26 178z', BROWN),
   },
   Bettony: {
     lift: -12,    raise: 3,    eyes: [23, 94, 10], lid: CREAM, brow: BROWN, browY: 79, mouth: [121, 9], blush: PINK,
@@ -175,7 +176,7 @@ const FACES: Record<string, Face> = {
     back: () => line('M136 226C190 226 186 180 172 160C164 146 172 134 184 142', K, 13), body: fill('M54 236Q54 170 78 144H122Q146 170 146 236z', K),
     ear: fill('M54 84L46 18L92 58z', K) + fill('M56 60L54 34L74 49z', PLUM), earAt: [68, 60], head: fill('M100 44C130 42 150 58 152 86C156 96 160 104 150 108C140 128 122 138 100 138S60 128 50 108C40 104 44 96 48 86C50 58 70 42 100 44z', K),
     over: both(line('M62 106l-24-4M62 112l-24 4', GREY, 2)) + line('M92 54v8M100 51v11M108 54v8', GREY, 2.4), nose: fill('M93 102Q100 98 107 102Q105 109 100 111Q95 109 93 102z', PINK),
-    specs: `<circle cx="127" cy="86" r="18.500" fill="none" stroke="${GOLD}" stroke-width="3.6"/>` + line('M141 98Q156 122 146 142', GOLD, 2), front: scarf(P) + line('M66 148l3 14M78 154l3 14M92 157l1 15M107 157l-1 15M121 154l-3 14M134 147l-4 14M118 184h17M117 196h18M117 208h18', GREY, 2.4),
+    front: scarf(P) + hung('monocle') + line('M66 148l3 14M78 154l3 14M92 157l1 15M107 157l-1 15M121 154l-3 14M134 147l-4 14M118 184h17M117 196h18M117 208h18', GREY, 2.4),
   },
   Wick: {
     own: { act: { tilt: 9, dx: -4, dy: 5, lid: 0.12, look: [0.62, 0.6], brow: [8, 4], turn: [7, 7], ear: 12 }, mouth: 'sleepy',
@@ -237,12 +238,13 @@ export function self(l: Outfit, m: Mood = 'neutral', still = false) {
   const cloth = l.species === 'redpanda' ? l.belly : l.base
   f.body = (l.species === 'deer' ? fill('M80 120H120L126 170H74z', l.base) : '') + fill('M46 236Q44 162 68 146H132Q156 162 154 236z', cloth) + fill('M74 236Q72 166 100 160Q128 166 126 236z', l.species === 'redpanda' ? mix(l.belly, 1.25) : l.belly)
   if (l.hat && HAT[l.hat]) { const [d, y] = HAT[l.hat](), z = k.hat ?? 1; f.top = `<g transform="translate(100 ${k.top + (l.species === 'frog' ? -7 : 0)}) scale(${z}) translate(-100 ${-y})">${d}</g>` }
-  if (l.glasses) {
+  const onCord = l.glasses === 'monocle' || l.glasses === 'half' && l.species === 'owl'
+  if (l.glasses && !onCord) {
     const at = (s: number) => 100 + s * ex, w = 3.2, c = l.glasses === 'square' ? '#7a4a32' : GOLD, one = (x: number) => l.glasses === 'square' ? `<rect x="${x - R}" y="${ey - R * 0.86}" width="${R * 2}" height="${R * 1.72}" rx="5" fill="none" stroke="${c}" stroke-width="4"/>` : l.glasses === 'half' ? line(`M${x - R} ${ey + 3}Q${x - R} ${ey + R + 3} ${x} ${ey + R + 3}Q${x + R} ${ey + R + 3} ${x + R} ${ey + 3}z`, c, w) : `<circle cx="${x}" cy="${ey}" r="${R}" fill="none" stroke="${c}" stroke-width="${w}"/>`
-    f.specs = l.glasses === 'monocle' ? one(at(1)) + line(`M${at(1) + R * 0.7} ${ey + R * 0.7}Q156 ${ey + 40} 142 146`, c, 2) : one(at(-1)) + one(at(1)) + line(`M${at(-1) + R} ${ey}Q100 ${ey - 6} ${at(1) - R} ${ey}`, c, w)
+    f.specs = one(at(-1)) + one(at(1)) + line(`M${at(-1) + R} ${ey}Q100 ${ey - 6} ${at(1) - R} ${ey}`, c, w)
   }
   const sc = l.scarf ? SCARVES[l.scarf] ?? (/^#[0-9a-f]{6}$/i.test(l.scarf) ? l.scarf : RUST) : '', knit = sc && (light(sc) > 0.6 ? mix(sc, 0.72) : light(sc) > 0.3 ? mix(sc, 0.66) : P)
   const strap = l.bag === 'pack' ? both(line('M66 150Q58 190 60 236', '#5c3320', 11) + line('M66 152Q58 190 60 236', TAN, 1.8)) : l.bag === 'satchel' ? line('M62 148L142 224', '#5c3320', 9) + line('M64 150L140 222', TAN, 1.8) : l.bag === 'basket' ? `<g transform="translate(-98 -26)">` + line('M126 206Q128 164 150 164T174 206', BROWN, 6) + fill('M118 198H182L172 256H128z', TAN, `stroke="${P}" stroke-width="2"`) + line('M120 208H180M122 219H178M134 199V230M150 199V230M166 199V230', BROWN, 2.2) + petal(136, 194, 13, RASP) + petal(158, 192, 13, P) + '</g>' : ''
-  f.front = strap + (sc ? scarf(sc) + line('M70 153l3 9M86 160l1 9M104 162l-1 9M121 158l-3 9M119 188h15M118 195h16', knit, l.scarf === 'ink' || l.scarf === 'plum' ? 4 : 2.4) : '') + (l.necklace ? line(sc ? 'M78 172Q100 196 114 176' : 'M70 150Q100 190 130 150', GOLD, 2.6) + dot(sc ? 97 : 100, sc ? 188 : 174, 6.500, RASP, 6.500, `stroke="${GOLD}" stroke-width="2.6"`) : '')
+  f.front = strap + (sc ? scarf(sc) + line('M70 153l3 9M86 160l1 9M104 162l-1 9M121 158l-3 9M119 188h15M118 195h16', knit, l.scarf === 'ink' || l.scarf === 'plum' ? 4 : 2.4) : '') + (l.necklace ? line(sc ? 'M78 172Q100 196 114 176' : 'M70 150Q100 190 130 150', GOLD, 2.6) + dot(sc ? 97 : 100, sc ? 188 : 174, 6.500, RASP, 6.500, `stroke="${GOLD}" stroke-width="2.6"`) : '') + (onCord ? hung(l.glasses as 'half' | 'monocle') : '')
   return print('self' + m + still + JSON.stringify([l.species, l.base, l.belly, l.accent, l.eyes, l.hat, l.scarf, l.necklace, l.jewels, l.glasses, l.bag]), f, m, still)
 }

@@ -42,6 +42,14 @@ Triangles: all spots within the limits on low, medium and high (measured before 
 **In:** colour-scripted day, cloud sky with aurora nights, eroded chunked terrain, water with mirror and refraction, Veil Falls, GI probe volume, cascaded sun shadows, HDR pipeline (AO, bloom, rays, focus blur, grade).
 **Checked by eye:** four hero views, two random spots, shore, dawn, sunset, night, house by day and night, focus blur, `medium`, `low`.
 
+## Memory, lost pictures and picture faults (26 December)
+**Lost card** (`core/lost.ts`, `tools/losttest.mjs`): saves, starts the page anew and comes back to the same place without the title; twice in three minutes means one quality lower. It listens to the game's own canvas only: small renderers give theirs up on purpose.
+**Arrays on the card only** (`core/onCard.ts`, `tools/oncard.mjs`): reading `.array` fetches it back, which is slow; ask `isAway(a)` first.
+**Squeezed textures** (`core/squeeze.ts`): `squeeze(renderer, texture)` after baking gives one of a quarter the size, for sides that divide by 4; the caller lets the old one go. `keep = true` if a second renderer shows it. Error about 1 to 3 in a hundred. In software drawing it adds some 5 s to loading on low, 6 to 7 s on high; not measured on a real card.
+**Test tool**: `tools/player.mjs` leaves out only the frames; what the game bakes for itself is drawn. Before, that was missing too and made black beds and cut clouds in testers' pictures.
+**High ranges by day** keep part of their own colour in the air (`atmos.ts`, `hi`), weaker towards evening. **Light on the ground** at a followed goal follows the ground (`leadlight.ts`).
+**The whole cloud map**: `tools/skymap.mjs`.
+
 ## Judge rounds: not passed (pass is 8 in every row)
 A new judge each round, eight 960x540 to 1280x720 stills on `high`. After five rounds the best score is recorded, as JUDGING.md asks.
 
@@ -138,6 +146,7 @@ Only the footbridge meets its aim. Largest left: villagers and stalls, Veil Fall
 - **Many pieces that never move**: `Many` (`core/many.ts`), one call a pass with culling and level for each piece.
 - **Shaders** of what is not yet in view are compiled one at a time from the first frame, with a pause after each (`warm` in `pipeline.ts`). A walk through ten places made 28 during play before; now 1 if the game has run 45 s, 24 if only 14 s, on the slow test machine.
 - **The stall in the first seconds, found.** When the clock jumps (a first-time player leaving the title, sleep, naps, scenes) `sky.ts` drew all 160 tiles of the cloud panorama in one frame and `gi.ts` traced all bounced light twice. In play both are now spread over 20 to 24 frames; at loading and with `?test=1` still at once. Longest frame on high, drawn in software where a usual frame takes 1.2 to 1.6 s: leaving the title 10.2 to 3.2 s, clock jump 9.3 to 1.8 s. On low the jump costs nothing worth naming (514 ms against 460 to 700 for a usual frame); the 2 to 3 s first put down to it there are the first-time mirror opening. Which way of drawing the sky: both stay, by case. Behind the loading screen and with `?test=1` it is one full draw (72b0904); in play it is spread. Merged and measured again on high: leaving the title 3.0 s, clock jump 2.1 s. Never measured on a real GPU.
+- **What nobody can see is not drawn** (`src/world/sieve.ts`, by house): in the main picture of the valley an opaque lit mesh smaller than 0.7 of a pixel, or beyond 230 m and wholly behind the land, is skipped. `userData.always = true` keeps a mesh out; glowing, see-through, instanced and fused things are never asked. It matters most in the first seconds, before the small things are fused: smoke's home view 352 to 266 calls. `tools/sieve.mjs [quality]` draws the same instant with and without it and counts changed pixels.
 - **Refused draws**: a GL error means that something is not drawn at all. The smoke test fails on one; `tools/glcheck.mjs [quality]` stands close to everything drawn together and says where.
 - **`tools/player.mjs` skips drawing** unless `look: true` or `window.__draw`: times taken with it off leave out the cost of drawing.
 
