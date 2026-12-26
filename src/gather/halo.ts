@@ -18,12 +18,12 @@ export const haloAdd = (x: number, y: number, z: number, r: number, c: string, d
 export const haloFor = (id: string, x: number, y: number, z: number, k = 1) => { const h = GLOW[id]; if (h) haloAdd(x, y, z, h[1] * k, h[0]) }
 export const haloEnd = () => { g.instanceCount = n; halo.visible = n > 0; A.needsUpdate = T.needsUpdate = true }
 
-/** A narrow shaft of light standing on something special, taller than bushes, with dust climbing in it. Thins out as you come close. */
+/** A narrow shaft of light standing on something special, taller than bushes, with dust climbing in it. Thins out as you come close, but never goes out: whoever runs past it still finds it. */
 const S = 6, sm = new THREE.ShaderMaterial({
   name: 'shaft', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uNight: U.uNight, uTime: U.uTime },
   vertexShader: `attribute vec4 aAt, aTint; varying vec2 vU; varying vec3 vC; varying float vK, vS; uniform float uNight;
   void main(){ vU = uv; vS = aAt.x * 7.1; vec3 b = aAt.xyz, to = cameraPosition - b; float d = length(to.xz); vec2 side = normalize(vec2(to.z, -to.x)); float h = uv.y * 8.5; vec3 p = b + vec3(side.x, 0., side.y) * position.x * (aAt.w + h * 0.07) + vec3(0.13 * h, h - 0.15, 0.05 * h);
-  vC = aTint.xyz; vK = smoothstep(3., 13., d) * (1. - smoothstep(48., 66., d)) * mix(2.5, 1., uNight); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+  vC = aTint.xyz; vK = mix(.4, 1., smoothstep(4., 13., d)) * smoothstep(.8, 2.4, d) * (1. - smoothstep(48., 66., d)) * mix(2.5, 1., uNight); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
   fragmentShader: `varying vec2 vU; varying vec3 vC; varying float vK, vS; uniform float uTime;
   float H(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   void main(){ float x = abs(vU.x * 2. - 1.), e = 1. - x * x; e *= e; float up = smoothstep(0., .02, vU.y) * mix(.45, 1., smoothstep(.1, .24, vU.y)) * pow(1. - vU.y, 1.15);
