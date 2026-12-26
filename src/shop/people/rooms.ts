@@ -2,9 +2,11 @@
 import type { Ask, Say } from './types.ts'
 /** Keepers whose door stands in the village by now. House adds them; nobody is asked into a room that is not there. */
 export const doors = new Set<'wick' | 'sable'>()
+/** Wick, when somebody takes the other grip of the big clock's handle; one after the other, and then the last again. Built in src/house/clockroom.ts. */
+export const GRIP: Say[] = ['Oh. That\'s, yes. That one\'s for you. It\'s got two, it was always, sorry. Round we go.', 'I\'ve been doing it from the middle. You can do it from the middle.', 'It\'s a lot quicker, isn\'t it. I\'d stopped noticing that it was slow.']
 export const ROOMS: Record<string, { say: Say[]; ask: Ask[] }> = {
   // sets `room-wick`
-  up: { say: ['You could come up, if you like. Over the shop. The door sticks, so I\'ve left it open a, I haven\'t forgotten it. It\'s on purpose.', 'There\'s two benches. One\'s got a sheet on. You needn\'t mind the sheet.'], ask: [
+  up: { say: ['You could come up, if you like. Behind the clock. It\'s the door of the Post Office, and then the ladder. I\'ve left it open a, I haven\'t forgotten it. It\'s on purpose.', 'There\'s two benches. One\'s got a sheet on. You needn\'t mind the sheet.'], ask: [
     ['I\'d like to see the clocks.', ['There\'s a few. They\'re all, well. You know what they are. Seven minutes.', 'One of them\'s stopped. I can hear it. You\'d think you couldn\'t, with a stopped one, but it leaves a gap.'], 7],
     ['What is under the sheet?', ['His. The cases. I dust round it.', 'I did go under once, for a screw. I said sorry to it.'], 7]] },
   // `rw-right`, before Ivo is home
