@@ -8,6 +8,7 @@ import { dev } from '../core/dev.ts'
 import { leads, type Spot, type Step } from '../core/leads.ts'
 import { Batch } from '../explore/kit.ts'
 import { uber } from '../explore/material.ts'
+import { found } from '../explore/state.ts'
 import { heightAt } from '../world/layout.ts'
 import { clearGiant, EYE, eyeIn, giantDone, giantParts, giantPlace, setEye } from '../world/wide/giant.ts'
 import { GIANT } from '../world/wide/plan.ts'
@@ -51,7 +52,7 @@ async function look() {
   if (busy) return; busy = true; const un = c.input.lock('hare'); style('.shop-hush .leadline, .shop-hush .mini, .shop-hush .hud-top, .shop-hush .menubar, .shop-hush .hint, .shop-hush .toasts { opacity: 0 !important }'); document.documentElement.classList.add('shop-hush')
   try {
     const at = (u: number, v: number, up: number) => { const [x, z] = giantPlace(u, v); return new THREE.Vector3(x, heightAt(x, z) + up, z) }, tall = c.cam.camera.aspect < 1
-    await fade(true); did('ha-look'); c.cam.focus({ position: at(tall ? -68 : -58, 5, tall ? 31 : 28), target: at(14, 0, 1), fov: tall ? 62 : 48, soft: 0 }); await wait(0.3); await fade(false); await wait(5.2); await fade(true)
+    await fade(true); did('ha-look'); if (!found.has('lw-hint')) found.add('lw-hint') /* its nose points at the boat: explore's lead opens */; c.cam.focus({ position: at(tall ? -68 : -58, 5, tall ? 31 : 28), target: at(14, 0, 1), fov: tall ? 62 : 48, soft: 0 }); await wait(0.3); await fade(false); await wait(5.2); await fade(true)
   } finally { c.cam.focus(null); document.documentElement.classList.remove('shop-hush'); un(); busy = false; await fade(false) }
   c.ui.toast('Fifty-six metres, going flat out. It is looking at something, over the dunes.', { kind: 'good', title: 'It can see' }); c.save.write()
 }

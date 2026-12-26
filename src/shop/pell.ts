@@ -60,6 +60,9 @@ export const bit = async (say: Tell, q: Bit) => { if (!q.ask) { await say(q.say)
 export const wait = (s: number) => new Promise<void>(go => { clocks.push({ t: s, go }) }); let clocks: { t: number; go: () => void }[] = []
 export const fade = async (on: boolean) => { document.getElementById('fade')?.classList.toggle('on', on); await wait(0.45) }
 const put = (p: THREE.Vector3, yaw: number) => { b.pos.copy(p); b.yaw = yaw; b.seated = 0; b.rig?.sit?.(false) }
+/** Pell somewhere else for the length of a scene. Returns the way back. */
+let lent = false
+export function lend(p: THREE.Vector3, yaw: number) { lent = busy = true; put(p, yaw); return () => { lent = busy = false; put(home, 0) } }
 const known = () => registerPerson({ ...PELL })
 const give = () => { if (!has('pl-slip')) { did('pl-slip'); c.ui.toast('One of Ansel\'s slips. It is in your field notes, with the Saltings.', { kind: 'good', title: 'An empty box' }) } }
 
@@ -132,7 +135,7 @@ export function pellTick(dt: number) {
   const p = c.player.position, out = c.space.id === 'world', d = Math.hypot(p.x - home.x, p.z - home.z), h = c.clock.hour
   if (has('pl-answer') && out) { const D = Math.floor(c.clock.day); if (h > 20 && h < 20.3 && asked !== D) { asked = D; reply = 6; c.audio.play('ask', { at: up }) } if (reply > 0 && (reply -= dt) <= 0) { const q = POIS.find(q => q.id === 'pier')!; c.audio.play('answer', { at: V(q.x, 4, q.z) }) } }
   if (raised >= 0 && lamp) { raised += dt / span; const k = raised >= 1 ? 0 : Math.pow(Math.sin(Math.PI * raised), 0.7); lamp.position.y = seat.y - 2.6 + k * 1.7; dim(k); if (raised >= 1) raised = -1 }
-  if (!out || d > 150) { if (b.rig) { b.rig.root.removeFromParent(); b.rig = null } return }
+  if (!out || d > 150 && !lent) { if (b.rig) { b.rig.root.removeFromParent(); b.rig = null } return }
   if (!b.rig) { b.rig = c.makeCritter(PELL.look); b.rig.root.rotation.order = 'YXZ'; c.spaces.world.scene.add(b.rig.root) }
   const r = b.rig as Rig, high = has('pl-met') && !turned() || h > 18.4 || h < 5, there = high ? up : home
   if (!busy && b.pos.distanceToSquared(there) > 1 && b.pos.distanceTo(p) > 26 && there.distanceTo(p) > 12) put(there, 0)

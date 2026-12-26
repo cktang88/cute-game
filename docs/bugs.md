@@ -274,6 +274,6 @@ Two saves of older builds (yesterday noon, four days old; midnight, four days ol
 | S11 | Pell's evening scene throws when one is taken far away in the middle of it | `break.mjs pell` | 3 | shop | fixed |
 | S12 | Since the wide country is on for everybody, a letter and two neighbours send one to Elderwood, where the road is barred | Day 4, Pell met | 1 | shop | fixed: Hobday, his letter and all talk of him wait for the road |
 | S13 | An old save with a broken entry for a neighbour stops the talk with them | `play.mjs sound` | 2 | shop | fixed |
-| S14 | Turf cleared from the chalk hare is forgotten on reload: two things are saved under the name 'giant' | Clear some, reload | 1 | wide country | told; `play.mjs hare` fails until then |
+| S14 | Turf cleared from the chalk hare is forgotten on reload: two things are saved under the name 'giant' | Clear some, reload | 1 | wide country | fixed: the hare saves under 'chalk', `play.mjs hare` |
 
 Tried and sound: every scene (the Evening, the dance, Osric at the door, two people meeting; Pell and Hobday with `?wide`) with every key, Esc ten times, midnight, five in the morning, going home, going far away and loading in the middle; the page really closed in the Evening, the dance, the search for Barnaby, a purchase and a customer. The Evening, left before the dance has lasted eight seconds or closed with the page, is held again: as meant.
