@@ -1,8 +1,8 @@
-/* The wagon, broken on purpose, with real keys on the normal page: node tools/wagontest.mjs [save.json] [bells|ride|late|air] . Without a part, all side by side, about a minute. */
+/* The wagon, broken on purpose, with real keys on the normal page: node tools/wagontest.mjs [save.json] [bells|ride|late|air|busy] . Without a part, all side by side, about a minute. */
 import { readFileSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { launch, make, sleep } from './player.mjs'
-const PARTS = ['bells', 'ride', 'late', 'air'], part = process.argv.slice(2).find(a => PARTS.includes(a)), file = process.argv.slice(2).find(a => a.endsWith('.json'))
+const PARTS = ['bells', 'ride', 'late', 'air', 'busy'], part = process.argv.slice(2).find(a => PARTS.includes(a)), file = process.argv.slice(2).find(a => a.endsWith('.json'))
 if (!part) { await make(); const t0 = Date.now(), c = await Promise.all(PARTS.map(q => new Promise(r => { let t = ''; const k = spawn(process.execPath, [import.meta.filename, ...(file ? [file] : []), q]); k.stdout.on('data', d => { t += d }); k.stderr.on('data', d => { t += d }); k.on('close', v => { console.log(`-- ${q}, ${((Date.now() - t0) / 1000).toFixed(0)} s\n${t.trim()}`); r(v) }) }))); process.exit(c.some(Boolean) ? 1 : 0) }
 let bad = 0, s; const ok = (v, n, x = '') => { if (!v) bad++; console.log((v ? 'ok    ' : 'WRONG ') + n + (x === '' ? '' : '  ' + (typeof x === 'string' ? x : JSON.stringify(x)))) }
 const g = await launch({ w: 640, h: 360, save: file ? readFileSync(file, 'utf8') : null }), p = g.page
@@ -58,6 +58,16 @@ ok(await up() === 'fly', 'up in the balloon'); await key('Escape'); await key('E
 await up(); await p.keyboard.down('b'); await sleep(1700); await p.keyboard.up('b'); await until(() => !__play.balloon.S.aboard && !__game.ctx.input.locked, 6); await sleep(1500); await feet('hold B in the balloon')
 await up(); await place('Lavender'); await feet('gone from the balloon by the map')
 await up(); await ev(() => __game.ctx.save.write()); await g.reload(); await g.begin(); await step(1); await feet('reload in the balloon')
+}
+if (part === 'busy') {
+// in the middle of a talk when it comes: beside the bell, somebody who has something to say
+await set(11, 100); await ring(0); const who = await ev(() => { const c = __game.ctx, T = __travel, q = T.stops[0], b = __shop.bodies.filter(b => !b.inside && !b.busy).sort((a, b) => Math.hypot(a.pos.x - q.px, a.pos.z - q.pz) - Math.hypot(b.pos.x - q.px, b.pos.z - q.pz))[0]; if (!b) return null; window.__who = b; const x = q.px + (q.px - q.x) * 0.9, z = q.pz + (q.pz - q.z) * 0.9; b.path = []; b.pos.set(x, c.space.groundAt(x, z, 99), z); b.dest = { x, z, yaw: 0 }; b.there = true; c.player.teleport(x + 1.1, z, -Math.PI / 2); return b.v.id })
+ok(!!who, 'somebody to talk to', who ?? ''); await sleep(150); await key('e'); for (let i = 0; i < 4 && !await ev(() => __ui.talk.active); i++) await key('e'); ok(await ev(() => !!__ui.talk.active), 'talking', (await st()).mode); s = await st(); ok(s.mode === 'come', 'while it is on its way', s.mode)
+await come(); s = await st(); ok(s.mode === 'wait' && s.locked && await ev(() => !!__ui.talk.active), 'it comes, and the talk goes on', { mode: s.mode, locked: s.locked }); await step(60); s = await st(); ok(s.mode === 'wait', 'a minute later it still waits', s.mode)
+for (let i = 0; i < 5 && (await st()).locked; i++) { await listen(); if ((await st()).panel) await key('Escape') /* the talk may end in a page, to give a present */; await until(() => !__game.ctx.input.locked, 2) } s = await st(); ok(!s.aboard && !s.locked, 'the last word does not climb in', s.locked ? { ...s, locks: await ev(() => [...__locks.values()]), says: await ev(() => document.querySelector('.dlg.on')?.innerText) } : s.mode); await board(); ok((await st()).panel === 'wagon', 'and then one climbs in'); await key('Escape'); await key('f'); await step(2); await feet('after the talk')
+// carried by something else when it comes: along the Fallen Giant, and off again
+await set(11, 100); await ring(0); await ev(() => { const c = __game.ctx, i = [...c.interactables].find(i => /Walk her length/.test(i.prompt?.() ?? '')); window.__it = i; if (i) c.player.teleport(i.position.x + 0.6, i.position.z, -Math.PI / 2) }); await step(0.4); await sleep(150); await key('e'); await sleep(300); s = await st(); ok(s.carried, 'busy with something that holds you', await ev(() => window.__it?.prompt?.() ?? document.querySelector('.prompt')?.textContent)); await come(); s = await st(); ok(s.mode !== 'come' && s.carried && !s.aboard, 'it comes without fetching you from there', { mode: s.mode, carried: s.carried }); await key('e'); await step(2); await feet('let go')
+await ring(0); await come(); await board(); ok((await st()).panel === 'wagon', 'and the wagon takes you afterwards'); await key('Escape'); await key('f'); await step(2); await feet('done')
 }
 const left = await ev(() => ({ locks: [...__locks.values()], sounds: [...__sounds.values()] })); ok(!left.locks.length, 'no key held by anybody', left)
 ok(!g.logs.length, 'no errors', g.logs.slice(0, 5)); console.log(bad ? `${bad} wrong` : 'all well'); await g.close(); process.exit(bad ? 1 : 0)

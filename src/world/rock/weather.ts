@@ -45,12 +45,21 @@ export function relief(x: number, y: number, z: number, /** how finely the stone
   const fine = (noise3(x * 2.1, y * 1.8, z * 2.1) - .5) * .07
   return { out: bed * 1.0 + big * .95 + bOut * .34 * some + fine - .40 * joint - .12 * bJoint * some - .26 * seam - .30 * cleft, dark: Math.max(seam * .5, cleft * .45, joint * .4, bJoint * some * .45), rim: Math.max(rim * .8, bRim * some * .5) }
 }
+/** The middle size of a great mass: along two or three bedding planes the stone above has drawn back 20 to 45 cm, here and there a whole corner has come away over one. Each ledge dies out sideways, and runs on into the neighbour. */
+const DROP = 1.75
+let lip = 0
+function ledge(x: number, y: number, z: number, m: Mass) {
+  const wob = noise3(x * .16, y * .16, z * .16) * 1.5 + noise3(x * .9 + 9, y * .3, z * .9) * .30, at = (h: number) => (h + x * .10 - z * .06 + wob) / DROP, b = at(y), mid = at(m.c[1]), a = Math.floor(Math.min(b, mid)), e = Math.ceil(Math.max(b, mid)) + 1; let out = 0; lip = 0
+  for (let k = a; k <= e; k++) { const step = smooth(0, .10, b - k) - smooth(0, .10, mid - k), n = noise3(x * .24 + 60, k * 5.7, z * .24), deep = (.20 + .25 * hash(k, 3, 8)) * smooth(.34, .44, n) + .55 * smooth(.63, .67, n); if (step) out -= step * deep; const q = b - k; if (q > -.16 && q < 0) lip = Math.max(lip, smooth(-.16, -.04, q) * Math.min(1, deep * 2.5)) }
+  return clamp(out, -.95, .55)
+}
 let gone = 0, dark = 0, rub = 0
 /** Distance from the middle to the skin in a direction. After it, `gone` says how much of a corner is worn off here and `dark` how deep the crease is. */
 function reach(m: Mass, dx: number, dy: number, dz: number) {
   let most = 0; const t: number[] = []; for (let i = 0; i < m.cuts.length; i++) { const n = m.cuts[i].n, v = (n[0] * dx + n[1] * dy + n[2] * dz) / Math.max(m.hatch[i], .01); if (v > 0) { t.push(v); if (v > most) most = v } }
   const x = m.c[0] + dx / most, y = m.c[1] + dy / most, z = m.c[2] + dz / most, p = 22 + 44 * smooth(.35, .75, noise3(x * .5 + 31, y * .5, z * .5)); let sum = 0; for (const v of t) { const q = v / most; if (q > .5) sum += Math.pow(q, p) }
-  const r = Math.pow(sum, -1 / p); gone = 1 - r; const k = Math.min(m.s * .30, .62), f = clamp(1.7 / m.s, 1, 3.2), w = relief(x, y, z, f); dark = w.dark; rub = w.rim; return Math.max(.2 / most, r * 1.05 / most + w.out * k)
+  const r = Math.pow(sum, -1 / p); gone = 1 - r; const k = Math.min(m.s * .30, .62), f = clamp(1.7 / m.s, 1, 3.2), w = relief(x, y, z, f); dark = w.dark; rub = w.rim; let back = 0; const great = smooth(1.05, 1.6, m.s); if (great > 0) { back = ledge(x, y, z, m) * great; rub = Math.max(rub, lip * great) }
+  return Math.max(.2 / most, r * 1.05 / most + w.out * k * (1 - .35 * great) + back)
 }
 /** Below 0 inside the stone: how far a place lies past the skin, seen from its middle. */
 export function past(m: Mass, x: number, y: number, z: number) { const dx = x - m.c[0], dy = y - m.c[1], dz = z - m.c[2], l = Math.hypot(dx, dy, dz) || 1e-6; return l - reach(m, dx / l, dy / l, dz / l) }
@@ -67,7 +76,7 @@ export function weather(m: Mesh, cuts: Cut[], q: { grid: number; tone: number; y
   const M = mass(cuts), L = [0, 1, 2].map(k => M.hi[k] - M.lo[k]), n = L.map(l => clamp(Math.round(l / q.grid), 2, 40)), id = new Map<number, number>(), first = m.P.length / 3, span = Math.max(q.y1 - q.y0, .01), f0 = m.I.length
   const put = (i: number, j: number, k: number) => { const key = (i * 64 + j) * 64 + k; let v = id.get(key); if (v !== undefined) return v
     let dx = M.lo[0] + L[0] * i / n[0] - M.c[0], dy = M.lo[1] + L[1] * j / n[1] - M.c[1], dz = M.lo[2] + L[2] * k / n[2] - M.c[2]; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l
-    const r = reach(M, dx, dy, dz), p: V3 = [M.c[0] + dx * r, M.c[1] + dy * r, M.c[2] + dz * r], g = gone, d = dark, e = rub; id.set(key, v = m.P.length / 3); m.P.push(...p); m.N.push(0, 0, 0); m.S.push(clamp(Math.max((g - .015) * 22, e), 0, 1), clamp((p[1] - q.y0) / span, 0, 1), q.tone, (q.open ? q.open(p) : 1) * (1 - .72 * d)); return v }
+    const r = reach(M, dx, dy, dz), p: V3 = [M.c[0] + dx * r, M.c[1] + dy * r, M.c[2] + dz * r], g = gone, d = dark, e = rub; id.set(key, v = m.P.length / 3); m.P.push(...p); m.N.push(0, 0, 0); m.S.push(clamp(Math.max((g - .015) * 22, e), 0, 1), clamp((p[1] - q.y0) / span, 0, 1), q.tone, (q.open ? q.open(p) : 1) * (1 - .42 * d)); return v }
   const wide = (a: number, b: number) => (m.P[a * 3] - m.P[b * 3]) ** 2 + (m.P[a * 3 + 1] - m.P[b * 3 + 1]) ** 2 + (m.P[a * 3 + 2] - m.P[b * 3 + 2]) ** 2 // split along the shorter way, so a crease does not come out as a saw
   const sunk = new Map<number, boolean>(), off = (i: number, j: number, k: number) => { if (!q.buried) return false; const key = (i * 64 + j) * 64 + k; let v = sunk.get(key); if (v !== undefined) return v
     let dx = M.lo[0] + L[0] * i / n[0] - M.c[0], dy = M.lo[1] + L[1] * j / n[1] - M.c[1], dz = M.lo[2] + L[2] * k / n[2] - M.c[2], most = 0; for (let e = 0; e < cuts.length; e++) { const u = cuts[e].n; most = Math.max(most, (u[0] * dx + u[1] * dy + u[2] * dz) / Math.max(M.hatch[e], .01)) } sunk.set(key, v = q.buried([M.c[0] + dx / most, M.c[1] + dy / most, M.c[2] + dz / most])); return v }

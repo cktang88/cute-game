@@ -135,5 +135,9 @@ List: `docs/bugs.md`, "Movement and camera". All of it with simulated keys, mous
 ## Downland sheep
 - `createSheep(ctx, { breed: 'down', ... })`, shapes, faces and habits in `src/critters/creatures/downs.ts`, in the order of the almanac's table. `flock.ring(x, z)` is the bell, `flock.brolly = true` an umbrella held open at them.
 - `tools/downs.mjs`, on the downs themselves: the seven habits, the bell, all seven driven into the fold by its opening, never in a wall.
-- Open: the player has no bell and cannot open the umbrella on foot yet, so only the test can use either; no bleat; about 17,000 triangles a sheep at high quality and no coarse copy for far away; the long way from the hare through the gates is not tested; no fresh judge has seen them.
+- Bell and umbrella: `src/critters/creatures/crook.ts`, made by the flock itself for `breed: 'down'`. F opens and closes the umbrella, R rings; the keys show while a sheep that is not home is within 45 m. They turn only from an umbrella that points at them. Sounds: 'handbell' and 'bleat'.
+- After the bell they follow the way the player came, through a gate and round a wall. With a wall behind them they go along it. At the opening of the fold they go in.
+- `tools/homeward.mjs`: the whole way from the hare through the gate to the fold, 205 m, by simulated actions. All seven home in 412 s of playing: five by the bell, In a Minute by the umbrella (230 s), Yes carried.
+- Dev panel: 'Downland sheep, by the lighthouse'.
+- Open: the shop's flock (`src/shop/flock.ts`) still makes the old breed, so in a normal game these sheep and the bell are not to be met yet; nobody has listened to the sounds in place; the buttons on a touch screen have not been looked at; about 17,000 triangles a sheep at high quality and no coarse copy for far away; no fresh judge has seen them.
 - Not begun: hares, skylarks.
