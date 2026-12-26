@@ -16,17 +16,20 @@ import { registerLandNote } from '../ui/landpage.ts'
 import { registerNights, registerPerson } from '../ui/registry.ts'
 import { heightAt, rng } from '../world/layout.ts'
 import { clearGround } from '../world/flora/api.ts'
+import { OPEN, WIDE } from '../world/lands.ts'
 import { site } from '../world/wide/plan.ts'
 import { body, type Body, release } from './folk.ts'
 import { decode, GEM_INFO, GEMS, type Gem } from './jewelry/spec.ts'
 import { queue, sent } from './leads.ts'
 import { BOX } from './opening.ts'
-import { bit, fade, open, wait } from './pell.ts'
+import { bit, fade, wait } from './pell.ts'
 import { BOXED, BYE, DAYS, DONE, FOUND, GIVEN, HOBDAY, LETTER, MEET, MEET_AFTER, NETTLE_TOLD, NEXT, type Next, PAGE, SABLE_MAP, SIGNS, SLIP, WHITES, type White } from './people/hobday.ts'
 import type { Villager } from './people/types.ts'
 import { did, rolling, S } from './state.ts'
 import { news, speak, talking, tete } from './talk.ts'
 
+/** The road there is open. Until then nobody sends you, and nobody mentions him. */
+const open = () => WIDE && OPEN.has('elderwood')
 type Rig = CritterRig & { sit?(on: boolean): void }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), has = (k: string) => S.did.includes(k), T = explored.tally
 const woke = () => found.has('work-loom'), CAMP = site('elder-map'), HILL = { x: -389, z: -146 }
@@ -170,7 +173,7 @@ export function setupHobday(ctx: Ctx) {
   home('sable', () => has('hb-done') && !has('hb-map'), SABLE_MAP, 'hb-map'); home('nettle', () => has('hb-map') && !has('hb-told'), NETTLE_TOLD, 'hb-told')
 }
 export function hobdayTick(dt: number) {
-  if (!open() || !c) return; if (!b) place()
+  if (!c) return; if (!open()) { if (has('elder-open')) S.did = S.did.filter(k => k !== 'elder-open'); return } if (!has('elder-open')) did('elder-open'); if (!b) place()
   const p = c.player.position, out = c.space.id === 'world', d = Math.hypot(p.x - CAMP.x, p.z - CAMP.z)
   if (stay > 0 && !busy) { const n = body('nettle'); if (n.busy === 'talk') { /* somebody is talking to her */ } else if (!out || d > 45) { stay = 0; n.pos.set(n.v.home.x, heightAt(n.v.home.x, n.v.home.z), n.v.home.z); release(c, n) } else { n.busy = 'shop'; if (!n.seated) { n.pos.copy(hers()); n.dest = { x: n.pos.x, z: n.pos.z, yaw: YAW - 0.35 }; n.yaw = YAW - 0.35; n.seated = 1; (n.rig as Rig | null)?.sit?.(true) } } }
   if (out && !c.input.locked) for (const k of KEYS) if (!seen(k) && !woke()) { const q = site(SITE[k]); if (has('hb-met') && Math.hypot(p.x - q.x, p.z - q.z) < q.flat + 3) { T['hb-' + k] = 1; c.ui.toast(WHITES[k].at, { kind: 'good', title: 'A white place' }); leads.refresh() } }

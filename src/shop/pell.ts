@@ -53,6 +53,8 @@ function next(): Next {
 const SALT_Y = () => HEAD.y
 const where = () => WET()[0] === 'pearl' ? 'There are pearls on the flats when the light is low.' : 'Aquamarine would do, or a moonstone. I have seen something blue wink at me from the rock beside your river.'
 
+/** What others have for Pell to say, once it applies: asked in this order, before the talk of the day. */
+export const pellSays: (() => ((say: Tell) => Promise<void>) | null)[] = []
 export type Tell = (l: string[], ask?: string[]) => Promise<number>
 export const bit = async (say: Tell, q: Bit) => { if (!q.ask) { await say(q.say); return 0 } const i = await say(q.say, q.ask.map(a => a[0])); await say(q.ask[i][1]); return i }
 export const wait = (s: number) => new Promise<void>(go => { clocks.push({ t: s, go }) }); let clocks: { t: number; go: () => void }[] = []
@@ -62,11 +64,12 @@ const known = () => registerPerson({ ...PELL })
 const give = () => { if (!has('pl-slip')) { did('pl-slip'); c.ui.toast('One of Ansel\'s slips. It is in your field notes, with the Saltings.', { kind: 'good', title: 'An empty box' }) } }
 
 async function talk() {
-  if (busy || talking() || !b.rig) return; busy = true
+  if (busy || talking() || !b.rig) return; busy = true; const extra = pellSays.map(f => f()).find(Boolean)
   try {
     if (!has('pl-met')) {
       const back = woke(); void b.rig.act('wave'); await tete(c, b, async say => { for (const q of (back ? MEET_AFTER : MEET)(c.clock.hour)) await bit(say, q) }); did('pl-met'); known(); leads.read('saltings'); leads.follow('saltings'); if (back) { give(); did('pl-look') }
       if (!turned()) { await fade(true); put(up, inland); await fade(false) }
+    } else if (extra && !(woke() && !has('pl-answer') && (c.clock.hour >= 17 || c.clock.hour < 5))) { await tete(c, b, extra)
     } else if (woke() && !has('pl-answer')) {
       if (c.clock.hour >= 17 || c.clock.hour < 5) await evening(); else if (!has('pl-asked')) { await tete(c, b, async say => { await bit(say, ASKED) }); did('pl-asked') } else await tete(c, b, async say => { await say([NEXT.wait('', '')]) })
     } else if (has('pl-answer')) {
@@ -80,7 +83,7 @@ async function look() { busy = true; try { await tete(c, b, async say => { for (
 
 /** A little after eight, on the seat for two. */
 async function evening() {
-  style(`.shop-hush .hud-top, .shop-hush .menubar, .shop-hush .hint, .shop-hush .toasts { opacity: 0 !important }`); document.documentElement.classList.add('shop-hush')
+  style(`.shop-hush .leadline, .shop-hush .mini, .shop-hush .hud-top, .shop-hush .menubar, .shop-hush .hint, .shop-hush .toasts { opacity: 0 !important }`); document.documentElement.classList.add('shop-hush')
   const un = c.input.lock('pell'); await fade(true)
   try {
     if (c.clock.hour > 5 && c.clock.hour < 20.2) c.clock.hour = 20.2; const s = Math.sin(inland), k = Math.cos(inland), at = (out: number, side: number, y: number) => V(seat.x + s * out + k * side, seat.y + y, seat.z + k * out - s * side)
