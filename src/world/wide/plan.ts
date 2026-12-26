@@ -32,6 +32,16 @@ export const SITES: readonly Site[] = [
   s('saltings', 'salt-dunes', 'find', 'The Walking Dunes', 405, 500, 12, 5),
   s('saltings', 'salt-wreck', 'find', 'The Wreck', 374, 592, 1.3, 9),
 
+  // from docs/refs/regions.md
+  s('saltings', 'salt-cave', 'find', 'The Sea Cave', 318, 596, 1.6, 7),
+  s('saltings', 'salt-seals', 'beast', 'Seal Rock', -196, 604, 1.4, 8),
+  s('saltings', 'salt-whale', 'find', 'The Whale\'s Bench', -138, 556, 1.7, 7),
+  s('saltings', 'salt-yacht', 'play', 'The Sand Yacht', 432, 566, 2.4, 9),
+  s('saltings', 'salt-pines', 'find', 'The Whispering Pines', 376, 446, 15, 9),
+  s('saltings', 'salt-down', 'find', 'The Kite Down', 206, 440, 30, 11),
+  s('saltings', 'salt-red', 'find', 'The Red Door', 122, 446, 17, 8),
+  s('saltings', 'salt-creek', 'find', 'The Samphire Punt', -148, 474, 1.3, 7),
+
   s('drowned', 'drown-gate', 'gate', 'The Reed Door', -216, 172, 7, 5),
   s('drowned', 'drown-way', 'way', 'Drowned Cross', -276, 255, 2.4, 12),
   s('drowned', 'drown-east', 'home', 'The East Ferryman', -328, 301, 1.8, 9),
@@ -113,6 +123,11 @@ export const ROADS: readonly Road[] = [
   { id: 'salt-cliff', pts: [at('salt-light'), [231, 540], at('salt-arch'), [331, 524], [365, 500], at('salt-dunes')] },
   { id: 'salt-wreck', pts: [at('salt-dunes'), [399, 552], at('salt-wreck')] },
   { id: 'salt-shore', pts: [at('salt-way'), [48, 388], [12, 420], [-30, 432], at('salt-pans'), [-58, 496], at('salt-boats'), [-19, 564], at('salt-stair'), [54, 616], at('salt-mirror')] },
+  { id: 'salt-red', pts: [at('salt-way'), [104, 396], at('salt-red'), [160, 452], at('salt-down'), [232, 486], [262, 520], at('salt-arch')] },
+  { id: 'salt-pines', pts: [at('salt-dunes'), [396, 474], at('salt-pines')] },
+  { id: 'salt-yacht', pts: [at('salt-wreck'), [402, 584], at('salt-yacht')] },
+  { id: 'salt-cave', pts: [at('salt-wreck'), [346, 600], at('salt-cave')] },
+  { id: 'salt-creek', pts: [at('salt-pans'), [-112, 474], at('salt-creek'), [-158, 516], at('salt-whale'), [-166, 582], at('salt-seals')] },
   { id: 'salt-flats', pts: [at('salt-boats'), [-61, 572], at('salt-flats')] },
   { id: 'salt-drown', pts: [at('salt-pans'), [-133, 432], [-195, 400], [-239, 380], at('drown-lilies'), [-288, 336], [-267, 280], at('drown-way')] },
   { id: 'drown-east', pts: [at('drown-way'), at('drown-east')] },
