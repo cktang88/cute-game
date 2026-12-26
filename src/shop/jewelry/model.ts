@@ -25,7 +25,7 @@ const make = (p: Piece) => forge(p).done(p.quality, !!body)
 /** Every part of a piece, before it is melted together. */
 export function forge(p: Piece) {
   const stones: Stone[] = p.stones.map((g, i) => ({ g, cut: cutOf(p, i) })), s = new Smith(p.metal, p.setting, p.finish ?? 'bright', THREAD[p.stones[0]]), [a, b, c] = stones, n = stones.length, d = p.detail, F = V(0, 0, 1), side = hash(key(p)) % 2 ? 1 : -1
-  s.worn = !!body; s.far = !!line
+  s.worn = !!body; s.far = !!body && !!p.design
   if (p.design && p.form === 'earrings') { ears(s, p, stones, body); return s }
   if (p.design && p.form === 'ring') { rings(s, p, stones); return s }
   if (p.design && p.form === 'pendant') { necks(s, p, stones, line); return s }
