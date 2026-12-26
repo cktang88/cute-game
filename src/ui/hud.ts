@@ -121,9 +121,16 @@ export class Hud {
     return this.edge
   }
   private inWay: DOMRect[] = []; private look = 0
+  private gave: Element[] = []
+  /** The prompt wins: it steps aside where it can, and whatever card or notice touches it all the same is gone until it no longer does. */
+  private yields(on: boolean) {
+    const cards = on ? [this.bannerEl, this.hint.classList.contains('on') ? this.hint : null, ...this.toasts.children, ...this.ticker.children, ...this.ctx.ui.root.querySelectorAll(':scope > .arrival.on, :scope > .deck.on, :scope > .shall.on')].filter((e): e is Element => !!e) : []
+    const p = cards.length ? [...this.prompt.children].map(e => e.getBoundingClientRect()).filter(r => r.width) : [], now = cards.filter(e => { const r = e.getBoundingClientRect(); return p.some(q => r.left < q.right + 4 && r.right > q.left - 4 && r.top < q.bottom + 4 && r.bottom > q.top - 4) })
+    for (const e of this.gave) if (!now.includes(e)) e.classList.remove('yield'); for (const e of now) e.classList.add('yield'); this.gave = now
+  }
   /** Everything on screen just now that a prompt must keep clear of: notices, cards, the bar, the corner map, whatever other parts of the game put there, and the thumb's buttons. */
   private lying() {
-    const W = innerWidth, H = innerHeight, seen = (e: Element) => { if (e.classList.contains('out')) return false; const r = e.getBoundingClientRect(); return r.width > 12 && r.height > 8 && !(r.width > W * 0.92 && r.height > H * 0.5) && +getComputedStyle(e).opacity > 0.15 }
+    const W = innerWidth, H = innerHeight, seen = (e: Element) => { if (e.classList.contains('out')) return false; if (e.classList.contains('yield')) return true; const r = e.getBoundingClientRect(); return r.width > 12 && r.height > 8 && !(r.width > W * 0.92 && r.height > H * 0.5) && +getComputedStyle(e).opacity > 0.15 }
     const own = [...this.ctx.ui.root.children].filter(e => e !== this.prompt && e !== this.toasts && e !== this.ticker && !e.matches('.stage, .panel, .dlg, .title, .homeward:not(.on)'))
     return [...own, ...this.toasts.children, ...this.ticker.children, ...(this.bannerEl ? [this.bannerEl] : []), ...document.querySelectorAll('.tc-b')].filter(seen)
   }
@@ -175,7 +182,7 @@ export class Hud {
       // let go too soon: the word Hold speaks up
       if (cur!.hold && this.held > 0 && this.held < 0.9 && !interaction.progress) this.soon = 1.8; this.held = interaction.progress; this.soon -= dt; this.prompt.classList.toggle('longer', !!cur!.hold && this.soon > 0)
     }
-    this.prompt.classList.toggle('on', on)
+    this.prompt.classList.toggle('on', on); this.yields(on)
   }
 }
 const w = new THREE.Vector3()
