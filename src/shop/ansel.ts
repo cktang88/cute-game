@@ -87,6 +87,8 @@ function buildTin() {
   const k = new Kit(97), c = '#5f7f79'; k.plank(0.3, 0.13, 0.2, c, T(0, 0.065, 0), iron(), 0.8); k.plank(0.315, 0.035, 0.215, '#6d8f87', T(0, 0.147, 0), iron(), 0.9); k.plank(0.17, 0.004, 0.1, '#e9dcc0', T(0, 0.167, 0, 0, 0.04), paper(), 0)
   k.plank(0.05, 0.055, 0.014, '#c99a45', T(0, 0.11, 0.108), iron(), 0.4); k.plank(0.008, 0.02, 0.004, '#1f1a16', T(0, 0.105, 0.117), iron(), 0); for (const [x, z, r] of [[-0.24, 0.07, 0.4], [0.2, 0.17, 1.2], [-0.12, 0.2, 2.1], [0.27, -0.06, 0.2], [0.05, 0.24, 2.8]]) k.plank(0.05 + 0.02 * Math.sin(r * 5), 0.018, 0.035, '#e4dbc8', T(x, 0.009, z, 0, r), paper(), 1); return k.build()
 }
+/** Where it stands, once you have seen the room. */
+export const tinAt = () => tin ? { x: tin.it.position.x, z: tin.it.position.z, space: 'house' } : null
 /** The free bit of floor furthest from anything, near a wall if it can be. */
 function corner(c: Ctx, id: RoomId) {
   const r = room(id), cs = [...c.spaces.house.colliders]; let best = -1e9, x = (r.x0 + r.x1) / 2, z = (r.z0 + r.z1) / 2

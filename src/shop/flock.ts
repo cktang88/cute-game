@@ -12,7 +12,7 @@ import { EYE, eyeIn, giantPlace } from '../world/wide/giant.ts'
 import { GIANT } from '../world/wide/plan.ts'
 import { style } from './jewelry/bench.ts'
 import { bit, fade, lend, open, pellSays, pellTest, wait } from './pell.ts'
-import { AT_HOME, LENT, NEW, SEVEN, SHEEP, YES } from './people/flock.ts'
+import { AT_HOME, FIRST, LAST, LENT, NEW, SEVEN, SHEEP, YES } from './people/flock.ts'
 import { did, person, S, warm } from './state.ts'
 import { news, speak, talking, tete } from './talk.ts'
 
@@ -49,10 +49,10 @@ async function evening() {
   try {
     await fade(true); if (c.clock.hour < 19) c.clock.hour = 19; const tall = c.cam.camera.aspect < 1, [px, pz] = gate(1.1, 1.9), [ux, uz] = gate(2.5, 3.1), toGate = Math.atan2(gate(0.4)[0] - ux, gate(0.4)[1] - uz)
     P.teleport(ux, uz, toGate); back = lend(V(px, pz), Math.atan2(gate(3)[0] - px, gate(3)[1] - pz)); let k = 0
-    const line = f.flock.map((s, i) => ({ s, i })).filter(q => !q.s.home).sort((a, b) => +(a.i === 2) - +(b.i === 2)); for (const { s, i } of line) { const [x, z] = gate(4.2 + k * 1.15, (k % 2 ? 0.35 : -0.35) - 0.4); set(s, i, false); s.x = s.gx = x; s.z = s.gz = z; s.y = heightAt(x, z); s.wait = 99; s.graze = 0; k++; s.yaw = s.face = Math.atan2(gate(0)[0] - x, gate(0)[1] - z) }
+    const end = LAST.find(q => !f!.flock[q[0]].home), line = f.flock.map((s, i) => ({ s, i })).filter(q => !q.s.home).sort((a, b) => +(a.i === end?.[0]) - +(b.i === end?.[0])); for (const { s, i } of line) { const [x, z] = gate(4.2 + k * 1.15, (k % 2 ? 0.35 : -0.35) - 0.4); set(s, i, false); s.x = s.gx = x; s.z = s.gz = z; s.y = heightAt(x, z); s.wait = 99; s.graze = 0; k++; s.yaw = s.face = Math.atan2(gate(0)[0] - x, gate(0)[1] - z) }
     const [ex, ez] = gate(tall ? 9.6 : 8.8, tall ? 4.4 : 3.7), [tx, tz] = gate(1.4, tall ? 1.35 : 0.8); c.cam.focus({ position: V(ex, ez, tall ? 3 : 2.3), target: V(tx, tz, 0.55), fov: tall ? 60 : 44, soft: 0 }); await wait(0.6); await fade(false)
     const b = pellTest.b; await tete(c, b, async say => {
-      void b.rig?.act('wave'); await say([has('pl-met') ? SEVEN[0] : NEW]); const go = say([SEVEN[1]]); walking = line; await go; await wait(3 + line.length * 1.1); await bit(say, YES)
+      void b.rig?.act('wave'); await say([has('pl-met') ? SEVEN[0] : NEW]); const go = say([SEVEN[1]]); walking = line; await go; await wait(3 + line.length * 1.1); const put = (l: string) => l.replace('{last}', end?.[1] ?? 'They all wanted to be last.'); await bit(say, { say: YES.say, ask: YES.ask.map(([a, l]) => [a, l.map(put)]) })
     }, { staged: true })
     walking = []; SHEEP.forEach((_, i) => { did('sh-h' + i); set(f!.flock[i], i, true) }); did('sh-seen'); did('sh-lent'); did('sh-home'); leads.refresh(); c.save.write(); await fade(true)
   } finally { walking = []; c.cam.focus(null); back?.(); document.documentElement.classList.remove('shop-hush'); un(); busy = false; await fade(false) }
@@ -76,7 +76,7 @@ export function flockTick(dt: number) {
   if (walking.length) walk(dt); f!.update(dt); if (!out || d > 150) return; if (!busy) ways()
   if (f!.held !== up) { up = f!.held; if (up) { const i = f!.flock.indexOf(up); did('sh-seen'); if (!has('sh-u' + i)) { did('sh-u' + i); c.ui.toast(SHEEP[i].up, { kind: 'info', title: SHEEP[i].name }) } } leads.refresh() }
   if ((slow += dt) < 0.4) return; slow = 0
-  if (!has('sh-seen')) { met = f!.flock.some(s => away(s.x, s.z) < 5) ? met + 1 : 0; if (met > 4) { did('sh-seen'); leads.refresh() } }
+  if (!has('sh-seen')) { met = f!.flock.some(s => away(s.x, s.z) < 9) ? met + 1 : 0; if (met > 1) { did('sh-seen'); c.ui.toast(FIRST, { kind: 'info', title: 'Seven who would rather not' }); leads.refresh() } }
   if (!has('sh-home') && ready() && seven() && !f!.held && away(FOLD.x, FOLD.z) < 17 && !talking() && !c.input.locked && !c.ui.openPanel && c.player.state !== 'sit' && !c.player.carried) void evening()
 }
 export const flockTest = { FOLD, gate, steps, place, get f() { return f }, get busy() { return busy }, /** a loaded save, or a test: everybody where they belong now */ reset() { f?.flock.forEach((s, i) => set(s, i, has('sh-home') ? night() : inside(i))) } }

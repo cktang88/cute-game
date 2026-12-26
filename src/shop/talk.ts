@@ -3,7 +3,9 @@ import { learnDesign } from './jewelry/eye.ts'
 import type { Collider, CritterRig, Ctx, DialogueLine } from '../core/types.ts'
 import { lazyIcon } from '../ui/journal.ts'
 import { uiIcon } from '../ui/icons.ts'
-import { registerPerson } from '../ui/registry.ts'
+import { errands, registerPerson } from '../ui/registry.ts'
+import { homeName } from '../house/homes.ts'
+import { style as homeStyle } from '../house/styles.ts'
 import { bodies, body, face, freed, release, type Body } from './folk.ts'
 import { applies, fill, IDLE, weight, type Idle } from './people/idle.ts'
 import type { Say, Step, Talk } from './people/types.ts'
@@ -34,10 +36,12 @@ function sway(ctx: Ctx, dt: number) {
   if (!on && Math.abs(leanZ) + Math.abs(leanX) < 0.002) { b.rig.root.rotation.x = b.rig.root.rotation.z = 0; leaned = null; leanX = leanZ = 0 }
 }
 
+/** The neighbours call your house what it is now. (Letters and envelopes from before keep the name that is written on them.) */
+export const athome = (l: string) => l.replace(/Bramble House/g, homeName(homeStyle.id).replace(/^The /, 'the ')).replace(/(^|[.?!] )the (?=[A-Z])/g, '$1The ')
 export async function speak(ctx: Ctx, b: Body, lines: Say[], choices?: string[], n0 = 0) {
   let r = 0
   for (let i = 0; i < lines.length; i++) {
-    const m = /^(\w+)\|/.exec(lines[i]), text = m ? lines[i].slice(m[0].length) : lines[i], mood = (m?.[1] ?? 'neutral') as Mood, face = mood === 'neutral' && !/^(No|Not)\b/.test(text) ? REST[b.v.id] ?? mood : mood
+    const m = /^(\w+)\|/.exec(lines[i]), text = athome(m ? lines[i].slice(m[0].length) : lines[i]), mood = (m?.[1] ?? 'neutral') as Mood, face = mood === 'neutral' && !/^(No|Not)\b/.test(text) ? REST[b.v.id] ?? mood : mood
     b.rig?.mood(face); b.rig?.talk(true); if (on) { on.lines = (on.lines ?? 0) + 1; if (on.lines === 2 || on.lines === 1 && ctx.cam.camera.aspect < 1) close(ctx, b); on.until = ctx.time + text.length * 0.032 + 0.2; on.line = i + n0; on.t0 = ctx.time; on.shy = /^\.\.\.|^\(|\bI had\b|\bused to\b/.test(text) || mood === 'sad' }
     if (!b.seated && i && i % 2 && text.length > 34 && mood !== 'sad') void b.rig?.act('place') // hands, for emphasis
     const l: DialogueLine = { who: b.v.name, text, mood }; r = await ctx.ui.dialogue([l], i === lines.length - 1 ? choices : undefined)
@@ -150,8 +154,10 @@ export async function converse(ctx: Ctx, b: Body) {
       if (more) opts.push(['And how is everything else?', async () => run(ctx, b, more)])
       const od = order(ctx, b) /* at a first meeting too: what they have just asked for may be in the bag already */, fit = od ? held(ctx, od) : []
       if (od && fit.length) opts.push([od.label, async () => { const id = fit.length > 1 ? await present(ctx, b, fit) : fit[0]; if (!id || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; ctx.audio.play('place'); return (await od.take(id)) ?? null }])
-      if (!given && p.f >= 4 && gifts(ctx).length) opts.push(['I have something for you.', async () => { const id = await present(ctx, b, gifts(ctx).map(i => i.id)); if (!id || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; if (od?.fits(id)) return (await od.take(id)) ?? null; given = true; return give(ctx, b, id) }])
-      const end = !opts.length; opts.push([['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => null])
+      const end = !opts.length && !(!given && p.f >= 4 && gifts(ctx).length > 0)
+      if (!given && p.f >= 4 && gifts(ctx).length > 0) { if (!opts.length) opts.push(['And how are you?', async () => ({ line: small(ctx, b), n: 0 })]) /* a present is never the answer that is ready under your paw */
+        opts.push(['I have something for you.', async () => { const id = await present(ctx, b, gifts(ctx).map(i => i.id)); if (!id || !await sure(ctx, b, id) || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; if (od?.fits(id)) return (await od.take(id)) ?? null; given = true; return give(ctx, b, id) }]) }
+      opts.push([['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => null])
       const { line, n, gives }: Last = last, i = await speak(ctx, b, [line], end ? undefined : opts.map(o => o[0]), n); reward(ctx, b, gives); last = end ? null : await opts[i][1]()
     }
   } finally { p.lastTalk = now(ctx); b.rig?.talk(false); b.rig?.mood('neutral'); on = null; settle(ctx); un(); const go = freed.delete(b)
@@ -209,7 +215,11 @@ const rank = (i: Idle, ctx: Ctx) => { const x = Math.sin(i[1].length * 12.9 + i[
 export interface Order { label: string; fits(id: string): boolean; /** What they say last comes back, if the talk may go on after it. */ take(id: string): Promise<Last | void> }
 export const orders: ((ctx: Ctx, b: Body) => Order | null)[] = []
 const order = (ctx: Ctx, b: Body) => orders.map(f => f(ctx, b)).find(Boolean) ?? null, held = (ctx: Ctx, o: Order) => ctx.inventory.all().map(i => i.id).filter(o.fits)
-const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furniture', 'decor', 'keepsake', 'seed'].includes(ctx.items.get(i.id).category))
+/** Something you will want yourself: the last one of what a notice, an order or the letter in the workbox asks for. It is never put forward as a present. */
+const needed = (ctx: Ctx, id: string) => ctx.inventory.count(id) < 2 && (S.opening < 3 && id.startsWith('jw_') || errands.some(f => f().some(e => e.ok?.(id))) || bodies.some(q => order(ctx, q)?.fits(id)))
+const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furniture', 'decor', 'keepsake', 'seed'].includes(ctx.items.get(i.id).category) && !needed(ctx, i.id))
+/** Asked once, before anything that took work or would fetch a good price changes hands. */
+async function sure(ctx: Ctx, b: Body, id: string) { const d = ctx.items.get(id); return !id.startsWith('jw_') && d.value < 60 || await ctx.ui.dialogue([{ who: '', text: `${d.name}. On your stall it would fetch about ${d.value} petals. Give it to ${b.v.name}?` }], ['Keep it', 'Give it']) === 1 }
 /** A grid of things from the bag. Shared by gifts and the notice board. */
 export function pickGrid(ctx: Ctx, ids: string[], pick: (id: string) => void) {
   const g = h('div', 'grid'); for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'); c.dataset.cat = d.category; if (d.rarity) c.dataset.r = String(d.rarity); lazyIcon(im, id); im.alt = d.name; c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); const n = ctx.inventory.count(id); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => pick(id); g.append(c) } return g
