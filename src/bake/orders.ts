@@ -2,10 +2,11 @@
 import { leads, type Spot, type Step } from '../core/leads.ts'
 import type { Ctx } from '../core/types.ts'
 import { weekday } from '../core/week.ts'
-import { warm } from '../shop/state.ts'
+import { S, warm } from '../shop/state.ts'
 import { body, news, orders, type Last } from '../shop/talk.ts'
 import { fairOf } from '../shop/trade.ts'
 import { decodeBake } from './goods.ts'
+import { spot } from './kitchen.ts'
 import { recipe, RECIPES } from './recipes.ts'
 import { B, knows } from './state.ts'
 import { bakeScore } from './taste.ts'
@@ -24,8 +25,10 @@ const SAY: Record<string, [string, string, string]> = {
   sable: ['I hereby request {}, to be delivered by {day}.', 'The order is fulfilled. The court is hungry.', 'The deadline has passed. In view of the smell, no action will be taken.'],
   wick: ['Would it be a trouble to do {} by {day}? If it is, forget I said. If it is not, please do not.', 'You did it. I had a sandwich ready, in case. I shall give that to the ducks.', 'It is fine, honestly. I had only looked out of the window a few times.'],
 }
+/** Where to look first. */
+const PLACE: Record<string, string> = { tilly: 'At the mill most of the day, on the green towards four.', osric: 'At the pier when the lamps are lit; before that, at home, asleep.', bettony: 'At her jam table by the green, or in the brambles before noon.', nettle: 'At the seed cart by the green, all day.', fennimore: 'At his table by the green, all day.', dorrit: 'All over; at the notice board early and late.', marlow: 'On the river bank, mostly.', barnaby: 'At the hot springs; on the green after two.', isolde: 'In the lavender, or on the green at midday.', sable: 'On the wall, nearly always.', wick: 'Under the village clock, mornings and late afternoons.' }
 const NUMBER = ['none', 'one', 'two', 'three']
-const many = (r: string, n: number) => { const w = r === 'tart' ? 'fruit tart' : recipe(r)!.name; return n === 1 ? `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w}` : `${NUMBER[n]} ${w === 'baguette' ? 'baguettes' : /loaf$/.test(w) ? w.replace(/loaf$/, 'loaves') : `loaves of ${w}`}` }
+const many = (r: string, n: number) => { const w = r === 'tart' ? 'fruit tart' : recipe(r)!.name; return n === 1 ? `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w}` : `${NUMBER[n]} ${/(baguette|bun)$/.test(w) ? w + 's' : /loaf$/.test(w) ? w.replace(/loaf$/, 'loaves') : `loaves of ${w}`}` }
 /** A recipe's name alone may need its loaf: "a soda bread" is nobody's idea of an order. */
 const said = (r: string, n: number) => n === 1 && /(bread|dough)$/.test(recipe(r)!.name) ? `a loaf of ${recipe(r)!.name}` : many(r, n)
 const isIt = (id: string) => !!B.order && decodeBake(id)?.r.id === B.order.r
@@ -38,15 +41,22 @@ export function wish(c: Ctx, who: string) {
   const r = l[hash(who + 'r', D) % l.length].r; return { who, r: r.id, n: r.group === 'bread' && hash(who + 'n', D) % 2 ? 2 : 1, day: D + DUE }
 }
 const words = (t: string, r: string, n: number, day: number) => { const s = t.replace('{}', said(r, n)).replaceAll('{day}', weekday(day)); return s.replace(/(^|[.!?] )([a-z])/g, (_, a, b) => a + b.toUpperCase()) }
+let seen: typeof B.order = null
+/** Before this was mended, a bread carried to a first meeting was taken as a present and the order stayed open. In an older save such an order counts as delivered. */
+function mend(c: Ctx) {
+  const o = B.order; if (o === seen) return; seen = o; if (!o || o.n > 1) return; const p = S.people[o.who], day = o.day - DUE, id = p?.gifts.at(-1); if (!p || !id || p.metDay !== day || !p.flags.includes('gift' + day) || !isIt(id)) return
+  B.order = seen = null; warm(o.who, 4); c.inventory.petals += Math.round(fairOf(c, id) * 1.25); c.ui.toast(`${body(o.who)?.v.name ?? 'Your customer'} did have it all along. Here is what it was worth`, { title: 'Your order arrived', icon: id, kind: 'good' })
+}
 export function setupOrders(c: Ctx) {
-  news.push((ctx, b) => { const w = wish(ctx, b.v.id); return w ? async (): Promise<Last> => { B.order = w; B.asked = Math.floor(ctx.clock.day); leads.refresh(); return { line: words(SAY[w.who][0], w.r, w.n, w.day), n: 0 } } : null })
+  news.push((ctx, b) => { const w = wish(ctx, b.v.id); return w ? async (): Promise<Last> => { B.order = seen = w; B.asked = Math.floor(ctx.clock.day); leads.refresh(); return { line: words(SAY[w.who][0], w.r, w.n, w.day), n: 0 } } : null })
   orders.push((ctx, b) => { const o = B.order; if (!o || o.who !== b.v.id || have(ctx) < o.n) return null; return { label: `Here is your order: ${said(o.r, o.n)}.`, fits: isIt, async take(id) {
     let pay = fairOf(ctx, id), left = o.n - 1; for (const i of [...ctx.inventory.all()]) while (left && isIt(i.id) && ctx.inventory.remove(i.id)) { pay += fairOf(ctx, i.id); left-- }
     const late = Math.floor(ctx.clock.day) > o.day; B.order = null; B.asked = Math.floor(ctx.clock.day); warm(b.v.id, late ? 2 : 4); leads.refresh(); return { line: words(SAY[o.who][late ? 2 : 1], o.r, o.n, o.day), n: 1, gives: { petals: Math.round(pay * 1.25) } }
   } } })
   const at = (): Spot | null => { const b = B.order && body(B.order.who); return b ? { x: b.pos.x, z: b.pos.z } : DOOR }
-  leads.add({ id: 'bake-order', title: 'An order', who: 'Your oven', letter: 'Somebody has asked for something by name.', status: () => B.order ? 'open' : 'hidden', at,
+  leads.add({ id: 'bake-order', title: 'An order', who: 'Your oven', letter: '',
+    status: () => { mend(c); const o = B.order, l = leads.get('bake-order'), v = o && body(o.who)?.v; if (l && o && v) { l.who = v.name; l.letter = `${words(SAY[o.who][0], o.r, o.n, o.day)}\n\n${v.name}: ${v.role.toLowerCase()}. ${PLACE[o.who]} The light on the map follows.` } return o ? 'open' : 'hidden' }, at,
     steps: (): Step[] => { const o = B.order; if (!o) return []; const n = have(c), who = body(o.who)?.v.name ?? 'them'; return [
-      { text: `Bake ${said(o.r, o.n)} for ${who}, by ${weekday(o.day)} if you can`, count: `${Math.min(n, o.n)} of ${o.n}`, done: n >= o.n, at: DOOR },
+      { text: `Bake ${said(o.r, o.n)} in your kitchen for ${who}, by ${weekday(o.day)} if you can`, count: `${Math.min(n, o.n)} of ${o.n}`, done: n >= o.n, at: c.space.id === 'house' && spot.position.y > -50 ? { x: spot.position.x, z: spot.position.z, space: 'house' } : DOOR },
       { text: `Take ${o.n > 1 ? 'them' : 'it'} to ${who}`, done: false, at: at() } ] } })
 }

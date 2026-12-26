@@ -172,7 +172,7 @@ function awayTick(ctx: Ctx) {
 }
 
 // ---------------------------------------------------------------- looking after it
-const CSS = `.shop-tend { display: flex; flex-direction: column; gap: 14px } .shop-tend .slots { display: grid; gap: 6px } .shop-tend .slots .cell .n { background: var(--accent); color: var(--accent-ink) }
+const CSS = `.shop-tend { display: flex; flex-direction: column; gap: 14px; min-height: min(576px, calc(100vh - 130px)) } .shop-tend > .striker { margin-top: auto } .shop-tend .slots { display: grid; gap: 6px } .shop-tend .slots .cell .n { background: var(--accent); color: var(--accent-ink) }
 .shop-tend .fair { display: flex; justify-content: space-between; align-items: baseline } .shop-tend .fair b { font: 400 22px/1 var(--font-display) } .shop-tend .cell.locked { opacity: .5 }`
 let styled = false
 const NUM = ['Nobody', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Everybody']

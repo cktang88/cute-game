@@ -6,7 +6,8 @@ import { bubble, hush, saying } from '../shop/bubble.ts'
 import { HOMES } from '../shop/places.ts'
 import { person, warm } from '../shop/state.ts'
 import { coinArc } from '../shop/trade.ts'
-import { openCoffee, openHoney, openJar, openMatcha, openMenu, type Drink } from './drink.ts'
+import { openCoffee, openHoney, openJar, openMatcha, openMenu, needs, type Drink } from './drink.ts'
+import { prepare } from './counter.ts'
 import { brewReady, JAR, known, lacks, MENU, MENUS, type MenuId } from './menu/recipes.ts'
 import { wish } from './menu/wishes.ts'
 import { orderOf, PAIRS, partners, type Pair } from './regulars.ts'
@@ -116,6 +117,7 @@ const nobody = (ctx: Ctx) => {
   return 'Nobody yet. It takes about a minute, as long as you stay by the terrace. Until then, bake something for the stand, or make yourself a coffee.'
 }
 export function openBack(ctx: Ctx) {
+  { const o = guests.find(g => g.phase === 'wait')?.o; prepare(ctx, o ? needs(o.kind, o.milk, o.menu) : needs('coffee', true)) }
   const e = sheet(), draw = () => {
     const tins = h('div', 'tins'); for (const t of ['beans', 'tea', 'milk'] as Tin[]) {
       const f = FILL[t], bag = f.from.reduce((n, [id, k]) => n + (ctx.items.has(id) ? ctx.inventory.count(id) * k : 0), 0), l = h('div'); l.append(h('b', '', `${f.name}: ${sayCups(C[t])}`), h('small', '', f.hint)); tins.append(l, bag ? button(ctx, `Add ${bag} from your bag`, () => { fill(ctx, t); draw() }) : button(ctx, `Buy 8 cups, ${f.sack} petals`, () => { ctx.inventory.petals -= f.sack; C[t] += 8; ctx.audio.play('coin'); draw() }, '', ctx.inventory.petals < f.sack)) }

@@ -256,7 +256,7 @@ export function anselTick(c: Ctx, dt: number) {
   guestTick(c, dt); eveningTick(c, dt, ready(c) === 'evening' && !searching()); if ((slow += dt) < 0.5) return; const d = slow; slow = 0; if (!rolling()) return
   if (slip) slip.visible = under(); if (T_().since < 0) T_().since = now(c); call(c, d); tinTick(c, d)
   if (step() === 'key' && (found.has('nest') || c.inventory.count('ks-key'))) done(c, 'key')
-  if (ready(c) === 'jade') { if (!told('dry') && !c.ui.openPanel && !talking()) { tell('dry'); c.ui.toast('The wet pages of the order book have come apart.') } if (c.inventory.count('jade') || c.inventory.all().some(i => isRing(i.id))) done(c, 'jade') }
+  if (ready(c) === 'jade') { if (!told('dry') && !c.ui.openPanel && !talking()) { tell('dry'); c.ui.toast('The wet pages of the order book have come apart.') } if (found.has('grotto') && c.inventory.count('jade') /* it was sung for once already; struck out of the rock does not count */ || c.inventory.all().some(i => isRing(i.id))) done(c, 'jade') }
   if (step() === 'white' && (ready(c) || c.inventory.count('lavender-white'))) { did('third'); if (c.inventory.count('lavender-white')) { done(c, 'white'); reward(c, null, { form: 'circlet' }) } }
   if (ready(c) === 'circlet') { const g = S.people.isolde?.gifts.find(forIsolde); if (g) { T_().circlet = g; T_().keeper = ''; done(c, 'circlet') } }
   const on = lit(c); if (on) tell('lit'); if (on !== lamp) { lamp = on; ninthLantern(on) }

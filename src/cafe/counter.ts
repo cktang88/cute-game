@@ -21,17 +21,24 @@ const CSS = `.cf{position:relative;height:min(660px,100%);min-height:430px;borde
 let styled = false, stage: CupStage | null = null, bar: Bar | null = null, bowl: Bowl | null = null, dough: DoughStage | null = null, tart: TartStage | null = null, glass: GlassStage | null = null, macro: Macro | null = null, frame: ((dt: number) => void) | null = null
 const ready = new Set<Picture>(), asked = new Map<Picture, Promise<void>>()
 const picture = (ctx: Ctx, k: Picture): { s: THREE.Scene; cam: THREE.PerspectiveCamera } => { const cup = getCup(ctx); return k === 'cup' ? cup : k === 'bar' ? bar ??= new Bar(cup.r) : k === 'bowl' ? bowl ??= new Bowl(cup.r) : k === 'dough' ? dough ??= new DoughStage(cup.r) : k === 'glass' ? glass ??= new GlassStage(cup.r) : k === 'macro' ? macro ??= new Macro(cup.r) : tart ??= new TartStage(cup.r) }
+/** For the tests. */
+export const pictures = { prepare: (ctx: Ctx, l: Picture[]) => prepare(ctx, l), cup: (ctx: Ctx) => getCup(ctx), picture: (ctx: Ctx, k: Picture) => picture(ctx, k), warm: (ctx: Ctx, k: Picture) => warm(ctx, k), left: () => queue ? queue.length + +held : -1 }
 /** Makes a picture ready to be looked at, once. */
 function warm(ctx: Ctx, k: Picture) { let p = asked.get(k); if (!p) { const cup = getCup(ctx), o = picture(ctx, k); if (k === 'cup') cup.pose(); const done = () => { ready.add(k) }; p = Promise.all([lens.ready(cup.r, o.s, o.cam), k === 'cup' ? lens.small(cup.r, cup.sim.materials) : k === 'glass' ? lens.small(cup.r, glass!.flow.materials, glass!.flow.target) : null]).then(done, done); asked.set(k, p) } return p }
 const LIVE = !new URLSearchParams(location.search).has('test')
-let queue: (() => unknown)[] | null = null, wait = 0, held = false
-/** Gets the pictures ready while the player is still on the way: one small piece at a time, with a breath between them. */
-export function prepare(ctx: Ctx, l: Picture[]) { queue ??= [() => { noise() }, () => { kitchen() }, () => { room(kitchen()) }, () => { room(kitchen(), true) }, () => { getCup(ctx) }]; for (const k of l) if (!asked.has(k)) queue.push(() => { picture(ctx, k) }, () => warm(ctx, k)) }
-export const counterTick = (dt: number) => { if (frame) frame(dt); else if (queue?.length && !held && (wait += dt) > 0.12) { wait = 0; const p = queue.shift()!(); if (p instanceof Promise) { held = true; void p.finally(() => { held = false }) } } }
+const AHEAD = LIVE || new URLSearchParams(location.search).has('warm')
+let queue: { k?: Picture; f: () => unknown }[] | null = null, wait = 0, held = false, mine: Picture[] = []
+/** Gets pictures ready before anybody looks at them: one small piece at a time, with a breath between them. Those asked for last come first. */
+export function prepare(ctx: Ctx, l: Picture[]) {
+  mine = l; if (!AHEAD) return; queue ??= [() => { noise() }, () => { kitchen() }, () => { room(kitchen()) }, () => { room(kitchen(), true) }, () => { getCup(ctx) }].map(f => ({ f }))
+  const rest = queue.filter(q => q.k && !l.includes(q.k)); queue = [...queue.filter(q => !q.k), ...l.filter(k => !asked.has(k)).flatMap(k => [{ k, f: () => { picture(ctx, k) } }, { k, f: () => warm(ctx, k) }]), ...rest]
+}
+const ahead = (dt: number, here = false) => { if (!queue?.length || held || here && queue[0].k && !mine.includes(queue[0].k) || (wait += dt) <= 0.12) return; wait = 0; const p = queue.shift()!.f(); if (p instanceof Promise) { held = true; void p.finally(() => { held = false }) } }
+export const counterTick = (dt: number) => { if (frame) frame(dt); else ahead(dt) }
 export interface Hand { /** pointer, -1..1 across the picture */ x: number; y: number; down: boolean; second: boolean; /** Space or Shift */ key: boolean; space: boolean; shift: boolean; touch: boolean }
 /** An order: whose, in their words, and whether there is milk in it. */
 export interface Want { who?: string; say?: string; milk?: boolean }
-type Picture = 'cup' | 'bar' | 'bowl' | 'dough' | 'tart' | 'glass' | 'macro'
+export type Picture = 'cup' | 'bar' | 'bowl' | 'dough' | 'tart' | 'glass' | 'macro'
 export interface Step<T> { /** which picture is up */ on: Picture; tick(dt: number, w: number, h: number): void; keys?(e: KeyboardEvent, down: boolean): boolean; end?(): void; done: Promise<T> }
 export interface Counter {
   ctx: Ctx; root: HTMLElement; hand: Hand; readonly cup: CupStage; readonly bar: Bar; readonly bowl: Bowl; readonly dough: DoughStage; readonly tart: TartStage; readonly glass: GlassStage; readonly macro: Macro
@@ -67,7 +74,7 @@ export function openCounter(ctx: Ctx, title: string, gone: () => void, want: Wan
     async run(f) { step?.end?.(); C.words(''); C.buttons(); C.tools(); C.side(null); away(); root.classList.remove('hold'); const s = f(C); name = `${++turn} ${s.on}`; step = s as Step<unknown>; return await s.done },
     close() { ctx.ui.close('cafe') },
   }; counterTest = C; ctx.audio.scene('cafe')
-  let seen = performance.now(); frame = dt => { if (!step || !root.isConnected) return; const k = step.on, ok = ready.has(k); if (!ok) void warm(ctx, k); root.classList.toggle('wait', !ok); const now = performance.now(), gone = (now - seen) / 1000; seen = now; if (!ok) return; const w = root.clientWidth, hh = root.clientHeight
+  let seen = performance.now(), quiet = 0; frame = dt => { if (!step || !root.isConnected) return; const k = step.on, ok = ready.has(k); if (!ok) void warm(ctx, k); /* the next pictures of this drink, while nothing moves: under a still clip, or when the paw has rested a moment */ quiet = hand.down || hand.key ? 0 : quiet + dt; if (k === 'macro' || quiet > 0.6) ahead(dt, true); root.classList.toggle('wait', !ok); const now = performance.now(), gone = (now - seen) / 1000; seen = now; if (!ok) return; const w = root.clientWidth, hh = root.clientHeight
     /* frames that come slowly must not make the coffee slow: the time that really went by is played in small steps, and only the last one is drawn */
     let n = !LIVE || C.blind ? 1 : Math.max(1, Math.min(8, Math.round(gone / 0.05))); const was = turn; for (; n > 1 && step && turn === was; n--) { C.blind = true; step.tick(0.05, w, hh); C.blind = false; C.time += 0.05 } if (step && turn === was) { const d = Math.min(dt, 0.05); step.tick(d, w, hh); C.time += d }
     seenDown = seenKey = true; if (offDown) hand.down = offDown = false; if (offKey) hand.key = offKey = false }
