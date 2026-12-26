@@ -14,7 +14,7 @@ import { tone } from '../sound.ts'
 
 const T = state.tally, F0 = 196, has = (k: string) => !!T['be-' + k], whole = () => valley.has('bell')
 /** Has anybody asked for this yet? Until then the places far from the bell say nothing about it. */
-const asked = () => { const l = leads.get('bell'); return !!l && l.state !== 'hidden' || mending.step('bell') > 0 }
+const asked = () => { const l = leads.get('bell'); return !!l && l.state !== 'hidden' || mending.step('bell') > 0 || (T['be-up'] ?? 0) > 2 /* it hangs, and has just said what it wants */ }
 const strikeAt = (ctx: Ctx, k: number, vol: number, at?: THREE.Vector3) => { const loud = at ? vol * Math.max(.05, 1 - ctx.player.position.distanceTo(at) / 140) : vol; for (const [m, v, len] of [[1, .8, 5], [2, .35, 5], [2.378, .25, 4], [3, .18, 3.4]]) tone(ctx, F0 * k * m, len, v * loud) }
 
 /** At the sundial, once it is solved. */

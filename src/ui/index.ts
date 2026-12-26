@@ -13,6 +13,7 @@ import { press, release, setupHomeward, updateHomeward } from './homeward.ts'
 import { soundAt } from './audio/works.ts'
 import { makeAudio, type AudioExtra } from './audio/index.ts'
 import { bag } from './bag.ts'
+import { padKeys } from './padkeys.ts'
 import { Dialogue } from './dialogue.ts'
 import { TEST } from './dom.ts'
 import { fitZoom, Hud, padActive, padUsed } from './hud.ts'
@@ -22,6 +23,7 @@ import { focusables, moveFocus, panels } from './panels.ts'
 import { openPause, openSettings, Title } from './screens.ts'
 import { tick } from './viewer.ts'
 import { devKeys, devSetup, devTick } from './dev/panel.ts'
+export { saveWithWarning } from './screens.ts'
 export { registerItemAction, registerPerson } from './registry.ts'
 export { soundAt } from './audio/works.ts'
 
@@ -76,9 +78,9 @@ function activate(s: Element, a: HTMLElement | null) { if (talk.active && !panel
   }
 }
 const padWas: boolean[] = [], padNew = new Set<number>(); let padRep = 0
-const padTap = (i: number) => padNew.has(i); let shoulder = -1
+const padTap = (i: number) => padNew.has(i); let shoulder = -1, /** this frame's press has just closed the camera or the like, and is used up */ left = false
 function pad(ctx: Ctx, dt: number) {
-  const g = navigator.getGamepads?.().find(p => p?.connected); if (!g) return
+  const g = navigator.getGamepads?.().find(p => p?.connected); left = padKeys(g ?? undefined, ctx.renderer.domElement, dt, !!scope()); if (!g) return
   const b = (i: number) => !!g.buttons[i]?.pressed, hit = (i: number) => b(i) && !padWas[i], s = scope()
   if (g.buttons.some(x => x.pressed) || g.axes.some(x => Math.abs(x) > 0.5)) padUsed()
   if (s) {
@@ -106,14 +108,14 @@ export const uiSystems: System[] = [{
   },
   update(ctx, dt) {
     const I = ctx.input; pad(ctx, dt)
-    if (I.pressed('cancel')) { if (talk.active && !panels.id) talk.skip(); else if (panels.id) ctx.ui.close(); else if (!I.locked && !title.on) openPause(ctx) }
+    if (I.pressed('cancel') && !left) { if (talk.active && !panels.id) talk.skip(); else if (panels.id) ctx.ui.close(); else if (!I.locked && !title.on) openPause(ctx) }
     const free = !talk.active && !title.on && (!I.locked || !!panels.id)
     if (free) for (const [a, id, open] of [['inventory', 'bag', bag.open], ['journal', 'journal', journal.open]] as const) if (I.pressed(a)) { if (panels.id === id) ctx.ui.close(id); else { hud.markUsed(id); open() } }
     // letters, and the next thing to do; on a gamepad the left shoulder
     // tapped: the next lead. Held: home
-    if (free && !panels.id && padTap(4)) { shoulder = 0; press('pad') } if (shoulder >= 0) { shoulder += dt; if (!padWas[4]) { release('pad', false); if (shoulder < 0.4 && free && !panels.id) post.next(); shoulder = -1 } }
+    if (free && !panels.id && padTap(4)) { shoulder = 0; press('pad') } if (shoulder >= 0) { shoulder += dt; if (!padWas[4]) { const home = ctx.space.id === 'house'; release('pad', home); if (!home && shoulder < 0.4 && free && !panels.id) post.next(); shoulder = -1 } }
     updateHomeward(dt); tuneLine(ctx, dt); journal.lands(dt)
-    talk.update(dt); hud.update(dt); post.update(dt, padActive() ? { read: 'Up', next: 'LB' } : { read: 'L', next: 'N' }); tick(dt); title.update(dt); devTick(dt); audio.update(ctx, dt)
+    talk.update(dt); hud.update(dt); post.update(dt, padActive() ? { read: 'Up', next: ctx.space.id === 'house' ? '' : 'LB' } : { read: 'L', next: 'N' }); tick(dt); title.update(dt); devTick(dt); audio.update(ctx, dt)
   },
 },
 // Must stay last: clears one-frame key presses.

@@ -38,3 +38,63 @@ Heard by nobody, found by reading and measuring; every one failed in `tools/audi
 | A9 | The café's music goes on for minutes after leaving, and the start is silent, where the picture is slow | A slow machine, in and out of the tearoom | 2 | audio | fixed, `tools/audio-life.mjs` |
 | A10 | The tearoom has the music of the house between two drinks | Stand in the tearoom | 3 | audio | fixed, read, not reproduced first; checked in the running game |
 | A11 | The light's question can be asked twice at once | At the lighthouse at 20:00 | 3 | audio | fixed, read, not reproduced first; tested now |
+
+## Movement and camera
+
+Found by `tools/wander.mjs`, which plays at random with real keys and a real mouse from every place, at 20, 30 and 60 frames, and by reading.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| M1 | On a Mac the hero runs on for ever after a key is let go while Cmd is down | Hold W, press Cmd, let go of W, let go of Cmd | 1 | critters | fixed, `tools/hands.mjs` |
+| M2 | A gamepad pulled out with the run button down leaves the hero running | Hold the shoulder button, pull the plug | 2 | critters | fixed, `tools/hands.mjs` |
+| M3 | Set down where there is no floor, the hero's height is no number and the picture is lost | Any scene that puts somebody down beside a wall | 1 | critters | fixed: the nearest floor. Only seen in the test, never in play |
+| M4 | Set down between furniture, no key moves the hero | Put down inside the kitchen table | 1 | critters | fixed: after a moment of trying, a hop to free floor. Only seen in the test |
+| M5 | Indoors a wall stays between the lens and the hero when one turns in an arch | Kitchen arch, walk and turn | 2 | critters | fixed, `tools/arch.mjs` |
+| M6 | After something is shown, the hero walks out of the picture while the lens stands still, then the view jumps after them | Walk off during a framed view that leaves the keys free | 2 | critters | fixed: the view comes back the moment they walk |
+| M7 | Among the beds "right" is not the next square, and the distance jumps by up to 3 m near the shed | Walk the garden | 2 | critters | fixed, `tools/rows.mjs` |
+| M8 | Whipping the view round in a doorway moves the lens by up to 2.7 m in one frame | House, run through a door, sweep the mouse | 3 | critters | open: the other way is a wall in the picture |
+| M9 | `tools/everyrail.mjs` reports three lengths at the Old Mother | `node tools/everyrail.mjs 0` | - | explore | no hole: the tester walks down the stair beside the rail |
+## Interface
+
+Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| U1 | On a gamepad the camera, decorating and the choosing ring cannot be left, nor used | Press Right out of doors | 1 | ui | fixed, `storm shown` |
+| U2 | At the largest letters the bag shows only a picture: name, words and buttons are pushed out | Settings, letters 150 %, 1280x720, open the bag | 1 | ui | fixed, `storm text` |
+| U3 | A question loses the keyboard when a panel was open over it: Enter and E do nothing | Talk, open the bag from the bar, close it | 2 | ui | fixed, `storm ways` |
+| U4 | An answer clicked twice at once is an error | Double click | 2 | ui | fixed, `storm ways` |
+| U5 | Time runs on in the settings after Back to defaults, and in the credits, though the game is paused | Pause, Settings, Credits | 3 | ui | fixed, `storm ways` |
+| U6 | The settings come up over the bag | Pause, Settings, Credits, then I | 2 | ui | fixed, `storm ways` |
+| U7 | A figure answers a talk that is hidden under a panel | Talk, open the bag from the bar, press 2 | 3 | ui | fixed, `storm ways` |
+| U8 | Decorating cannot be begun on a gamepad | At home, tap LB | 2 | ui | fixed, `storm shown` |
+| U9 | Words of the field-note tabs run into each other at the largest letters | Letters 150 %, 1280x720 | 3 | ui | fixed, `storm text` |
+
+## House
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| H1 | A piece from the shop is yours for nothing | Decorate, take a sofa from the catalogue, reload while it is in your hand | 1 | house | fixed, `src/house/dev/cases.mjs` |
+| H2 | Furniture blocks the doorway of a new room, and pictures hang in the opening, in all four homes | Buy the library or the conservatory | 2 | house | fixed, the builders move it or put it in the bag and say so; old saves too. Checked room by room, `bugs.mjs` lists misfits with WHY=1 |
+| H3 | A lamp stands through the shelf of the kitchen dresser in three homes | Move into Fernery, Stillwater or Hollow | 3 | house | fixed |
+
+## Café
+
+Every drink made for a guest, from the order to the handing over: by mouse, by keys alone, by turns, with "Do this for me" taken back and skipped, and put away in every step. `src/cafe/dev/break.mjs` does it all again (parts `keys,mouse,mixed,help,esc,odd`), `src/cafe/dev/reload.mjs` reloads the page in the middle.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| C1 | Without a mouse the paw cannot be moved: no latte art, and the grounds always fall on one spot | Any drink, Space only | 2 | café | fixed: the arrows move the paw, Enter is the big button; `break.mjs keys` |
+| C2 | Pressing the coffee as far as it goes never ends while Space is held | Press, keep holding | 2 | café | fixed: a full press moves on; `break.mjs keys` |
+| C3 | Esc in the pattern book puts the whole drink away | Pour, The book, Esc | 1 | café | fixed: it closes the book; `break.mjs odd` |
+| C4 | Closing the pattern book without choosing starts the pour again and throws away what is in the cup | Pour half, The book, close | 1 | café | fixed: only choosing a page begins again; `break.mjs odd` |
+| C5 | If the guest had to go while the drink was made, it vanishes without a word, and nothing is used up | Guest called away by a story | 2 | café | fixed: you drink it yourself, and are told; `break.mjs odd` |
+| C6 | A drink put away just between two steps can still begin the next one unseen | Esc as a step ends | 2 | café | fixed, by reading; the Esc test covers every step, not that instant |
+| C7 | The prompt at a table goes by the first order, not by the present one | Order changed, tin empty | 3 | café | fixed; `break.mjs odd` |
+| C8 | A good tulip is called a fern; words say "Let go" after you have let go | Tulip with a little shaking | 2 | café | fixed, found by a player who had not seen the game |
+| C9 | The steadying help pulls the milk far from where the paw presses | Heart, press at the edge | 2 | café | better: it pulls about half as hard, and a new pour far from its ring says so. Not played again by a stranger yet |
+| C10 | "That is it" halfway through the swan's neck draws the rest of the neck | Swan, let go early, That is it | 2 | café | open |
+| C11 | The dots of the swan's wing are a cloud with no beginning, and the jug hides them | Swan, with the guide | 2 | café | open |
+| C12 | Two regulars asked to one table: once in three runs one of them did not come | `regulars.mjs`, the pair "back" | 3 | café | open, not explained; alone it always works |
+
+Tried and sound: closing time and midnight in the middle, the sign turned, two orders at once, no beans, no milk, a reload in the middle. Not tried: touch, a real graphics card, sounds by ear.

@@ -10,6 +10,9 @@
 import * as THREE from 'three'
 import type { Ctx, System } from '../core/types.ts'
 import { draw, pass, rt } from './gpu.ts'
+import { setupPrints, updatePrints } from './prints.ts'
+/** Prints and furrows in snow, sand and mud: see prints.ts. */
+export { press, type PrintKind } from './prints.ts'
 
 const N = 256, PER_M = 8, SIZE = N / PER_M, MAX = 16, STEP = 1 / 60
 export interface Trampler { object: THREE.Object3D; radius: number; /** 0..1 how hard it presses */ weight: number }
@@ -66,11 +69,11 @@ export const trampleSystem: System = {
     const make = () => rt(N, N, { count: 2, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping })
     const seg = Array.from({ length: MAX }, () => new THREE.Vector4()), par = Array.from({ length: MAX }, () => new THREE.Vector4())
     live = { a: make(), b: make(), m: pass(stepFrag, { uA: { value: null }, uB: { value: null }, uC: { value: new THREE.Vector2(1e6, 1e6) }, uC0: { value: new THREE.Vector2(1e6, 1e6) }, uSeg: { value: seg }, uP: { value: par }, uN: { value: 0 }, uDt: { value: STEP }, uReset: { value: 1 } }) }
-    tramplers.add({ object: ctx.player.object, radius: 0.62, weight: 1 })
+    tramplers.add({ object: ctx.player.object, radius: 0.62, weight: 1 }); setupPrints(ctx)
   },
   update(ctx, dt) {
     if (!live) return
-    const on = ctx.space.id === 'world'; trampleUniforms.uTrWin.value.z = on ? 1 : 0; if (!on) return
+    const on = ctx.space.id === 'world'; trampleUniforms.uTrWin.value.z = on ? 1 : 0; if (!on) return; updatePrints(ctx)
     // Fixed steps, at most three a frame; a long hitch simply loses a little spring time.
     acc = Math.min(acc + dt, STEP * 3); const steps = Math.floor(acc / STEP + 1e-6); if (!steps) return; acc -= steps * STEP
     const u = live.m.uniforms, me = ctx.player.position; u.uC0.value.copy(u.uC.value); u.uC.value.set(Math.round(me.x * PER_M), Math.round(me.z * PER_M))

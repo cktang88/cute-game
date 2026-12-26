@@ -1,3 +1,4 @@
+import { WIDE } from '../../world/lands.ts'
 import { DESIGNS, SIZE_INFO, designOf } from './designs.ts'
 /** A piece of jewelry is fully described by its item id: jw_<form>_<metal>_<gem.gem.gem>_<detail>_<quality>[_<cut.cut.cut>_<setting>_<finish>].
  *  A piece in one of the named designs ends in _d-<design>_<size>.
@@ -5,12 +6,20 @@ import { DESIGNS, SIZE_INFO, designOf } from './designs.ts'
 export const FORMS = ['ring', 'pendant', 'earrings', 'brooch', 'circlet', 'bracelet', 'hairpin', 'lock', 'cuff', 'clasp', 'belt', 'anklet', 'tail'] as const
 export const METALS = ['grass', 'silver', 'gold'] as const
 export const DETAILS = ['plain', 'leaf', 'wave', 'filigree', 'bamboo', 'cloud', 'ginkgo', 'knot', 'crystal', 'moons'] as const
-export const GEMS = ['quartz', 'amber', 'amethyst', 'aquamarine', 'emerald', 'moonstone', 'sunopal', 'jade'] as const
+/** The valley's own stones. */
+export const VALLEY_GEMS = ['quartz', 'amber', 'amethyst', 'aquamarine', 'emerald', 'moonstone', 'sunopal', 'jade'] as const
+/** Stones of the outer lands. The bench names them only once one is in the bag, so that nothing points at a land before its pass is open. */
+export const FAR_GEMS = ['pearl', 'seaglass', 'carnelian'] as const
+const EVERY_GEM = [...VALLEY_GEMS, ...FAR_GEMS] as const
+/** What can be picked up in this game. A piece in a save may hold any of them, all the same. */
+export const GEMS: readonly Gem[] = WIDE ? EVERY_GEM : VALLEY_GEMS
+/** Never cut with corners. */
+export const SMOOTH = new Set<string>(['pearl', 'seaglass'])
 export const CUTS = ['round', 'oval', 'cushion', 'step', 'pear', 'marquise', 'dome', 'bead', 'peace', 'gourd'] as const
 export const SETTINGS = ['claw', 'rim', 'pearls', 'lotus', 'ruyi', 'moongate', 'unseen'] as const
 export const FINISHES = ['bright', 'old', 'kingfisher'] as const
 export const QUALITY = ['Honest', 'Fine', 'Exquisite'] as const
-export type Form = typeof FORMS[number]; export type Metal = typeof METALS[number]; export type Detail = typeof DETAILS[number]; export type Gem = typeof GEMS[number]
+export type Form = typeof FORMS[number]; export type Metal = typeof METALS[number]; export type Detail = typeof DETAILS[number]; export type Gem = typeof EVERY_GEM[number]
 export type Cut = typeof CUTS[number]; export type Setting = typeof SETTINGS[number]; export type Finish = typeof FINISHES[number]
 export const SIZES = ['s', 'm', 'l', 'xl'] as const
 /** Ways of making a chain. Every one of them really links. */
@@ -19,7 +28,7 @@ export type Chain = typeof CHAINS[number]
 export type Size = typeof SIZES[number]
 export interface Piece { /** which build of its form; none is the first one ever made, and older pieces */ design?: string; size?: Size; /** what a necklace hangs on; none is cable */ chain?: Chain; form: Form; metal: Metal; stones: Gem[]; detail: Detail; quality: 0 | 1 | 2; cuts?: Cut[]; setting?: Setting; finish?: Finish; /** white lavender woven round a circlet */ sprig?: boolean }
 /** How each stone is cut when nobody says otherwise. */
-export const USUAL: Record<Gem, Cut> = { quartz: 'round', amber: 'dome', amethyst: 'oval', aquamarine: 'step', emerald: 'step', moonstone: 'dome', sunopal: 'dome', jade: 'dome' }
+export const USUAL: Record<Gem, Cut> = { quartz: 'round', amber: 'dome', amethyst: 'oval', aquamarine: 'step', emerald: 'step', moonstone: 'dome', sunopal: 'dome', jade: 'dome', pearl: 'bead', seaglass: 'dome', carnelian: 'dome' }
 export const cutOf = (p: Piece, i: number): Cut => p.cuts?.[i] ?? USUAL[p.stones[i]]
 
 export const FORM_INFO: Record<Form, { label: string; note: string; base: number }> = {
@@ -62,6 +71,7 @@ export const GEM_INFO: Record<Gem, { label: string; value: number; color: string
   amethyst: { label: 'amethyst', value: 32, color: '#9a63d6', hue: 'purple' }, aquamarine: { label: 'aquamarine', value: 40, color: '#79d0dc', hue: 'blue' },
   emerald: { label: 'emerald', value: 64, color: '#2fa56e', hue: 'green' }, moonstone: { label: 'moonstone', value: 80, color: '#dfe8f7', hue: 'white' },
   sunopal: { label: 'sun opal', value: 130, color: '#ffb27a', hue: 'orange' }, jade: { label: 'jade', value: 72, color: '#8fc3a0', hue: 'green' },
+  pearl: { label: 'pearl', value: 92, color: '#f2e8e4', hue: 'white' }, seaglass: { label: 'sea glass', value: 26, color: '#7fc7b2', hue: 'green' }, carnelian: { label: 'carnelian', value: 58, color: '#cf4a2c', hue: 'orange' },
 }
 export const CUT_INFO: Record<Cut, { label: string; note: string; word: string }> = {
   round: { label: 'Round', note: 'All the light, all at once.', word: 'round-cut' }, oval: { label: 'Oval', note: 'A round one that has relaxed.', word: 'oval' },
@@ -103,7 +113,7 @@ export function decode(id: string): Piece | null {
 function read(id: string, most: number): Piece | null {
   const [k, form, metal, st, detail, q, ct, setting, finish, sprig] = id.split('_'), stones = (st ?? '').split('.')
   if (k !== 'jw' || !has(FORMS, form) || !has(METALS, metal) || !has(DETAILS, detail) || !/^[012]$/.test(q ?? '')) return null
-  if (stones.length < 1 || stones.length > most || !stones.every(s => has(GEMS, s))) return null
+  if (stones.length < 1 || stones.length > most || !stones.every(s => has(EVERY_GEM, s))) return null
   const p: Piece = { form, metal, stones: stones as Gem[], detail, quality: +q as 0 | 1 | 2 }; if (ct === undefined) return p
   const cuts = ct.split('.'); if (cuts.length !== stones.length || !cuts.every(c => has(CUTS, c)) || !has(SETTINGS, setting) || !has(FINISHES, finish) || sprig !== undefined && (sprig !== 'sprig' || form !== 'circlet')) return null
   return { ...p, cuts: cuts as Cut[], setting, finish, ...(sprig ? { sprig: true } : {}) }
