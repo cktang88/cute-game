@@ -36,8 +36,10 @@ const by = (out: number, side = 0) => { const s = Math.sin(D.a), k = Math.cos(D.
 // ---------------------------------------------------------------- waiting, in game time
 let clocks: { t: number; go: () => void }[] = []
 const wait = (s: number) => new Promise<void>(go => { clocks.push({ t: s, go }) })
-let task: ((dt: number) => boolean) | null = null, tasked: (() => void) | null = null
-const doing = (f: (dt: number) => boolean) => new Promise<void>(go => { task = f; tasked = go })
+let task: ((dt: number) => boolean) | null = null, tasked: (() => void) | null = null, failed: ((e: unknown) => void) | null = null
+/** Between the talking the player is free to go home, or by the map to another place. Then the visit is over, and does not fetch them back. */
+const GONE = new Error('gone')
+const doing = (f: (dt: number) => boolean) => new Promise<void>((go, no) => { task = f; tasked = go; failed = no })
 const fade = async (on: boolean) => { document.getElementById('fade')?.classList.toggle('on', on); await wait(0.45) }
 
 // ---------------------------------------------------------------- talk
@@ -93,14 +95,14 @@ function awake(c: Ctx) {
 // ---------------------------------------------------------------- a visit
 let undo: (() => void)[] = []
 async function visit(c: Ctx) {
-  if (busy) return; busy = true; const n = S.n, un0 = c.input.lock('tuesday'); let un: (() => void) | null = un0; const lock = () => { un ??= c.input.lock('tuesday') }, open = () => { un?.(); un = null }
-  const act = async (f: () => Promise<void>) => { open(); try { await f() } finally { lock() } }
+  if (busy) return; busy = true; let gone = false; const n = S.n, un0 = c.input.lock('tuesday'); let un: (() => void) | null = un0; const lock = () => { un ??= c.input.lock('tuesday') }, open = () => { un?.(); un = null }
+  const act = async (f: () => Promise<void>) => { if (gone) throw GONE; open(); try { await f() } finally { lock() } }
   quiet.hides = () => true; bar(c, [])
   try {
     await wait(0.7); c.audio.play('step-wood', { pitch: 0.6 }); await fade(true)
     const R = room = build(Math.min(n, 4)); R.group.position.set(D.x, D.y + H, D.z); R.group.rotation.y = R.yaw = -D.a; R.group.updateMatrixWorld(true); c.spaces.world.scene.add(R.group)
     rig = c.makeCritter(TEASEL.look) as Rig; rig.root.position.copy(R.world(-0.86, 0.36, 0.12, V(0, 0, 0))); rig.root.rotation.order = 'YXZ'; rig.root.rotation.y = R.yaw + 0.98; rig.sit?.(true); c.spaces.world.scene.add(rig.root)
-    seat = { sit: true, air: true, at: (_, p) => { R.world(0.86, 0.36, 0.12, p); return R.yaw - 1.12 } }; c.player.carry(seat)
+    seat = { sit: true, air: true, at: (_, p) => { R.world(0.86, 0.36, 0.12, p); return R.yaw - 1.12 }, off() { gone = true; const no = failed; task = tasked = failed = null; no?.(GONE) } }; c.player.carry(seat)
     lights.forEach((l, i) => { const p = R.world(...(i ? [0.9, 0.5, -0.4] as const : LAMP0), V(0, 0, 0)); Object.assign(l, p); l.on = i ? 0 : 1 }); indoorLamps.on = 1
     const tall = c.cam.camera.aspect < 1; c.cam.focus({ position: R.world(0.1, 1.42, R.lens.z = tall ? 5.2 : 3.35, V(0, 0, 0)), target: R.world(0, 0.72, -0.2, V(0, 0, 0)), fov: 42, soft: 0 }); await wait(0.5); await fade(false)
     const r = rig, v = VISITS[n]?.(S.told); if (n > 0) registerPerson(TEASEL)
@@ -109,9 +111,9 @@ async function visit(c: Ctx) {
     else if (n === 2) { await say(c, r, v.say); await act(() => light(c, 'Wednesday')); await answer(c, r, ['Oh. And that is every week? What would you say that it is *like*?'], v.ask); await say(c, r, v.end) }
     else { await answer(c, r, v.say, v.ask); await act(() => n ? awake(c) : pour(c)); await say(c, r, v.end) }
     S.n++; S.day = today(c); if (S.n === 4) S.wed = 1; registerPerson(TEASEL); c.save.write()
-  } finally {
-    await fade(true); for (const f of undo) f(); undo = []; bar(c, null); task = null; const o = by(1.1); c.player.carry(null); c.player.teleport(o.x, o.z, Math.PI / 2 - D.a); c.cam.focus(null); c.cam.yaw = Math.PI / 2 - D.a + 0.35
-    rig?.root.removeFromParent(); room?.drop(); room = null; rig = null; seat = null; indoorLamps.on = 0; for (const l of lights) l.on = 0; outside(c); await wait(0.3); await fade(false); quiet.hides = null; (un as (() => void) | null)?.(); busy = false
+  } catch (e) { if (e !== GONE) throw e } finally {
+    const left = gone; if (!left) await fade(true); for (const f of undo) f(); undo = []; bar(c, null); task = null; c.cam.focus(null); if (!left) { const o = by(1.1); c.player.carry(null); c.player.teleport(o.x, o.z, Math.PI / 2 - D.a); c.cam.yaw = Math.PI / 2 - D.a + 0.35 }
+    rig?.root.removeFromParent(); room?.drop(); room = null; rig = null; seat = null; indoorLamps.on = 0; for (const l of lights) l.on = 0; outside(c); if (!left) { await wait(0.3); await fade(false) } quiet.hides = null; (un as (() => void) | null)?.(); busy = false
   }
 }
 function knock(c: Ctx) {
@@ -136,7 +138,7 @@ export function tuesday(ctx: Ctx) {
   { const b = new Batch(78), p = V(D.x + Math.cos(D.a) * (D.r + 0.1), D.y + 1.06, D.z + Math.sin(D.a) * (D.r + 0.1)); b.use('glow', '#ffc470', { em: 2.4, v: 0 }); b.ball(0.15, 0, 0, 0, 1, 2); glow = b.mesh(uber, false, false); glow.name = 'play:tuesday window'; glow.scale.set(1, 1, 0.12); glow.position.copy(p); glow.rotation.set(-0.12, Math.PI / 2 - D.a, 0, 'YXZ'); glow.visible = false; ctx.spaces.world.scene.add(glow) }
   const at = by(0.75); at.y = D.y + 0.5; const it: Interactable = { space: 'world', position: at, radius: 1.8, priority: 1, prompt: () => busy ? null : 'Knock', interact: () => knock(ctx) }; ctx.interactables.add(it)
   const w = by(1.6, -1.25); ctx.interactables.add({ space: 'world', position: w, radius: 2.2, priority: 3, prompt: () => busy || !sitter ? null : S.wed === 1 ? 'Stand with Teasel a minute' : null, interact: () => { void morning(ctx) } })
-  ctx.save.slice('tuesday', { save: () => ({ ...S }), load: (d: Partial<typeof S>) => { Object.assign(S, d); if (S.n) registerPerson(TEASEL) } })
+  ctx.save.slice('tuesday', { save: () => ({ ...S }), load: (d: Partial<typeof S>) => { Object.assign(S, Object.fromEntries(Object.entries(d).filter(e => e[1] != null))); if (S.n) registerPerson(TEASEL) } })
   const spot = () => { const p = by(1); return { x: p.x, z: p.z } }
   leads.add({ id: LETTER.id, title: LETTER.title, who: LETTER.who, letter: LETTER.letter, at: spot, steps: () => [{ text: isTue(ctx) ? LETTER.step : `${LETTER.step} on Tuesday`, done: S.n > 0 }], status: () => S.n ? 'done' : sent(LETTER.id) ? 'new' : S.knock ? 'open' : 'hidden' })
   leads.add({ id: 'tuesday-again', title: 'Tuesdays with Teasel', who: LETTER.who, at: spot, steps: () => [{ text: awaited(ctx) ? 'Stand by Teasel\'s chair for a minute' : S.n === 3 && ctx.clock.hour < 15.5 ? 'Knock at the door in the big tree, late in the afternoon' : 'Knock at the door in the big tree', done: false }], status: () => awaited(ctx) || S.n > 0 && S.n < 4 && isTue(ctx) && S.day !== today(ctx) ? 'open' : 'hidden' })
@@ -147,7 +149,7 @@ export function tuesday(ctx: Ctx) {
 let slow = 0
 export function tuesdayTick(ctx: Ctx, dt: number) {
   for (const k of [...clocks]) if ((k.t -= dt) <= 0) { clocks.splice(clocks.indexOf(k), 1); k.go() }
-  if (task && task(dt)) { const go = tasked; task = tasked = null; go?.() }
+  if (task && task(dt)) { const go = tasked; task = tasked = failed = null; go?.() }
   if (room && rig) { room.tick(dt, rig); if (seat?.sit) seat.hands = room.hands; if (lights[0]) lights[0].on = 1 - room.low * 0.88; if (!task) rig.lookAt(V(0, 0, 0).copy(ctx.player.position).setY(ctx.player.position.y + 0.6)); rig.update(dt, { speed: 0, grounded: true }) }
   if (sitter) { sitter.lookAt(busy ? V(0, 0, 0).copy(ctx.player.position).setY(ctx.player.position.y + 0.8) : null); sitter.update(dt, { speed: 0, grounded: true }) }
   if ((slow -= dt) > 0) return; slow = 0.5; outside(ctx); const P = ctx.player.position, near = Math.hypot(P.x - D.x, P.z - D.z) < 60 && ctx.space.id === 'world', want = near && chair && (awaited(ctx) || !!sitter && busy)

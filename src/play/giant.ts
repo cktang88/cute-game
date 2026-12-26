@@ -36,7 +36,7 @@ function start(ctx: Ctx) {
 }
 export function giant(ctx: Ctx) {
   if (CREST.length < 10) return; const pts = CREST.slice(2, -1).reverse().map(p => new THREE.Vector3(p[0], p[1] + 0.02, p[2])); path = new THREE.CatmullRomCurve3(pts); S.len = path.getLength(); const e = path.getPointAt(0), f = path.getPointAt(1), t = path.getTangentAt(1); home = f.clone().addScaledVector(t, 0.75); home.y = ctx.spaces.world.groundAt(home.x, home.z, f.y + 0.4)
-  { const b = new Batch(830); b.use('stone', '#b3ab9d'); b.blob(0.1, 0.045, 0.085, 0, 0, 0, { d: 2, amp: 0.1 }); pebble = b.mesh(uber); pebble.visible = false; ctx.spaces.world.scene.add(pebble) }
+  { const b = new Batch(830); b.use('stone', '#e4ddcc'); b.blob(0.15, 0.065, 0.125, 0, 0, 0, { d: 2, amp: 0.1 }); pebble = b.mesh(uber); pebble.visible = false; ctx.spaces.world.scene.add(pebble) }
   { const b = new Batch(832), r = b.r; for (let i = 0; i < 12; i++) { const a = r() * 6.28, k = Math.sqrt(r()) * 0.26; b.use('stone', COL[i % 5], { v: 0.12 }); b.blob(0.09, 0.04, 0.075, Math.cos(a) * k, 0.03 + (0.26 - k) * 0.2, Math.sin(a) * k, { d: 1, amp: 0.12, ry: a }) } const m = b.mesh(uber), s = path.getTangentAt(0); m.name = 'play:pebbles'; m.position.set(e.x - s.z * 0.5, e.y - 0.02, e.z + s.x * 0.5); ctx.spaces.world.scene.add(m) }
   ctx.interactables.add({ space: 'world', position: e.clone().setY(e.y + 0.4), radius: 1.7, priority: 1, prompt: () => S.on || S.t < 0.6 ? null : 'Walk her length with a pebble on your head', interact: () => start(ctx) })
   ctx.save.slice('giant', { save: () => ({ n: S.n }), load: (d: { n?: number }) => { S.n = d.n ?? 0; heap(ctx) } })
