@@ -50,7 +50,7 @@ vec3 stonePaint(vec3 p, vec3 N, vec4 s, float tone){
     float run = sN(vec3(p.x * .035, (p.y + p.x * .05 - p.z * .03 + sN(p * .05) * 1.6) * .85, p.z * .035)); c *= mix(.84, 1.10, smoothstep(.36, .60, run));
     float rag = (sN(p * 1.6) - .5) * .5 + (sN(p * 5.) - .5) * .25; if (arm > 0.) rag = mix(rag, (sN(P * .8) - .5) * .45 + (sN(P * 4.) - .5) * .30 + (sN(P * 17.) - .5) * .22, arm); float lie = sNrm.y + rag, high = p.y * uUnit + rag * 30.;
     c = mix(c, uMoss * mix(vec3(.62 + .5 * sN(p * 3.)), (.42 + .34 * sN(P * 2.3) + .52 * sN(P * vec3(21., 9., 21.))) * mix(vec3(1.), vec3(1.12, .98, .72), sN(P * .35 + 5.)), arm), smoothstep(.52, .68, lie) * smoothstep(118., 88., high)); c = mix(c, vec3(.86, .91, .98), smoothstep(.50, .62, lie) * smoothstep(96., 112., high)); }
-  if (arm > 0. && uAtmos[0].y > 0.) { float lit = smoothstep(-.15, .45, dot(sNrm, uAtmos[0].xyz)); c *= mix(1., mix(1.45, .64, lit), arm); } // close by the sunny side must not burn out nor the other be a hole
+  if (arm > 0. && uAtmos[0].y > 0.) { float lit = smoothstep(-.15, .45, dot(sNrm, uAtmos[0].xyz)); c *= mix(1., mix(mix(1.45, .85, uAtmos[4].w), mix(.64, .85, uAtmos[4].w), lit), arm); } // close by the sunny side must not burn out nor the other be a hole
   sOpen = mix(.34, 1., s.w); c *= mix(vec3(.56, .52, .66), vec3(1.), s.w);
   float soak = uWet.z > 0. ? smoothstep(uWet.z, uWet.z * .45, distance(p.xz, uWet.xy) + (sN(p * .5) - .5) * 9.) : 0.; c *= mix(vec3(1.), vec3(.42, .47, .58), soak); sRough = mix(1., .46, soak);
   float mo = smoothstep(.50, .74, sNrm.y + ((arm > .5 ? sN(P * 2.1) : sN(p * .9)) - .5) * .55 + (h1 - .5) * .35) * uMossy; mo = max(mo, smoothstep(.50, .66, sN(p * 1.3 + 7.)) * smoothstep(.80, 1.02, s.y + (h0 - .5) * .3) * smoothstep(-.3, .2, N.y) * uMossy * .8); if (own > .5) mo = smoothstep(.50, .74, water * .85 + (sN(p * 1.1) - .5) * .75 + (h1 - .5) * .45) * smoothstep(.15, .45, sNrm.y) * min(1., uMossy * 1.1); c = mix(c, uMoss * (.55 + .65 * h1), mo);
@@ -71,7 +71,8 @@ export function stoneMaterial(pal: Palette = PALETTES.valley, mossy = 0, wet: re
       .replace('#include <map_fragment>', (unit > 1 ? 'if (cutStone(vSP)) discard;\n' : '') + 'diffuseColor.rgb = stonePaint(vSP, normalize(vSN), vStone, vFace);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sRough;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(sNrm, 0.)).xyz);')
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= sOpen; reflectedLight.directDiffuse *= mix(1., sOpen, .5);')
+      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= sOpen; reflectedLight.directDiffuse *= mix(1., sOpen, .5);' + (unit > 1 ? `
+      { float nigh = 1. - smoothstep(16., 46., length(cameraPosition - vSP)), dark = 1. - smoothstep(.0, .10, dot(reflectedLight.directDiffuse, vec3(.3, .6, .1))); reflectedLight.indirectDiffuse *= 1. + 1.25 * nigh * dark * smoothstep(.1, .7, sOpen) * (1. - uAtmos[4].w) * vec3(1.06, 1., .88); } // in deep shade the wall across gives light back: one sees the stone one hangs on` : ''))
   }
   m.customProgramCacheKey = () => unit > 1 ? 'mountain stone' : 'stone'; return m
 }
