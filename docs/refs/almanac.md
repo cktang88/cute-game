@@ -317,17 +317,17 @@ Whoever comes to the pump first is sent to the boat (*Find a wheel for the salt 
 **For good:** six green lights on Marlow's jetty after dark, in order of size, whatever he does about it. "I put them back how I like them. In the morning they're in order." One small crab has moved.
 **The one who knew:** Pell saw them go by, and wrote it down: "Five lamps, green, going out. I wished them a good evening."
 
-#### Outward: `cottage`, "Eleven minutes to the sea"
-**Seen first:** a bottle upright in the dunes, up to its neck. In it half a map, torn down the middle, with no distances on it, only minutes: *11. 9 if you run.*
+#### Outward: `cottage`, "Half a map, in minutes"
+**Built:** `src/shop/cottage.ts`. **Seen first:** a green bottle upright in the sand, on the way from the dunes to the boat (400, 527). In it the lower half of a map, torn across, with a house, a red door, and no distances on it, only minutes: *8. 4 if you run.*
 
-**What is true.** It is Dorrit's, from when she was nineteen. She drew the way to a house she had not seen, tore it in two, kept one half so that she would have to go, and gave the river the other, "so that one of us would get there". **She believes** that it is embarrassing. The letter that she wrote to that house came back with the address on it (her own story, step 4). What she has never heard is that Pell also wrote an answer, took great care over it, and had it ready on a Thursday.
+**What is true.** It is Dorrit's, from when she was nineteen. She drew the way to a house that she had not seen, guessed the minutes, tore it in two, kept one half and gave the river the other, "so that one of us would get there". Her letter to that house reached Pell on a Thursday. Pell painted the door, wrote an answer, and, because she had never been there and "had better be right", walked the road at ten in the morning and put down a stone wherever her minutes were up. A minute of the valley is a second of ours, so the numbers are true for the player too: walked, and run. **She believes** that it is embarrassing.
 
 | # | On the screen | What happens | Done when |
 |---|---|---|---|
-| 1 | Open the bottle in the dunes | Half a map, in a hand that you know from every envelope. | half map in the bag |
+| 1 | Open the bottle in the dunes | Half a map, in a hand that you know from every envelope. | half map |
 | 2 | Show Dorrit the half map | *If her drawer has been told:* "Oh, you *didn't*. It got there? ... It got there." *If not:* "Where did you get that? It's nothing. It's a drawing. I've got the other half of it somewhere, I don't know why, here." | whole map |
-| 3 | Follow the minutes to the sea | Six marks by the road, each a true number of minutes from the last. If you run, they are the second number. | at the door |
-| 4 | Read what is on the table | The cottage by the lighthouse. The door is red. The window is open, because it is Friday, or shut, because it is not. One envelope. | letter in the bag |
+| 3 | Follow the minutes to the sea | Five white stones by the lighthouse road, from the crossing. At each you are told how long you took: walked, run, or "it does not say what you stopped for". | five stones, or the envelope |
+| 4 | Look in at the cottage window | The window sticks a little, and then it does not. One envelope. | envelope with you |
 | 5 | Take the answer to Dorrit | She reads the envelope. She does not read letters. Then she does. | |
 
 > *To Miss Dorrit, who is going to live here. Yours was received. The room is free. You hoped for a red door; it was green, and it seemed a small thing to ask. The window sticks a little, and then it does not. I air it on Fridays. Please reply, or come. Either will be received. Pell.*

@@ -27,7 +27,7 @@ function why(): string | null {
   if (ctx.ui.openPanel || document.documentElement.classList.contains('at-title') || document.documentElement.classList.contains('talking')) return null
   if (ctx.input.locked || ctx.player.state === 'action') return 'Not in the middle of this.'
   if (ctx.player.state === 'glide' || ctx.player.state === 'jump') return 'Not from up here. Feet on the ground first.'
-  return atHome() && !trip() ? ctx.space.id === 'house' ? '' : 'This is home already.' : ''
+  return atHome() && !trip() ? ctx.space.id === 'house' ? '' : 'This is home already. Go in, and B decorates.' : ''
 }
 const canHold = () => !atHome() || !!trip()
 

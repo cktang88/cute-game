@@ -8,7 +8,8 @@ const slices = new Map<string, { save(): any; load(d: any): void }>()
 export const save: SaveApi & { loadAll(): void; peek(k: string): any; put(k: string, d: any): void } = {
   /** Developer mode: one slice as it would be saved now, and setting one as if it had been loaded. */
   peek: k => JSON.parse(JSON.stringify(slices.get(k)!.save())), put: (k, d) => slices.get(k)!.load(d),
-  slice: (k, s) => { slices.set(k, s) },
+  /** One name, one owner: a second caller would wipe the first one's part of the save. The error fails the smoke test. */
+  slice: (k, s) => { if (slices.has(k)) console.error(`[save] two systems save under '${k}'; the first one's part would be lost`); slices.set(k, s) },
   write() {
     // Never replace a good save with a partial one, even if just one system failed.
     const o: Record<string, unknown> = {}

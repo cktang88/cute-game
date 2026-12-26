@@ -1,5 +1,6 @@
 /** The loaf on the board: rounded, floured, cut with a blade, and watched through the oven door. Units as the cafe's: the loaf is about 1 across the shoulders. */
 import * as THREE from 'three'
+import { FLAKES, salt } from './salt.ts'
 import { Coals } from './oven.ts'
 import { Dressing, Glow } from './set.ts'
 import { settings } from '../../core/settings.ts'
@@ -59,11 +60,11 @@ export class LoafStage {
   private depth() { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, this.u); sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${NOISE_SUMS}\n${SHAPE}`).replace('#include <begin_vertex>', 'vec3 transformed=loafAt(position);') }; return m }
   private crust() {
     const m = new THREE.MeshPhysicalMaterial({ roughness: 0.62, sheen: 0.3, sheenColor: new THREE.Color('#ffe9c4') }); m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, this.u)
+      Object.assign(sh.uniforms, this.u, salt)
       sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vD; ${NOISE_SUMS}\n${SHAPE}`).replace('#include <beginnormal_vertex>', `vec3 d0=normalize(position),tx=normalize(abs(d0.y)>.98?vec3(1.,0.,0.):cross(vec3(0.,1.,0.),d0)),tz=cross(d0,tx); const float E=.012;
         vec3 pA=loafAt(normalize(d0+tx*E))-loafAt(normalize(d0-tx*E)),pB=loafAt(normalize(d0+tz*E))-loafAt(normalize(d0-tz*E)); vec3 objectNormal=normalize(cross(pB,pA)+vec3(0.,1e-6,0.)); if(dot(objectNormal,uDent>.5&&d0.y>.25?vec3(0.,1.,0.):vec3(d0.x,max(d0.y,.0)+.02,d0.z))<0.) objectNormal=-objectNormal; if(d0.y<-.9) objectNormal=vec3(0.,-1.,0.);`)
         .replace('#include <begin_vertex>', 'vec3 transformed=loafAt(position); vO=transformed; vD=position;')
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vD; uniform float uWide,uDent,uRound,uBake,uNuts,uShine,uCrack,uBlis,uOats,uRings; uniform vec3 uForm; uniform vec3 uSize,uDough,uCrust; uniform sampler2D tCut; float bump_,wet_; ${NOISE_SUMS}
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vO,vD; uniform float uWide,uDent,uRound,uBake,uNuts,uShine,uCrack,uBlis,uOats,uRings; uniform vec3 uForm; uniform vec3 uSize,uDough,uCrust; uniform sampler2D tCut; uniform float uSalt; float bump_,wet_; ${NOISE_SUMS} ${FLAKES}
         vec3 cells(vec2 p){ vec2 i=floor(p),f=fract(p); float a=9.,id=0.,r=0.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),o=vec2(h1(i+g),h1(i+g+31.))*.8+.1; float d=length(g+o-f); if(d<a){ a=d; id=h1(i+g+7.); r=h1(i+g+3.); } } return vec3(a,id,r); }
         /** a cloth over the ball: from the crown outwards and down, without a seam */ vec2 wrap(vec3 p,vec3 d){ float l=max(1e-4,length(p.xz)); return p.xz/l*(l+.7*(1.-d.y)); }`)
         .replace('#include <map_fragment>', `
@@ -92,7 +93,7 @@ export class LoafStage {
         // nuts, just under the skin
         if(uNuts>0.){ vec3 nu=cells(w*3.0+3.); float ns=nu.x+.26*(f1(w*7.)-.5)+.12*(f1(w*19.)-.5),o=smoothstep(.25,.19,ns)*step(.62,nu.y)*uNuts,ha=smoothstep(.40,.24,ns)*step(.62,nu.y)*(1.-o); c=mix(c,c*vec3(.62,.46,.52),ha*.6); bump_+=ha*.02; c=mix(c,mix(vec3(.36,.19,.085),vec3(.13,.055,.025),uBake)*(.8+.4*f1(w*14.)),o); bump_+=o*(.018+.022*(f1(w*12.)-.5)); }
         // burnt flour and shadow where it meets the board
-        c*=mix(.62,1.,smoothstep(.0,.22,vO.y)); bump_-=gap*.035; bump_+=bl*.0038*(1.-uShine)+(mi-.5)*.0040*smoothstep(.1,.5,uBake)*smoothstep(.50,.68,f1(w*2.7+11.))*(1.-.8*uShine)+(f1(w*7.)-.5)*.02*smoothstep(.1,.5,uBake)*(1.-.75*uShine)+(fi-.5)*.012*(1.-uRound)+web*in_*.005*spring-hole*.0045*(1.-smoothstep(.004,.02,fwidth(vO.x)*2.))+smoothstep(.12,.62,fl)*.0025+(ringz-.5)*.005*top*m.a; wet_=max(wet_,(1.-smoothstep(.0,.25,uBake))*(1.-fl)); diffuseColor.rgb=c;`)
+        c*=mix(.62,1.,smoothstep(.0,.22,vO.y)); bump_-=gap*.035; bump_+=bl*.0038*(1.-uShine)+(mi-.5)*.0040*smoothstep(.1,.5,uBake)*smoothstep(.50,.68,f1(w*2.7+11.))*(1.-.8*uShine)+(f1(w*7.)-.5)*.02*smoothstep(.1,.5,uBake)*(1.-.75*uShine)+(fi-.5)*.012*(1.-uRound)+web*in_*.005*spring-hole*.0045*(1.-smoothstep(.004,.02,fwidth(vO.x)*2.))+smoothstep(.12,.62,fl)*.0025+(ringz-.5)*.005*top*m.a; wet_=max(wet_,(1.-smoothstep(.0,.25,uBake))*(1.-fl)); if(uSalt>.5){ float sf=flakes((vO*uSize).xz,smoothstep(.05,.75,vD.y)); c=mix(c,vec3(.98,.96,.92)*(.75+.35*sf),step(.05,sf)); bump_+=sf*.022; } diffuseColor.rgb=c;`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(.92,1.12,f1(vO.xz*3.7+vO.y*3.))*mix(mix(.74,mix(.52,.36,uDent),wet_),.24,uShine*smoothstep(.0,.3,uBake)*.95+uShine*.2);')
         .replace('#include <normal_fragment_maps>', `{ vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float dt=dot(px,r1); vec3 gd=sign(dt)*(dFdx(bump_)*r1+dFdy(bump_)*r2); normal=normalize(abs(dt)*normal-gd*1.6); }`)
         .replace('void main() {', 'void main() { bump_=0.; wet_=0.;')
