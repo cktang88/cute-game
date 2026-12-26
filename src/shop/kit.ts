@@ -1,4 +1,5 @@
 /** Carpentry, cloth and lamp-making for everything the shop stream builds. Parts are merged per material. */
+import { seeThrough } from '../critters/veil.ts'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { fbm, noise, rng, smooth, clamp } from '../world/layout.ts'
@@ -7,7 +8,7 @@ import { uniforms, WIND_GLSL } from '../core/uniforms.ts'
 
 export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const mats = new Map<string, THREE.MeshStandardMaterial>()
-const lazy = (k: string, f: () => THREE.MeshStandardMaterial) => () => { let m = mats.get(k); if (!m) { m = f(); m.name = 'shop-' + k; mats.set(k, m) } return m }
+const lazy = (k: string, f: () => THREE.MeshStandardMaterial) => () => { let m = mats.get(k); if (!m) { m = seeThrough(f()); m.name = 'shop-' + k; mats.set(k, m) } return m }
 export const wood = lazy('wood', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, normalScale: new THREE.Vector2(0.9, 0.9), ...painted('wood') }))
 /** Painted wood: worn at the edges by the vertex colour, brush marks in the relief. */
 export const paintwood = lazy('paint', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, normalScale: new THREE.Vector2(0.6, 0.6), ...painted('paint') }))

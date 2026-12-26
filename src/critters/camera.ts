@@ -6,6 +6,7 @@ import { settings } from '../core/settings.ts'
 import { look } from './input.ts'
 import { MOVE } from './moves.ts'
 import { beyond, hold, pivot, place, rise, round, tether } from './indoor.ts'
+import { setVeil } from './veil.ts'
 import { env, newFrame, social, Spring } from './rig.ts'
 
 /** With the steady camera: a point for the lens to keep to while the player moves freely, as when bouncing on something. Whoever sets it moves `at` slowly, and takes it away again. */
@@ -37,12 +38,16 @@ export function createCamera(ctx: Ctx): Cam {
       if (c.rail) continue // one sees through a railing
       if (c.kind === 'circle' ? c.r < 0.7 : Math.min(c.hx, c.hz) < 0.3 && Math.max(c.hx, c.hz) < 1) continue
       const y1 = c.y1 ?? (tending && c.kind !== 'circle' && c.hx < 2 && c.hz < 2 ? T.y + 1.5 : 60) /* the shed is no tower: from up here one sees over it */, y0 = c.y0 ?? -60; if (under && y1 < T.y + 0.6 && y0 > -50) continue // the counter you are standing behind: the view goes over it
+      const over = (c.kind === 'circle' ? c.r : Math.min(c.hx, c.hz)) > 1 ? 0.5 : 0.15 // a haystack is taller than its collider
       for (let s = 0.2; s < lim; s += s < 1 ? 0.1 : 0.25) {
-        const x = T.x + D.x * s - c.x, y = T.y + D.y * s, z = T.z + D.z * s - c.z; if (y > y1 + 0.15 || y < y0) continue
+        const x = T.x + D.x * s - c.x, y = T.y + D.y * s, z = T.z + D.z * s - c.z; if (y > y1 + over || y < y0) continue
         let hit; if (c.kind === 'circle') hit = x * x + z * z < (c.r + 0.18) ** 2; else { const a = c.yaw ?? 0, q = Math.cos(a), w = Math.sin(a); hit = Math.abs(x * q - z * w) < c.hx + 0.2 && Math.abs(x * w + z * q) < c.hz + 0.2 }
         if (hit) { lim = Math.max(0.15, s - (s < 1 ? 0.1 : 0.2)); break }
       }
     }
+    // a house is wider at the eaves than at the foot, and its roof has no collider: the lens does not go up into it
+    if (!inside) for (const c of near) { if (c.rail || (c.kind === 'circle' ? c.r : Math.min(c.hx, c.hz)) < 1.2 || (c.y1 ?? 60) < T.y + 1.2) continue; const a = c.kind === 'circle' ? 0 : c.yaw ?? 0, q = Math.cos(a), w = Math.sin(a), out = (s: number) => { const X = T.x + D.x * s - c.x, Z = T.z + D.z * s - c.z; return c.kind === 'circle' ? Math.max(0, Math.hypot(X, Z) - c.r) : Math.hypot(Math.max(0, Math.abs(X * q - Z * w) - c.hx), Math.max(0, Math.abs(X * w + Z * q) - c.hz)) }
+      const o0 = Math.min(0.8, out(0) + 0.05); for (let s = 1.8; s < lim; s += 0.2) if (D.y * s > 0.75 && out(s) < o0) { lim = s - 0.1; break } }
     return lim
   }
   const aim = (y: number, pi: number) => D.set(Math.sin(y) * Math.cos(pi), Math.sin(pi), Math.cos(y) * Math.cos(pi))
@@ -89,7 +94,7 @@ export function createCamera(ctx: Ctx): Cam {
     if (eye !== e) { const last = eye ? 0 : room; eye = e; eyeT = e.yaw === undefined ? 0 : 1; eyeLift = liftV = 0; if (e.yaw !== undefined) api.yaw = yaw = e.yaw; eyeBy.copy(pos).addScaledVector(aim(yaw, pitch), -last).sub(e.at); pitchBy = pitch - e.pitch; distBy = last - e.dist; api.pitch = e.pitch; api.distance = eyeD = e.dist; pitch = e.pitch }
     api.distance += e.dist - eyeD; eyeD = e.dist // whoever carries may let it stand further off, slowly
     eyeT = Math.min(1, eyeT + dt / 3.4); const s = 1 - eyeT * eyeT * eyeT * (eyeT * (eyeT * 6 - 15) + 10); yaw += (api.yaw - yaw) * (1 - Math.exp(-dt * 40)); pitch += (api.pitch - pitch) * (1 - Math.exp(-dt * 40)); room = dist = api.distance + distBy * s; at.copy(e.at).addScaledVector(eyeBy, s); aim(yaw, pitch + pitchBy * s); pos.copy(at).addScaledVector(D, room)
-    const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.3 - pos.y; liftV += (5 * (Math.max(0, g) - eyeLift) - 4.5 * liftV) * Math.min(dt, 0.05); eyeLift += liftV * dt; pos.y += eyeLift; T.copy(at); rot.setFromRotationMatrix(M.lookAt(pos, T, UP)); if (first) eyeQ.copy(rot).invert().premultiply(camera.quaternion) /* the way it looked a moment ago, given up slowly */; if (first) outV.set(0, 0, 0); else if (dt > 1e-5) outV.subVectors(pos, camera.position).divideScalar(dt).clampLength(0, 5); camera.position.copy(pos); camera.quaternion.copy(rot); if (s > 0) { QT.identity().slerp(eyeQ, s); camera.quaternion.premultiply(QT); W0.set(0, 0, -1).applyQuaternion(camera.quaternion).add(pos); camera.quaternion.setFromRotationMatrix(M.lookAt(pos, W0, UP)) } if (Math.abs(camera.fov - settings.fov) > 0.01) { camera.fov = settings.fov; camera.updateProjectionMatrix() } camera.updateMatrixWorld(); ctx.player.object.visible = true; fresh = false
+    const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.3 - pos.y; liftV += (5 * (Math.max(0, g) - eyeLift) - 4.5 * liftV) * Math.min(dt, 0.05); eyeLift += liftV * dt; pos.y += eyeLift; T.copy(at); rot.setFromRotationMatrix(M.lookAt(pos, T, UP)); if (first) eyeQ.copy(rot).invert().premultiply(camera.quaternion) /* the way it looked a moment ago, given up slowly */; if (first) outV.set(0, 0, 0); else if (dt > 1e-5) outV.subVectors(pos, camera.position).divideScalar(dt).clampLength(0, 5); camera.position.copy(pos); camera.quaternion.copy(rot); if (s > 0) { QT.identity().slerp(eyeQ, s); camera.quaternion.premultiply(QT); W0.set(0, 0, -1).applyQuaternion(camera.quaternion).add(pos); camera.quaternion.setFromRotationMatrix(M.lookAt(pos, W0, UP)) } if (Math.abs(camera.fov - settings.fov) > 0.01) { camera.fov = settings.fov; camera.updateProjectionMatrix() } camera.updateMatrixWorld(); ctx.player.object.visible = true; fresh = false; setVeil(ctx.space, camera, ctx.player.position, ctx.player.look.size, false) /* in a boat or a basket: no hole in its side */
   }
   const api: Cam = {
     camera, yaw: 0, pitch: 0.26, distance: 4.6,
@@ -155,7 +160,7 @@ export function createCamera(ctx: Ctx): Cam {
       { const d = goal === null ? 0 : goal - api.yaw; if (goal !== null && Math.abs(d) < 0.03) goal = null; const q = steady ? 0.6 : inside ? 2.6 : 1.5; turn += (cl(d * 2.6, -q, q) - turn) * (1 - Math.exp(-dt * 6)); if (Math.abs(turn) > 0.002) api.yaw += turn * dt; if (look.idle < 0.1) turn = 0 }
       { if (!tending || f || fresh || Math.abs(api.yaw - rowY) > 0.02) { row = null; rowV = 0 } const d = row === null ? 0 : row - api.yaw, go = row !== null && speed < 5 && look.idle > 1.1; rowV += (go ? cl(cl(d * 1.4, -0.34, 0.34) - rowV, -0.9 * dt, 0.9 * dt) : -rowV * Math.min(1, dt * (look.idle < 0.1 ? 40 : 5))); if (Math.abs(rowV) > 1e-4) api.yaw += rowV * dt; rowY = api.yaw }
       shut = lim < room - 0.1 ? shut + dt : 0 // something that only flashes by behind does not move the view
-      if (steady && !inside && !fresh) room = lim < room ? shut < 0.18 && lim > 0.8 ? room : Math.max(lim, 1.1, room - dt * Math.min(6, 1 + (shut - 0.1) * 16)) : room + Math.min(2.2 * dt, (lim - room) * (1 - Math.exp(-dt * 2)))
+      if (steady && !inside && !fresh) room = lim < room ? shut < 0.18 && lim > 0.8 ? room : Math.max(lim, 1.1, room - dt * Math.min(2.6, 0.8 + (shut - 0.1) * 6) /* slowly: what is in the way meanwhile lets one see through, see veil.ts */) : room + Math.min(2.2 * dt, (lim - room) * (1 - Math.exp(-dt * 2)))
       else room = fresh ? lim : lim < room ? room + (lim - room) * (1 - Math.exp(-dt * 16)) : room + (lim - room) * (1 - Math.exp(-dt * 2.8)); room = Math.min(room, dist, inside ? lim : 99)
       // the hero stands a little to one side, with the open side ahead of where they are going
       { const rx = Math.cos(yaw + peek), rz = -Math.sin(yaw + peek), along = v.x * rx + v.z * rz; if (steady) lead = 1; else if (Math.abs(along) > 2.2) lead = Math.sign(along); let to = 0
@@ -172,9 +177,9 @@ export function createCamera(ctx: Ctx): Cam {
         yaw0 = yaw; room = pos.distanceTo(at); Q.set(0, 0, 0); D.subVectors(pos, at).normalize()
       }
       // back against a wall: rise and look out over the ears rather than step back into the plaster
-      const near2 = inside ? 0 : cl((2.2 - room) / 2, 0, 1); squeeze = fresh || !steady ? near2 : squeeze + cl(near2 - squeeze, -0.7 * dt, 0.9 * dt); const tight = inside ? 0 : squeeze, snug = inside ? cl((2 - room) / 1.4, 0, 1) : 0; pos.y += tight * 1.25
+      const near2 = inside ? 0 : cl((2.2 - room) / 2, 0, 1); squeeze = fresh || !steady ? near2 : squeeze + cl(near2 - squeeze, -0.5 * dt, 0.6 * dt); const tight = inside ? 0 : squeeze, snug = inside ? cl((2 - room) / 1.4, 0, 1) : 0; pos.y += tight * 1.25
       if (!inside) { const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.25, need = Math.max(0, g - pos.y); if (fresh || !steady) { up.x = need; up.v = 0 } else { let soon = need; if (speed > 0.5) for (const t of [0.15, 0.3, 0.45]) soon = Math.max(soon, ctx.space.groundAt(pos.x + v.x * t, pos.z + v.z * t, pos.y + 0.4) + 0.25 - pos.y); up.to(soon, dt) } /* what the lens is about to pass over, it begins to rise for in good time */ const bare = (ctx.space.id === 'world' ? Math.max(heightAt(pos.x, pos.z), ctx.space.waterAt(pos.x, pos.z)) : g - 0.25) + 0.06 - pos.y; up.x = Math.max(up.x, steady ? bare : 0); /* never into earth or water; the top of a wall may be brushed, a leap over it is worse */ pos.y += up.x }
-      T.copy(at); T.y += (1 - cl(room / 3, 0, 1)) * 0.1 + near01 * 0.3 + wade * 0.34; T.x -= D.x * tight * 1.15; T.z -= D.z * tight * 1.15; T.add(Q); if (snug) { const s = snug * 0.75; T.x -= Math.sin(yaw) * s; T.z -= Math.cos(yaw) * s } rot.setFromRotationMatrix(M.lookAt(pos, T, UP))
+      T.copy(at); T.y += (1 - cl(room / 3, 0, 1)) * 0.1 + near01 * 0.3 + wade * 0.34; T.x -= D.x * tight * 0.5; T.z -= D.z * tight * 0.5; /* down over the shoulder, with the hero well in the picture */ T.add(Q); if (!inside) { /* however close and high the lens is, the hero stays well within the picture */ const h = Math.hypot(pos.x - at.x, pos.z - at.z), low = Math.min(1.3, Math.atan2(pos.y - Math.min(at.y - 0.3, p.position.y + 0.5), h) - 0.2) /* falling too */, l = Math.hypot(pos.x - T.x, pos.z - T.z); if (low > 0) T.y = Math.min(T.y, pos.y - Math.tan(low) * l) } if (snug) { const s = snug * 0.75; T.x -= Math.sin(yaw) * s; T.z -= Math.cos(yaw) * s } rot.setFromRotationMatrix(M.lookAt(pos, T, UP))
       const f0 = settings.fov + (inside ? steady ? 10 : 6 : 0) + calm * ((gl ? 9 : cl((speed - 5) / 4, 0, 1) * 5.5) + tight * 15 + snug * 9); if (fresh || steady) { sf.x = f0; sf.v = 0 } const fov = steady ? f0 : sf.to(f0, dt)
       // cinematic framing blends in and out over the follow camera
       if (f) { const e2 = 1 - Math.exp(-dt * 5); const far = steady && (Math.abs(f.position.distanceTo(fp)) > 2.5 || turned(f.position, f.target, fp, ft) > 0.5); if (k < 0.02 || far) { fp.copy(f.position); ft.copy(f.target); ff = f.fov ?? 40 } else { fp.lerp(f.position, e2); ft.lerp(f.target, e2); ff += ((f.fov ?? 40) - ff) * e2 } }
@@ -185,7 +190,7 @@ export function createCamera(ctx: Ctx): Cam {
         if (q > 0) outT = 1; else { if (outT === 0) { if (outP.distanceTo(pos) > 7 || turned(outP, outA, pos, T) > 0.6) outT = 1; outW.copy(outV); outP0.copy(pos); outA0.copy(T) }
           if (outT < 1) { outT = Math.min(1, outT + dt / 4); const w = 1.4 + 13 * outT * outT * outT, r = outT * outT * (3 - 2 * outT); trail(outP, outV, outP0, pos, w, r, dt); trail(outA, outW, outA0, T, w, r, dt); const g = Math.max(ctx.space.groundAt(outP.x, outP.z, outP.y), ctx.space.waterAt(outP.x, outP.z)) + 0.2; W0.copy(outP); W0.y = Math.max(W0.y, g); camera.position.copy(W0); QT.setFromRotationMatrix(M.lookAt(W0, outA, UP)); camera.quaternion.copy(QT) } } }
       const F = fov + (ff - fov) * q; if (Math.abs(camera.fov - F) > 0.01) { camera.fov = F; camera.updateProjectionMatrix() }
-      camera.updateMatrixWorld(); fresh = false
+      camera.updateMatrixWorld(); fresh = false; setVeil(ctx.space, camera, p.position, p.look.size, q < 0.4 && !p.carried)
       p.object.visible = Math.hypot(room, tight * 1.25) > 0.75 || q > 0.4 // never look out through your own ears
     },
   }

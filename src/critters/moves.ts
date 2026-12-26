@@ -92,6 +92,12 @@ export function footing(sp: Space, near: Collider[], x: number, z: number, y: nu
   for (const c of near) if (c.y1 !== undefined && c.y1 + 0.01 > g && within(c, x, z, c.kind === 'circle' && c.r >= 0.5 ? 0 : 0.12) && flat(c, sp)) { const t = topAt(c, x, z, sp) + 0.01; if (t > g && t <= y + step + 0.01) g = t }
   return g
 }
+/** The small thing one is walking straight into: a post, a trunk, a bush. Somebody on foot goes round it without a thought. */
+export function inTheWay(near: Collider[], p: { x: number; y: number; z: number }, r: number, dx: number, dz: number) {
+  for (const c of near) { if (c.rail || c.hop !== undefined || (c.kind === 'circle' ? c.r > 1.15 : Math.max(c.hx, c.hz) > 0.55) || p.y + 0.25 > (c.y1 ?? Infinity) || p.y + 0.8 < (c.y0 ?? -Infinity)) continue
+    const x = c.x - p.x, z = c.z - p.z, d = Math.hypot(x, z); if (d > 2 || (x * dx + z * dz) < d * 0.2 || !within(c, p.x, p.z, r + 0.05)) continue; return c }
+  return null
+}
 /** A lookout's railing right in front of whoever pushes that way. */
 export function railAhead(near: Collider[], p: { x: number; y: number; z: number }, dx: number, dz: number) {
   for (const c of near) if (c.hop !== undefined && p.y < c.y1! && p.y > c.y0! && Math.abs(p.y - c.hop) < 1.2) for (const d of [0.5, 1]) if (within(c, p.x + dx * d, p.z + dz * d, 0.2)) return true
