@@ -12,16 +12,16 @@ const mats = new Map<string, THREE.MeshStandardMaterial>()
 /** Raised scrolls in staggered rows, laid on whichever of the three planes a face is nearest to. 1 is the top of the work, 0 the ground. */
 const CHASE = `#include <common>
       uniform mat3 normalMatrix; varying float vPlain; varying vec3 vObj, vOn; float jwRelief, jwBroad;
-      float chase(vec3 o){ vec3 n = abs(vOn); vec2 p = (n.y > n.x && n.y > n.z ? o.xz : n.x > n.z ? o.zy : o.xy) * 11.5; float row = floor(p.y); p.x += .5*mod(row,2.); vec2 c = floor(p), d = fract(p)-.5; float w = mod(c.x+row,2.)*2.-1., r = length(d), a = atan(d.y,d.x)*w;
-        float s = abs(fract(r*4.4 - a*.15915494) - .5), curl = smoothstep(.36,.2,s)*smoothstep(.5,.44,r), pip = smoothstep(.13,.07,length(abs(d)-.5)); return max(curl, pip); }`
+      float chase(vec3 o){ vec3 n = abs(vOn); vec2 p = (n.y > n.x && n.y > n.z ? o.xz : n.x > n.z ? o.zy : o.xy) * 6.6; float row = floor(p.y); p.x += .5*mod(row,2.); vec2 c = floor(p), d = fract(p)-.5; float w = mod(c.x+row,2.)*2.-1., r = length(d), a = atan(d.y,d.x)*w;
+        float s = abs(fract(r*4.2 - a*.15915494) - .5), b = min(.16, max(length(dFdx(o)), length(dFdy(o)))*16.), curl = smoothstep(.38+b,.2-b,s), sunk = smoothstep(.42+b*.25,.385-b*.25,r); return mix(1., curl, sunk); } // one large scroll, cut into plain metal, with plain metal round it`
 const CARRY = (sh: { vertexShader: string }) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPlain; varying float vPlain; varying vec3 vObj, vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; vOn = normal; vPlain = aPlain;') }
 const RELIEF = `{ // broad faces are chased all over, fine wire is left polished
         float px = max(length(dFdx(vObj)), length(dFdy(vObj))), bend = length(fwidth(vOn)) / max(px, 1e-5); jwBroad = (1.-smoothstep(12., 30., bend)) * (1.-smoothstep(.007, .02, px)) * (1.-vPlain); jwRelief = 1.;
-        if (jwBroad > .01) { float h0 = chase(vObj), e = .0012; vec3 g = vec3(chase(vObj+vec3(e,0,0)), chase(vObj+vec3(0,e,0)), chase(vObj+vec3(0,0,e))) - h0; vec3 gv = normalMatrix*(g/e); gv -= normal*dot(gv, normal); gv *= .016*jwBroad; normal = normalize(normal - gv*min(1., .8/max(length(gv),1e-4))); jwRelief = mix(1., h0, jwBroad); } }`
+        if (jwBroad > .01) { float h0 = chase(vObj), e = .0012; vec3 g = vec3(chase(vObj+vec3(e,0,0)), chase(vObj+vec3(0,e,0)), chase(vObj+vec3(0,0,e))) - h0; vec3 gv = normalMatrix*(g/e); gv -= normal*dot(gv, normal); gv *= .024*jwBroad; normal = normalize(normal - gv*min(1., .8/max(length(gv),1e-4))); jwRelief = mix(1., h0, jwBroad); } }`
 export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
   const old = f === 'old' && m !== 'grass', k = m + (m === 'grass' ? '' : q) + (old ? 'old' : ''); let r = mats.get(k); if (r) return r
   r = m === 'grass' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 })
-    : new THREE.MeshStandardMaterial({ vertexColors: true, color: old ? m === 'gold' ? '#dc9b42' : '#969da8' : m === 'gold' ? '#f3b25a' : '#b9c1cf', metalness: 1, roughness: old ? 0.44 - q * 0.04 : [0.24, 0.13, 0.07][q], envMap: studioEnv() })
+    : new THREE.MeshStandardMaterial({ vertexColors: true, color: old ? m === 'gold' ? '#dc9b42' : '#969da8' : m === 'gold' ? '#f3b25a' : '#a2abbc', metalness: 1, roughness: old ? 0.44 - q * 0.04 : [0.24, 0.13, 0.07][q], envMap: studioEnv() })
   if (m !== 'grass') r.onBeforeCompile = sh => {
     // metal is nothing but what it reflects, so it reads the studio itself, sharp, and not the small blurred copy
     sh.uniforms.uStudio = { value: studioEnv() }
@@ -32,7 +32,7 @@ export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
         #if NUM_HEMI_LIGHTS > 0
           { vec3 sky = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, smoothstep(-.35, .45, rd.y)); room *= mix(vec3(1.), sky / max(.001, dot(sky, vec3(.3, .6, .1))), .38); } // the place it is in: blue from above, warm or green from below
         #endif
-        room *= mix(.42, 1., smoothstep(.12, .8, dot(vColor.rgb, vec3(.34)))); room = mix(room, room*.55 + textureLod(uStudio, su, 5.).rgb*.42 + textureLod(uStudio, su, 12.).rgb*.3, jwBroad) * mix(vec3(.3,.21,.16), vec3(1.), jwRelief); { float y = dot(room, vec3(.3,.55,.15)); room *= mix(.62, 1.12, smoothstep(.12, .95, y)); } // // little gets into a corner, and less gets out
+        room *= mix(.42, 1., smoothstep(.12, .8, dot(vColor.rgb, vec3(.34)))); room = mix(room, room*.55 + textureLod(uStudio, su, 5.).rgb*.42 + textureLod(uStudio, su, 12.).rgb*.3, jwBroad) * mix(vec3(.2,.125,.09), vec3(1.), jwRelief); { float y = dot(room, vec3(.3,.55,.15)); room *= mix(.62, 1.12, smoothstep(.12, .95, y)); } // // little gets into a corner, and less gets out
         float tiny = smoothstep(.35, 1.1, turn); vec3 calm = textureLod(uStudio, su, 5.).rgb * .75 + textureLod(uStudio, su, 12.).rgb * .8; room = mix(room, calm, tiny * .8); reflectedLight.directSpecular *= 1. - .85 * tiny; vec3 own = mix(material.specularColorBlended, diffuse * .92, tiny * .7); // too small to hold a picture: one quiet colour, not sparks
         reflectedLight.indirectSpecular = mix(own, vec3(1.), fr * .6 * (1. - tiny)) * room * envMapIntensity; } // even a flat face keeps some of the room's light`)
     // old gold: a soft skin of hammer marks and sand, fixed to the piece
@@ -42,7 +42,7 @@ export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
     CARRY(sh)
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', CHASE).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF + '{ vec3 q = vObj*58.; vec3 a = sin(q+sin(q.yzx*.63)*1.7), b = sin(vObj*610.+sin(vObj.zxy*370.)*2.)*(1.-smoothstep(.0008,.004,fwidth(vObj.x)+fwidth(vObj.y))); normal = normalize(normal + a*.06 + b*.035); }')
   }
-  if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal7' + (old ? '-old' : '')
+  if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal9' + (old ? '-old' : '')
   mats.set(k, r); return r
 }
 /** Pearl, enamel and silk: the things a piece is made of that are neither metal nor stone. */
@@ -65,7 +65,7 @@ function extra(k: 'pearl' | 'enamel' | 'silk') {
       CARRY(sh)
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', CHASE).replace('#include <color_fragment>', `#include <color_fragment>
         { float px = max(length(dFdx(vObj)), length(dFdy(vObj))), h = mix(.75, chase(vObj), (1.-smoothstep(.006, .02, px))*(1.-vPlain)); diffuseColor.rgb = mix(diffuseColor.rgb*vec3(.55,.66,.86), diffuseColor.rgb*vec3(1.05,1.12,1.02)+vec3(.03,.05,.02), h); }`) }
-    r.customProgramCacheKey = () => 'jw-enamel'
+    r.customProgramCacheKey = () => 'jw-enamel2'
   }
   mats.set(k, r); return r
 }
@@ -85,6 +85,8 @@ const BLUE = ['#0a5f8f', '#0f86b4', '#123f9c'].map(c => new THREE.Color(c))
 /** One thing the smith made: a wire, a bead, a stone. `who` is filled in only while the connection test watches. */
 type Stuff = 'metal' | 'enamel' | 'pearl' | 'silk' | 'stone'
 export interface Made { g: THREE.BufferGeometry; who: string; of: Stuff; unit: number; /** a plate with a hole sawn under each stone, which nobody can see */ sawn?: boolean; stone?: { cut: Cut; m: THREE.Matrix4; mesh: THREE.Mesh } }
+/** Too narrow to be chased: left polished. */
+export const polished = (g: THREE.BufferGeometry) => { g.userData.plain = 1; return g }
 /** Turns every triangle over. */
 const flip = (g: THREE.BufferGeometry) => { const ix = g.index; if (ix) { const a = ix.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t } ix.needsUpdate = true; return g } for (const k in g.attributes) { const q = g.attributes[k] as THREE.BufferAttribute, a = q.array, s = q.itemSize; for (let i = s; i < a.length; i += s * 3) for (let e = 0; e < s; e++) { const t = a[i + e]; a[i + e] = a[i + s + e]; a[i + s + e] = t } } return g }
 /** A mirror also turns the triangles over, and then only the far side of a thing is drawn. */

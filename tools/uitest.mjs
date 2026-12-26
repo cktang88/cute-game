@@ -29,7 +29,7 @@ if(part=='1'){
 await step('I opens bag',()=>p.keyboard.press('i'),v=>v.panel=='bag'&&v.lock);await step('I closes',()=>p.keyboard.press('i'),v=>!v.panel&&!v.lock)
 await step('J opens',()=>p.keyboard.press('j'),v=>v.panel=='journal');await step('swap to bag',()=>p.keyboard.press('i'),v=>v.panel=='bag');await step('esc closes, no pause',()=>p.keyboard.press('Escape'),v=>!v.panel&&!v.lock)
 await step('esc pauses',()=>p.keyboard.press('Escape'),v=>v.panel=='pause'&&v.paused);await step('pause>settings',()=>p.evaluate(()=>[...document.querySelectorAll('.pause .li')].find(b=>b.textContent==='Settings').click()),v=>v.panel=='settings');await step('closed, running',()=>p.keyboard.press('Escape'),v=>!v.panel&&!v.paused&&!v.lock)
-await step('H opens the homes',()=>p.keyboard.press('h'),v=>v.panel=='homes');await step('H closes them',()=>p.keyboard.press('h'),v=>!v.panel&&!v.lock)
+await step('H opens the homes',()=>p.keyboard.press('h'),v=>v.panel=='homes');await step('all four homes can be seen',()=>p.waitForTimeout(500),()=>true);{const n=await p.evaluate(()=>[...document.querySelectorAll('.home-card')].filter(e=>+getComputedStyle(e).opacity>.9&&getComputedStyle(e).position!=='absolute').length);if(n!==4){console.log('FAIL homes to be seen: '+n);process.exitCode=1}}await step('H closes them',()=>p.keyboard.press('h'),v=>!v.panel&&!v.lock)
 await p.evaluate(()=>{window.__r=-1;__game.ctx.ui.dialogue([{who:'Tilly',text:'One. Two, three?'},{who:'Tilly',text:'Four.'}],['a','b']).then(i=>window.__r=i)});await step('talking',()=>{},v=>v.talk&&v.lock)
 await p.keyboard.press('Escape');await step('skip to choices',()=>{},v=>v.focus=='1a')
 // A held skip must not select an answer. Let the choices paint before sending a deliberate reply.

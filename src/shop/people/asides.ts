@@ -8,7 +8,10 @@ export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
   wet: { say: ['Water\'s round her again. Twice a day.', 'Boards take up, once they\'re wet. Hole\'s a hole. Rest of her\'s closing. Give it time.'], ask: [
     ['Will she float?', ['No.', 'happy|She\'s not asking to. She\'s got her feet wet.'], 5],
     ['You went down to her.', ['Sunday. Took a cloth.', 'happy|Sat in her a bit. Didn\'t go anywhere. Nobody minded.'], 6]] },
-  bread: { say: ['What is that on your paws?', 'Salt.', 'There is no salt in my bread. There has not been, for seven years. I thought that it was my hands.'], ask: [
+  flat: { say: ['You have been to the marsh. My salt used to come from there.', 'I have not had any for years. The bread stands up, and it tastes of nothing at all.'], ask: [
+    ['I could look at the salt pans.', ['Could you?', 'I should not know what to do with my face.'], 5],
+    ['Is it as bad as that?', ['Bettony says that it is very *quiet* bread.'], 3]] },
+  bread: { say: ['What is that on your paws?', 'Salt.', 'There is no salt in my bread. There has not been, since the marsh stopped. I thought that it was my hands.'], ask: [
     ['Would you like some?', ['Put it there. By the yeast.', '...', 'happy|Tomorrow there will be *bread*.'], 8],
     ['It was never your hands.', ['No.', 'It was not my hands. I shall need to sit down with them for a minute.', 'If you have some to spare, leave it by the yeast. I will not look.'], 6]] },
   oven: { say: ['Have you had Tilly\'s bread, pet? This week? It\'s come *right*.', 'I\'d been telling everybody it was the oven. I bought a new *oven*.'], ask: [
@@ -49,6 +52,29 @@ export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
   lamps: { say: ['Were you on the pier? Then you will have seen them come out. I do hope that I did not take a liberty.', 'They were arriving *without lamps*. Six small boats, in the dark, and nobody expecting them.'], ask: [
     ['It was you with the night-lights.', ['One had a box of them. One had been keeping them for, well, one had been keeping them.', 'happy|I wade in at dusk, and I begin with the smallest. It takes no time at all. I have started to look forward to my wet feet.'], 9],
     ['Who sends all of them?', ['I have never looked at the sails. It seemed to me to be rather like reading a postcard.', 'Though there is one with a good deal of flour on it.'], 7]] },
+  // the steam room (play/steam.ts)
+  room: { say: ['There\'s a room up at mine, the one with the, um. With the door. I hang two towels out by it, every evening.', 'They\'ve been dry a long while. I still fold them.'], ask: [
+    ['Why is it locked?', ['Isolde has the key. She said that they were slouching.', 'I was. I was slouching. I didn\'t know that it showed.'], 3],
+    ['Who are the towels for?', ['Whoever, um. Nobody, so far.', 'But I put out two, so that it wouldn\'t have to be one person on their own.'], 4]] },
+  grate: { say: ['I wasn\'t in any steam room.', 'If I was, I was warming my paws. She can keep her ruling. It\'s a good bench.'], ask: [
+    ['You sat next to Sable.', ['It\'s a narrow bench.', 'She takes the cold end. I noticed. I\'m not saying anything, I only noticed.'], 4],
+    ['What about the cart?', ['We didn\'t get to the cart.', 'I\'m not *getting* to the cart. I\'d have to stop going.'], 4]] },
+  nineteen: { say: ['I sat down. In the steam room, next to Marlow, I had two minutes, and then I looked and I\'d had *nineteen*.', 'I\'ve never had nineteen of anything.'], ask: [
+    ['What did you talk about?', ['Nothing. He says *mm*. It\'s ever so restful, you don\'t have to hold the other end up.'], 4],
+    ['Was nobody waiting?', ['Everybody was waiting. They\'d gone out to see why I was late, and then they\'d met each other, and nobody had even looked at the time.'], 5]] },
+  nail: { say: ['The steam room is not locked any more. I have taken the nail out of my wall.', 'I had been looking at that nail.'], ask: [
+    ['Are they still slouching?', ['All of them. Like washing.', 'happy|I have decided that it is a stretch.'], 5],
+    ['You made room for Barnaby.', ['He had stood in that doorway for five evenings, with his shoulders up about his ears.', 'One cannot watch that. I showed him where to put them down.'], 6]] },
+  towels: { say: ['I\'ve had to buy towels.', 'happy|I went into Nettle\'s, and I said, um, I said, *several*.'], ask: [
+    ['They moved up for you.', ['I had something ready, for if they didn\'t. I was going to say that I\'d only come about the grate.', 'I didn\'t need it. I\'ve still got it, if you\'d like it.'], 7],
+    ['What does it smell of now?', ['Lavender. And wet fur. And somebody\'s supper.', 'I thought that I\'d only like the lavender.'], 6]] },
+  // the cheese behind the red door (world/wide/reddoor.ts)
+  cheese: { say: ['That is cheese.', 'It is older than my yeast.'], ask: [
+    ['It would go with the bread.', ['Cut it thick. I will get the bread.', 'happy|...', 'happy|I will be some time.'], 7],
+    ['There are nine of them.', ['*Nine*.', 'Who is turning them? Somebody has to turn them.'], 4]] },
+  ledger: { say: ['You have had the cellar open. Then you will have read the ledger. That is my hand. I had hoped that it might pass for somebody else\'s.', 'The sheep had taken to standing by the door in a way that I did not like. So I hung the key where no sheep could reach it, and I went home very pleased, and then I wanted some cheese.'], ask: [
+    ['You could have flown a kite.', ['surprised|One can fetch a thing down with a *kite*?', 'I own a kite. I have been keeping the rain off the oil with it.']],
+    ['I have turned them for you.', ['happy|All nine? Then they have been *received*.', 'I have thought of them on a good many evenings. I thought, they will all be lying on the one side.']]] },
 }
 
 /** What comes with it, for the bench: a design (jewelry/designs.ts) and the words it is handed over with. Said only to somebody who does not know the design yet. */

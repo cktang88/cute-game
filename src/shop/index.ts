@@ -23,7 +23,7 @@ import { registerKeepsakes } from './keepsakes.ts'
 import { pellTest, pellTick, setupPell } from './pell.ts'
 import { flockTest, flockTick, setupFlock } from './flock.ts'
 import { boatsTest, boatsTick, setupBoats } from './boats.ts'
-import { setupAsides } from './asides.ts'
+import { asidesTick, setupAsides } from './asides.ts'
 import { cottageTest, cottageTick, setupCottage } from './cottage.ts'
 import { hareTick, setupHare } from './hare.ts'
 import { hobdayTest, hobdayTick, setupHobday } from './hobday.ts'
@@ -79,10 +79,10 @@ export const shopSystems: System[] = [{
   setup(ctx) {
     registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); setupAnsel(ctx); setupAfter(ctx); setupWorks(ctx); setupWeek(ctx); setupFish(ctx); setupLost(ctx); hail.converse = converse; setupHail(ctx); setupLeads(ctx); setupPell(ctx); setupHobday(ctx); setupHare(ctx); setupFlock(ctx); setupAsides(ctx); setupBoats(ctx); setupCottage(ctx); setupUnlock(ctx); setupCollection(ctx); hints.trays = openTrays; refill(ctx); seatSable()
     setupTalk(ctx); setupFolk(ctx, b => { void converse(ctx, b) }, b => b.busy === 'shop' && !willing.has(b) ? null : person(b.v.id).met ? `Talk to ${b.v.name}` : 'Say hello')
-    registerItemAction({ id: 'wear', label: 'Wear', icon: 'wear', main: true, when: d => d.category === 'jewelry', run: id => { wear(ctx, S.worn === id ? '' : id); ctx.audio.play('place'); return false } })
+    registerItemAction({ id: 'wear', label: 'Wear', icon: 'wear', main: true, when: d => d.category === 'jewelry' && S.worn !== d.id, run: id => { wear(ctx, id); ctx.audio.play('place'); return false } }); registerItemAction({ id: 'unwear', label: 'Take it off', icon: 'wear', main: true, when: d => !!d.id && S.worn === d.id, run: () => { wear(ctx, ''); ctx.audio.play('place'); return false } })
     initState(ctx, () => { if (S.worn) wear(ctx, S.worn); raise(ctx); dress(ctx); registerMet(); refill(ctx); loaded = true })
     ctx.events.on('item:remove', d => { if (d.id === S.worn && d.total < 1) wear(ctx, '') }) // given away, sold or put on the stall: it is not on you any more
     ctx.events.on('poi:discover', d => { if (!S.poi.includes(d.id)) S.poi.push(d.id); S.lastPoi = { id: d.id, day: ctx.clock.day } }); ctx.events.on('sale', d => { S.lastSale = { id: d.id, buyer: d.buyer ?? '', day: ctx.clock.day }; if (d.buyer === 'Fennimore') did('fennimore') }); (window as unknown as { __shop?: unknown }).__shop = shopTest
   },
-  update(ctx, dt) { if (loaded && !document.documentElement.classList.contains('at-title')) { loaded = false; makeGood(ctx) } jewelTick(); kitTick(); benchTick(dt); updateFolk(ctx, dt); talkTick(ctx, dt); tradeTick(ctx, dt); costTick(ctx, dt); openingTick(ctx, dt); anselTick(ctx, dt); afterTick(ctx, dt); worksTick(dt); lostTick(dt); hailTick(dt); leadsTick(ctx, dt); pellTick(dt); hobdayTick(dt); hareTick(dt); flockTick(dt); cottageTick(dt); boatsTick(dt); bubbleTick(ctx, dt); visited(ctx, dt); noticed(ctx, dt) },
+  update(ctx, dt) { if (loaded && !document.documentElement.classList.contains('at-title')) { loaded = false; makeGood(ctx) } jewelTick(); kitTick(); benchTick(dt); updateFolk(ctx, dt); talkTick(ctx, dt); tradeTick(ctx, dt); costTick(ctx, dt); openingTick(ctx, dt); anselTick(ctx, dt); afterTick(ctx, dt); worksTick(dt); lostTick(dt); hailTick(dt); leadsTick(ctx, dt); pellTick(dt); hobdayTick(dt); hareTick(dt); flockTick(dt); cottageTick(dt); boatsTick(dt); asidesTick(); bubbleTick(ctx, dt); visited(ctx, dt); noticed(ctx, dt) },
 }]

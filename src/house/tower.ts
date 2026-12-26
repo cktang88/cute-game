@@ -6,7 +6,7 @@ import { Build, S, WOODS, type Surf } from './geo.ts'
 import { CASE } from './items/lighthouse.ts'
 import { type Placed, home, on, own, put, refresh } from './home.ts'
 import { owned, planChanged } from './plan.ts'
-import { state as light, zoneNow } from './light.ts'
+import { stairs, state as light, zoneNow } from './light.ts'
 import { green, takeView } from './green.ts'
 import { reprobe } from './mirror.ts'
 import { finishBuild } from './index.ts'
@@ -48,7 +48,7 @@ let face = 0, page = 0, settle = 0
 const strip = () => { if (!owned.has(ID)) return; home.items = home.items.filter(p => p.room !== ID); owned.delete(ID); planChanged(); home.dirty.delete(ID); home.dirty.add(ID); home.relight = true; moving.visible = false; bits.forEach(b => ctx.interactables.delete(b)); bits = [] }
 const fade = () => new Promise<void>(r => { document.getElementById('fade')?.classList.add('on'); setTimeout(r, 340) })
 export async function enterLighthouse(c: Ctx, tower: Tower) {
-  if (c.space.id !== 'world') return; at = tower; await fade(); finishBuild(); try { takeView(c, tower.eye) } catch (e) { console.error('[lighthouse] view', e) }
+  if (c.space.id !== 'world') return; at = tower; stairs.to = tower.gallery ?? null; await fade(); finishBuild(); try { takeView(c, tower.eye) } catch (e) { console.error('[lighthouse] view', e) }
   strip(); own(ID); furnish(); home.dirty.add(ID); jobs(); moving.visible = true; set(); await c.enter('house', TX, 1.95, Math.PI); settle = 0.6
 }
 export async function leaveLighthouse(c: Ctx, up = false) { const to = up && at?.gallery || at?.door; if (to) await c.enter('world', to.x, to.z, to.yaw) }

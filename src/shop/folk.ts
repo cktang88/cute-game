@@ -46,6 +46,8 @@ export function setupFolk(ctx: Ctx, talk: (b: Body) => void, prompt: (b: Body) =
 }
 /** Put everyone where the hour says they should be. */
 export function snap(ctx: Ctx) { lastHour = ctx.clock.hour; for (const b of bodies) if (!b.busy) { b.stop = stopAt(b.v, ctx.clock.hour); arrive(ctx, b, spot(b.v, b.stop.at)) } }
+/** What they stand on. Nobody here walks under water, so over deep water it is the bridge, however low they were when you were too far off to see it. */
+export const footing = (ctx: Ctx, b: Body) => { const W = ctx.spaces.world, y = W.groundAt(b.pos.x, b.pos.z, b.pos.y + 0.5); return y < W.waterAt(b.pos.x, b.pos.z) - 0.3 ? W.groundAt(b.pos.x, b.pos.z) : y }
 export function arrive(ctx: Ctx, b: Body, p: Spot) { if (b.stop?.do !== 'home') p = freeSpot(b, p); b.dest = p; b.path = []; b.pos.set(p.x, ctx.spaces.world.groundAt(p.x, p.z), p.z); b.yaw = p.yaw; b.there = true; b.inside = b.stop?.do === 'home' }
 let solid: Iterable<Collider> = []
 export function send(b: Body, p: Spot) { p = freeSpot(b, p); b.inside = false; b.there = false; b.seated = 0; b.dest = p; b.path = route(b.pos.x, b.pos.z, p.x, p.z, solid); b.stuck = 0; b.again = false }
@@ -97,9 +99,9 @@ function walk(ctx: Ctx, b: Body, dt: number, d: number, pl: THREE.Vector3) {
         if (b.stuck > 1.6 && !b.again && l > 1.5) { b.again = true; b.path = route(b.pos.x, b.pos.z, b.dest.x, b.dest.z, solid) }
         if (b.stuck > 6) { if (last && l < 2.5) { b.path.length = 0; b.there = true } else { b.pos.x = tx; b.pos.z = tz } b.stuck = 0 }
       }
-      turnTo(b, Math.atan2(dx, dz), dt); b.pos.y = d < 95 ? ctx.spaces.world.groundAt(b.pos.x, b.pos.z, b.pos.y + 0.5) : heightAt(b.pos.x, b.pos.z)
+      turnTo(b, Math.atan2(dx, dz), dt); b.pos.y = d < 95 ? footing(ctx, b) : heightAt(b.pos.x, b.pos.z)
     }
-  } else if (b.there && (!b.busy || b.busy === 'cafe')) turnTo(b, b.dest.yaw, dt)
+  } else { if (d < 95 && b.pos.y < ctx.spaces.world.waterAt(b.pos.x, b.pos.z) - 0.3) b.pos.y = footing(ctx, b); if (b.there && (!b.busy || b.busy === 'cafe')) turnTo(b, b.dest.yaw, dt) }
   b.speed += (want - b.speed) * Math.min(1, dt * 8)
 }
 export const face = (b: Body, x: number, z: number, dt: number) => turnTo(b, Math.atan2(x - b.pos.x, z - b.pos.z), dt)

@@ -144,7 +144,7 @@ export function pins(ctx: Ctx) {
 }
 /** What the field notes list: every want you have read, and what to do with the box until the stall has made a sale. */
 const asked = (ctx: Ctx) => [
-  ...(S.opening === 1 ? [{ who: 'The workbox', text: 'Make something with the rose quartz. The bench is in the box, outside Bramble House.' }] : S.opening === 2 ? [{ who: 'The stall', text: 'Put something out to sell. It is on the green, across the bridge.' }] : []),
+  ...(S.opening === 1 ? [{ who: 'The workbox', text: 'Make something with the rose quartz. The bench is in the box, by your front door.' }] : S.opening === 2 ? [{ who: 'The stall', text: 'Put something out to sell. It is on the green, across the bridge.' }] : []),
   ...S.wants.filter(s => s.read).flatMap(s => { const w = WANTS.find(x => x.key === s.key); return w ? [{ who: who(w.by).name, text: w.text, ok: (id: string) => !['furniture', 'decor', 'keepsake'].includes(ctx.items.get(id).category) && w.ok(thing(ctx, id)) }] : [] })]
 export function setupBoard(ctx: Ctx) { registerErrands(() => asked(ctx)); pins(ctx); ctx.interactables.add({ space: 'world', position: new THREE.Vector3(BOARD.x, ctx.spaces.world.groundAt(BOARD.x, BOARD.z, 50), BOARD.z), radius: 2.5, priority: 0.6, prompt: () => 'Read the notice board', interact: () => openBoard(ctx) }) }
 /** For the test: how many natural things and how many jewels answer each want. */

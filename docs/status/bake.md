@@ -67,18 +67,22 @@ Money (`dev/income.mjs`, before the flour price below): about three bakes are bo
 Open: the loaf on the stall does not show the player's own cuts; more bread on the counter; the bag picture is a stock one; photographs still missing for focaccia, plait, walnut, country, brioche and baguette. In the shared plant material a gloss of 0.11 to 0.21 means stone: keep bakes at 0.22 or more.
 
 ## Judged: all fifteen and the jam (a new judge each round, pictures only, pass is 8 in every category)
-| | round 1 | round 2 | round 3 |
-|---|---|---|---|
-| crust and crumb | 6.5 | 6.5 | 7 |
-| shapes | 7 | 7 | 7.5 |
-| light | 7.5 | 7.5 | 8 |
-| the set | 6.5 | 6.5 | 7 |
-| in the world | 5 | 5 | 6 |
-| jam | 5 | 4.5 | 6 |
-| stall | 6 | 6 | 6 |
-| bag pictures | 5.5 | 7.5 | 7 |
-| own cuts | 7.5 | 7.5 | 7 |
-| style | 6.5 | 6.5 | 7 |
+| | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| crust and crumb | 6.5 | 6.5 | 7 | 6.5 | 6.5 |
+| shapes | 7 | 7 | 7.5 | 7.5 | 7 |
+| light | 7.5 | 7.5 | 8 | 7.5 | 7.5 |
+| the set | 6.5 | 6.5 | 7 | 7 | 7 |
+| in the world | 5 | 5 | 6 | 6 | 5.5 |
+| jam | 5 | 4.5 | 6 | 6 | 6 |
+| stall | 6 | 6 | 6 | 5.5 | 6.5 |
+| bag pictures | 5.5 | 7.5 | 7 | 6.5 | 6.5 |
+| own cuts | 7.5 | 7.5 | 7 | 7 | 7.5 |
+| style | 6.5 | 6.5 | 7 | 7 | 7 |
+| average | 6.3 | 6.5 | 6.9 | 6.7 | 6.7 |
 
-Not passed. World bakes are drawn by `crust.ts` (skins per pixel). Sea salt: `board/salt.ts`, test `dev/salt.mjs`.
+FAIL after five rounds; the best was round 3. Since round 5, not judged: fruit in the jars is soft and dark instead of rings, less white on the walnut loaf's flour.
+Then one pass on shapes, NOT judged (the director decided so): oat out of a tin, seeded a pointed spindle, walnut small and knobbly, sourdough a flat oval; the crumb in a cut is hollow in the shape itself (`crumbAt` in `board/loaf.ts`); oats, seeds, walnuts, tomatoes and rosemary are things of their own, half sunk (`board/toppings.ts`). Picture: docs/media/fifteen-breads.jpg. Still open: shine and shadow under things outdoors; the left end of the baguette does not touch its board.
+
+World bakes are drawn by `crust.ts` (skins per pixel). Sea salt: `board/salt.ts`, test `dev/salt.mjs`.
 Third blind player (empty save, one day): never heard of baking. Bettony now writes by the second morning; not tried again with a player.

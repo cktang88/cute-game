@@ -20,6 +20,8 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T12 | The chosen metal, when there is none of it, is pale writing on pale ground and cannot be read | First visit to Ansel's bench: Silver | 3 | jewelry | fixed: dark writing and a thick edge |
 | T13 | A place or thing first seen in the last three minutes before midnight breaks its page of the Notes for good: it is kept as hour 24.0, which had no name | Walk to a new place at 23:58, open Notes, Places | 1 | ui | the same as U19; `tools/reopened.mjs` opens every page |
 | T14 | The task you chose to follow is swapped for the puzzle's own when the game is opened again beside a puzzle | Stand at the Listening Stones, follow another task, reload | 2 | explore | fixed in `site.ts`; `tools/reopened.mjs` |
+| T15 | The paper boat in the bucket by the river can never be had: "Fish here" always wins the key | Stand at the river stool | 2 | landmarks | fixed: the bucket comes first until the boat is out, `tools/pintest.mjs` |
+| T16 | The flame over what is followed lies on the task card's words, or on the corner map | Nine metres from Pell, turn round | 3 | ui | fixed, `tools/pintest.mjs` |
 
 ## Gathering
 
@@ -131,6 +133,11 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U32 | "Hold Hold to build a bed" | Stand at an unbuilt bed with the petals | 3 | ui, third fresh player | fixed |
 | U33 | A notice half hidden behind an open panel | Hand in at the notice board | 3 | ui, third fresh player | fixed: it waits until the panel closes |
 | U34 | The task one follows changes by itself: short of supplies, meeting Pell or Hobday, the evening search, a neighbour's hint, the workbox stepping aside, a job gone for an hour, reeling in one's own kite, walking into a place | Choose a task, then a day of play | 1 | ui, found by baking's and the third fresh player | fixed in `leads.ts`: the chosen one stays until done or another is picked; scenes and places only `propose`; `tools/followtest.mjs`, five days of play (the build before fails four of the five) |
+| U35 | The home one lives in is missing from Move house | Press H, count the houses: three | 1 | ui, own fault of 26 December (a class name used twice) | fixed; `tools/uitest.mjs` counts four |
+| U36 | "Show me on the map" shows nothing one can recognise | A silver ring at the bench, the card's button | 2 | ui, found by jewelry's fresh player | fixed: a ring with its name on the map, the same words and the distance beside it, and a kite to follow; `tools/showmap.mjs`, 223 cards |
+| U37 | White dots and second flames on the corner map | Look at the corner map on the downs | 2 | ui, found by the downs' fresh player | fixed: one flame, for what is followed; other jobs only where they are, as a letter or a star, the nearest named below |
+| U38 | In the lighthouse the card says "Outside"; a goal high above looks level; L does not close what it opened; "1 of 16 found" beside a list of seven | The Saltings | 3 | ui, found by explore's fresh player | fixed: "Up the stairs", "145 m, up above", L closes, the count names both |
+| U39 | On the wagon: signs and cards over the driver's words, tasks proposed by every place passed | Ride across the valley | 2 | ui, found by the wagon's fresh player | fixed: signs wait until one gets out, words in the air keep below the cards, nothing is proposed on the way |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
@@ -158,6 +165,8 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H18 | Panelling runs across a picture | Hang one low in the library | 2 | house | fixed: it rests on the mouldings |
 | H19 | The bed does not answer at its foot: a stool or a chair beside one is nearer than its middle | Hollow Oak, foot of the bed | 2 | house | fixed: it answers from its nearest edge |
 | H20 | Stuck between the floor cushion and the chair, bedroom; the fireside of Bramble House shut off by a cushion | Walk there | 2 | house | fixed: floor cushions are walked over; test `src/house/dev/pockets.mjs` |
+| H21 | From a few metres off thin things collapse: wheels lose their spokes, books and cushions run into each other (core/lod.ts) | Shop cart, wagon wheel, trug from 5 to 15 m, worst on low | 1 | house | fixed in the rule: parts never share corners, and each part is checked and kept finer if it breaks |
+| H22 | Barrels, stools and the flower cart turn to noise and lose hoops and wheels a few metres off (explore's own lodbuild.ts) | Village barrel from 10 m | 1 | explore | open: cause sent to explore |
 
 Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 
