@@ -118,7 +118,7 @@ export function waterwheel(ctx: Ctx) {
     const at = W(0, AX, 0); gaze(ctx, W(-10.5, 4.6, 5.5), W(.8, 2.7, .3), 6.4, 44); ctx.audio.play('step-wood', { at, pitch: .5 })
     over(1.8, k => { lift.grp.position.y = -.55 + 1.7 * ease(k); if (k > .3) drops.on[1] = 1 }, () => { waiting = false; ctx.audio.play('splash', { at, pitch: .6 }); ctx.audio.play('land', { at, pitch: .5 }); burst(ctx, at.x, .2, at.z + 1.8, { col: '#cfe8ea', n: 40, up: 2.4, reach: 1.6 }) })
     later(4.6, () => over(17, k => { if (valley.has('wheel')) water(k) }, () => { if (!valley.has('wheel')) return; ctx.audio.play('solved'); ctx.ui.toast('The channel is running, all the way to the green.', { kind: 'good' }) }))
-    later(6.5, () => { if (Math.hypot(ctx.player.position.x - p.ox, ctx.player.position.z - p.oz) < 25) gaze(ctx, W(7.5, 9.6, -3.2), W(17, 4.6, 8.5), 5.4, 48); ctx.ui.toast('Round it goes. Up comes the river, a bucket at a time.', { kind: 'good' }) })
+    later(6.5, () => { if (Math.hypot(ctx.player.position.x - p.ox, ctx.player.position.z - p.oz) < 25) gaze(ctx, W(7.5, 9.6, -3.2), W(17, 4.6, 8.5), 5.4, 48, { after: true }); ctx.ui.toast('Round it goes. Up comes the river, a bucket at a time.', { kind: 'good' }) })
   })
   let sig = ''; job(() => { const s = ['wh-log0', 'wh-log1', 'wh-push', 'wh-jewel'].map(k => found.has(k) ? 1 : 0).join('') + (T['wh-hue'] ?? 0); if (s !== sig && !logs.some(l => l.busy) && !push && !waiting) { sig = s; lay() } return false })
   soundAt('wheel', [[p.ox, 1, p.oz]], () => on && Math.abs(speed) > .15, .93); soundAt('channel', line.filter((_, i) => i % 6 === 0).map(q => [q[0] + p.ox, q[1], q[2] + p.oz] as const), () => on && fill > .5)

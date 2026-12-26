@@ -92,7 +92,7 @@ export function fenceModel(run: { a: [number, number]; b: [number, number] }[], 
   return s.geometry()
 }
 export function gateModel() {
-  const s = new Sculpt(0.8), W = 1.5 // arch along x, opening at the centre
+  const s = new Sculpt(0.8), W = 2.3 // arch along x, opening at the centre: wide enough to meet it at a slant
   for (const q of [-1, 1]) { post(s, at(q * W / 2, -0.15, 0), 2.2, 0.13, OAK, q, { moss: 0.3 }); post(s, at(q * W / 2, -0.15, -0.5), 2.2, 0.1, OAK, q + 5, { moss: 0.3 }); for (let i = 0; i < 5; i++) plank(s, at(q * W / 2, 0.5 + i * 0.36, -0.25, 0, Math.PI / 2, 0), 0.5, 0.04, 0.03, OAK, i + q) }
   for (const z of [0, -0.5]) s.tube([[-W / 2 - 0.05, 1.98, z], [-W * 0.32, 2.42, z], [0, 2.58, z], [W * 0.32, 2.42, z], [W / 2 + 0.05, 1.98, z]], 0.05, (_u, v) => mix(OAK[0], OAK[1], n3(v * 14, z, 0)), { nu: 8, nv: 24, s: dull }); for (let i = 0; i < 7; i++) { const a = -1.15 + i * 0.383; plank(s, at(Math.sin(a) * W * 0.56, 2.0 + Math.cos(a) * 0.58, -0.25, 0, Math.PI / 2, 0), 0.62, 0.045, 0.045, OAK, i) }
   // roses over the arch

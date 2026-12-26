@@ -80,10 +80,17 @@ const timber = (id: string, name: string, c: string) => ({ ...paint(id, name, c)
 const F = new Map([...WALLS, ...FLOORS, ...TIMBERS, BRICK].map(f => [f.id, f])); export const finish = (id: string) => F.get(id) ?? PAINTS[0]
 const cache = new Map<string, { map: THREE.Texture; bump: THREE.Texture | null }>()
 function draw(f: Finish, fl: boolean) { const n = fl || f.price > 18 ? f.size >= 2 && !fl ? 2048 : 1024 : 256, [c, g] = canvas(n), [hc, h] = canvas(n); f.draw(g, h, n); return [c, hc] }
-/** Onto the card now, while nobody is looking, rather than on the way in. */
-export function sendFinish(r: THREE.WebGLRenderer, id: string, wall: boolean) { const f = finish(id), t = finishTex(f, !wall || relief(id)); for (const q of [t.map, t.bump]) if (q && !q.userData.up) r.initTexture(q) }
+/**
+ * Painting a wall takes too long for a frame at the door, and two hundred megabytes on the card are too many for somebody who is out all day. So the
+ * pictures are painted early, one now and then, and kept packed; near the door they are unpacked (the browser does both beside the game) and go to the
+ * card one a frame. Whatever is looked at sooner is simply painted there and then.
+ */
+const packs = new Map<string, (Blob | null)[]>(), unpacked: [THREE.Texture, ImageBitmap][] = [], pack = (c: HTMLCanvasElement) => new Promise<Blob | null>(done => c.toBlob(b => { c.width = c.height = 0; done(b) }, 'image/webp', 0.95))
+export function packFinish(id: string, wall: boolean) { const f = finish(id), fl = !wall || relief(id), t = finishTex(f, fl); if (packs.has(id) || t.map.userData.up) return; packs.set(id, []); const [c, h] = draw(f, fl); if (!fl) h.width = 0; void Promise.all([pack(c), fl ? pack(h) : null]).then(p => { if (packs.has(id)) packs.set(id, p) }) }
+export function bringFinish(id: string, wall: boolean) { const t = finishTex(finish(id), !wall || relief(id)); [t.map, t.bump].forEach((q, k) => { const b = packs.get(id)?.[k]; if (!q || !b || q.userData.up || q.userData.due) return; q.userData.due = true; createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(m => unpacked.push([q, m]), () => { q.userData.due = false }) }) }
+export function sendOne(r: THREE.WebGLRenderer) { const n = unpacked.shift(); if (!n) return; const [q, m] = n; q.userData.due = false; if (q.userData.up) { m.close(); return } q.source.data = m; r.initTexture(q) }
 /** Whatever hangs or lies nowhere any more comes off the card. It is painted again if it is ever chosen again. */
-export function tidyFinishes(used: Set<string>, scene: THREE.Object3D) { const on = new Set<unknown>(); scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.map) on.add(m.map) }); for (const [id, t] of cache) if (!used.has(id) && !on.has(t.map)) for (const q of [t.map, t.bump]) if (q?.userData.up) q.dispose() }
+export function tidyFinishes(used: Set<string>, scene: THREE.Object3D) { const on = new Set<unknown>(); scene.traverse(o => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m?.map) on.add(m.map) }); for (const id of packs.keys()) if (!used.has(id)) packs.delete(id); for (const [id, t] of cache) if (!used.has(id) && !on.has(t.map)) for (const q of [t.map, t.bump]) if (q?.userData.up) q.dispose() }
 export function finishTex(f: Finish, fl: boolean) {
   let t = cache.get(f.id); if (t) return t; let spare: HTMLCanvasElement[] = [] // colour and relief are painted in one go: whichever is asked for first leaves the other ready
   const side = (k: 0 | 1) => () => { let c = spare[k]; if (!c) { const p = draw(f, fl); c = p[k]; spare = []; if (fl) spare[1 - k] = p[1 - k]; else p[1].width = 0 } else delete spare[k]; return c }

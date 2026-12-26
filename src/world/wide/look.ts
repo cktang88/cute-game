@@ -1,10 +1,11 @@
 /** What the outer lands look like from above: colour, grass, forest and slope as maps of the whole country, 2 m a texel. Same channels as the valley's own maps in fields.ts and groundcolor.ts. */
 import * as THREE from 'three'
+import { pictureOnly } from '../../core/onCard.ts'
 import { clamp, fbm, lerp, noise, smooth } from '../maths.ts'
 import { landAt, WIDE_HALF, WIDE_SIZE, type LandId } from '../lands.ts'
 import { duneForm } from './plan.ts'
 import { elderAt, litterAt, type Elder } from './districts.ts'
-import { chalkNear, duneAt, landHere, wideForest, wideSlope } from './soil.ts'
+import { chalkNear, downsAt, duneAt, landHere, wideForest, wideSlope } from './soil.ts'
 import { roadDist, STEP, streamLevel, WGRID, wideGrid, wideHeight } from './ground.ts'
 
 const N = WIDE_SIZE / STEP, w = landAt(0, 0), slope = wideSlope
@@ -24,7 +25,7 @@ const TURF: Record<LandId, readonly [ReturnType<typeof lin>, ReturnType<typeof l
   heath: [lin('#7d6a52'), lin('#7f5c78'), lin('#66733f')],
   amber: [lin('#c39a4c'), lin('#d8b566'), lin('#a5743c')],
 }
-const MARSH = lin('#76854c'), LAVENDER = lin('#8f86a0'), SAND = lin('#d9c79c'), MARRAM = lin('#a4a768')
+const MARSH = lin('#76854c'), LAVENDER = lin('#8f86a0'), SAND = lin('#d9c79c'), LONG = lin('#5d7f42'), BITTEN = lin('#a9ae5c'), dn = { long: 0, bitten: 0, scar: 0 }, MARRAM = lin('#a4a768')
 /** Elderwood by district: moss, the lighter leaf between it, what lies in the shade. */
 const ELDER: Record<keyof Elder, readonly [ReturnType<typeof lin>, ReturnType<typeof lin>, ReturnType<typeof lin>]> = {
   trunks: [lin('#5f7a35'), lin('#8a8f3e'), lin('#3f5a34')], gorge: [lin('#2f6b3c'), lin('#4f8a48'), lin('#1f4a38')], city: [lin('#7f8f58'), lin('#a8a66c'), lin('#5a7354')], crowns: [lin('#7b7a38'), lin('#9c8a45'), lin('#53602f')],
@@ -39,7 +40,7 @@ export function partColour(k: number) { if (!col) paint(N * k / 4) }
 export function wideColour() {
   if (col) return col
   const m = paint(N); half.m = null
-  col = new THREE.DataTexture(m, N, N, THREE.RGBAFormat); col.colorSpace = THREE.SRGBColorSpace; col.minFilter = THREE.LinearMipmapLinearFilter; col.magFilter = THREE.LinearFilter; col.generateMipmaps = true; col.needsUpdate = true; return col
+  col = new THREE.DataTexture(m, N, N, THREE.RGBAFormat); col.colorSpace = THREE.SRGBColorSpace; col.minFilter = THREE.LinearMipmapLinearFilter; col.magFilter = THREE.LinearFilter; col.generateMipmaps = true; col.needsUpdate = true; return pictureOnly(col)
 }
 function paint(to: number) {
   const m = half.m ??= new Uint8Array(N * N * 4), c = [0, 0, 0], ids = Object.keys(TURF) as LandId[], from = half.row; half.row = to
@@ -53,9 +54,10 @@ function paint(to: number) {
       v = lerp(v, lerp(MARSH[t], LAVENDER[t], smooth(0.52, 0.66, b) * 0.7), marsh); v = lerp(v, lerp(SAND[t], MARRAM[t], smooth(0.4, 0.62, a * 0.6 + b * 0.4)), d)
       c[t] = v * lerp(mass, 1, w.whitecap * 0.8) * (0.9 + 0.2 * q)
     }
-    const sl = slope(x, z), edge = roadDist(x, z) + (noise(x * 0.9, z * 0.9) - 0.5) * lerp(1.1, 0.4, w.saltings)
+    const sl = slope(x, z); if (w.saltings > 0.5 && x > 60) { downsAt(x, z, h, sl, dn); for (let t = 0; t < 3; t++) c[t] = lerp(lerp(c[t], LONG[t], dn.long * 0.8), BITTEN[t], dn.bitten * 0.7) } else dn.scar = 0
+    const edge = roadDist(x, z) + (noise(x * 0.9, z * 0.9) - 0.5) * lerp(1.1, 0.4, w.saltings)
     let cover = smooth(1.35 - 0.2 * w.saltings, 2.7 - 0.75 * w.saltings, edge + w.saltings * (fbm(x * 0.09 + 7, z * 0.09, 2) - 0.5) * 0.7) * (1 - smooth(0.24 + 0.14 * w.saltings, 0.42 + 0.16 * w.saltings, sl + (q - 0.5) * 0.1)) * smooth(0.45, 1, wet + (q - 0.5) * 0.7) * (1 - w.whitecap) * (1 - smooth(84, 98, h))
-    if (d) cover *= lerp(1, smooth(0.45, 0.8, duneForm(x, z) + (b - 0.5) * 0.8) * smooth(0.36, 0.5, a) + 0.5 * smooth(0.62, 0.7, a), d); cover *= 1 - w.amber * 0.6 * smooth(0.5, 0.36, b); if (old) cover *= 1 - litterAt(x, z, el) * smooth(0.6, 0.92, w.elderwood) * smooth(0.26, 0.12, sl); if (chalkNear(x, z) > 0.3) cover = 0
+    if (d) cover *= lerp(1, smooth(0.45, 0.8, duneForm(x, z) + (b - 0.5) * 0.8) * smooth(0.36, 0.5, a) + 0.5 * smooth(0.62, 0.7, a), d); cover *= 1 - w.amber * 0.6 * smooth(0.5, 0.36, b); if (old) cover *= 1 - litterAt(x, z, el) * smooth(0.6, 0.92, w.elderwood) * smooth(0.26, 0.12, sl); cover *= 1 - dn.scar; if (chalkNear(x, z) > 0.3) cover = 0
     // bare shore and cliff foot throw back the light of sand, not of grass
     if (w.saltings > 0.01) { const bare = (1 - cover) * w.saltings * smooth(3.4, 2.4, h); for (let t = 0; t < 3; t++) c[t] = lerp(c[t], SAND[t] * (h < 0.4 ? 0.55 : 0.85), bare) }
     for (let t = 0; t < 3; t++) m[k + t] = Math.round(clamp(S(c[t]), 0, 1) * 255); m[k + 3] = Math.round(clamp(cover, 0, 1) * 255)
@@ -71,12 +73,12 @@ export function wideNormals() {
     const dx = ((H[k + i0] + H[k + i0 + WGRID]) - (H[k + i1] + H[k + i1 + WGRID])) / 2 / ((i1 - i0) * STEP), dz = ((H[k + j0] + H[k + j0 + 1]) - (H[k + j1] + H[k + j1 + 1])) / 2 / ((j1 - j0) / WGRID * STEP), l = Math.hypot(dx, 1, dz), q = (j * N + i) * 4
     a[q] = (dx / l * 0.5 + 0.5) * 255; a[q + 1] = (dz / l * 0.5 + 0.5) * 255; a[q + 2] = clamp(roadDist(x, z) / 12, 0, 1) * 255; a[q + 3] = forestIn(x, z) * 255
   }
-  nrm = new THREE.DataTexture(a, N, N); nrm.minFilter = nrm.magFilter = THREE.LinearFilter; nrm.needsUpdate = true; return nrm
+  nrm = new THREE.DataTexture(a, N, N); nrm.minFilter = nrm.magFilter = THREE.LinearFilter; nrm.needsUpdate = true; return pictureOnly(nrm)
 }
 const halves = (n: number, ch: 1 | 4, fill: (x: number, z: number, o: number[]) => void) => {
   const a = new Uint16Array(n * n * ch), o = [0, 0, 0, 1], f = THREE.DataUtils.toHalfFloat, s = WIDE_SIZE / n
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { fill((i + 0.5) * s - WIDE_HALF, (j + 0.5) * s - WIDE_HALF, o); for (let c = 0; c < ch; c++) a[(j * n + i) * ch + c] = f(o[c]) }
-  const t = new THREE.DataTexture(a, n, n, ch === 1 ? THREE.RedFormat : THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t
+  const t = new THREE.DataTexture(a, n, n, ch === 1 ? THREE.RedFormat : THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return pictureOnly(t)
 }
 export const wideHeights = () => hgt ??= halves(N, 1, (x, z, o) => { o[0] = wideHeight(x, z) })
 /** What light marches through, 4 m: height, forest, height that may hide the sun. `inner` answers for the valley, so that its light does not change. */

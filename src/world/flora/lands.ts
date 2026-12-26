@@ -11,6 +11,7 @@ import { Bag, STRIDE, onSlope, Scatter, type Lod, type ScatterOpt, touch } from 
 import { isClear } from './api.ts'
 import { forestIn } from '../wide/look.ts'
 import { wallDist } from './downs.ts'
+import { elderAt, type Elder } from '../wide/districts.ts'
 import { giantAt } from '../wide/giant.ts'
 import { shoreZ } from '../wide/plan.ts'
 import { duneAt, soil, soilAt } from '../wide/soil.ts'
@@ -51,6 +52,10 @@ const patch = (x: number, z: number, size: number, share: number, seed: number) 
 /** The bank just behind the beach, where blown sand gathers. */
 const crest = (g: Ground) => (g.sand + g.grass * 0.8 + g.shingle * 0.3) * band(g.shore, -44, -8, 8), dune = (x: number, z: number) => duneAt(x, z)
 const leafy = (g: Ground) => (g.grass + g.earth * 0.4) * (0.35 + 0.65 * up(g.wood, 0, 0.25)) * up(g.up, 0.25, 0.7) * (1 - 0.8 * g.site) * (1 - up(g.slope, 0.35, 0.5))
+/** Elderwood's districts here; the last answer is kept, since several rules ask about one spot. */
+const E: Elder = { trunks: 0, gorge: 0, city: 0, crowns: 0 }, last = [NaN, NaN], elder = (x: number, z: number) => { if (last[0] !== x || last[1] !== z) { elderAt(x, z, E); last[0] = x; last[1] = z } return E }
+/** From the bend at EYE one sees the Stone Face over the forest: in that wedge nothing may stand above the line of sight. */
+const EYE = [-324, -37, 22.8], FACE = [-396, -270, 50], hides = (x: number, z: number, top: number) => { const a = FACE[0] - EYE[0], b = FACE[1] - EYE[1], L = Math.hypot(a, b), d = ((x - EYE[0]) * a + (z - EYE[1]) * b) / L, off = Math.abs((x - EYE[0]) * b - (z - EYE[1]) * a) / L; return d > -4 && d < L && off < 5 + d * 0.123 && top > EYE[2] + (FACE[2] - EYE[2]) * d / L - 1 }
 /** The flat salt marsh, from the mud up to where it becomes meadow. */
 const fen = (g: Ground, x: number, z: number) => ((g.mud + g.sand * 0.35) * up(g.up, 0.16, 0.4) + g.grass * (1 - up(g.up, 2.2, 3.4))) * (1 - dune(x, z)) * (1 - down(g, x, z))
 /** Whole fields of sea lavender, 20 to 30 m across; stands of cordgrass keep out of their middle. */
@@ -80,15 +85,17 @@ const ALL: Rule[] = [
   { id: 'broadleaf', land: 'saltings', per: 0.5, size: [0.8, 1.5], wide: 0.2, at: (g, x, z) => g.grass * up(g.up, 1.5, 2.6) * (1 - dune(x, z)) * (0.05 + 0.6 * patch(x, z, 5, 0.42, 54) + 0.35 * (1 - up(g.road, 2.4, 5))) },
   { id: 'downPoppy', land: 'saltings', per: 0.95, size: [0.7, 1.1], wide: 0.15, at: (g, x, z) => { const d = down(g, x, z); return d > 0 ? d * Math.max(0.8 * rim(x, z) * lead(x, z), red(x, z) * (0.35 + 0.65 * patch(x, z, 5, 0.6, 44))) : 0 } },
   { id: 'scabious', land: 'saltings', per: 1.2, size: [0.7, 1.2], wide: 0.15, at: (g, x, z) => { const d = down(g, x, z); return d > 0 ? d * Math.max(0.8 * rim(x, z) * (1 - lead(x, z)), lilac(x, z) * (0.3 + 0.7 * patch(x, z, 5, 0.6, 46))) : 0 } },
-  { id: 'tower0', land: 'elderwood', per: 0.0085, size: [0.72, 1.18], wide: 3.4, gap: 10, solid: 1.9, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * patch(x, z, 40, 0.75, 20) },
-  { id: 'tower1', land: 'elderwood', per: 0.0035, size: [0.75, 1.15], wide: 3.8, gap: 13, solid: 2.4, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * (1 - 0.7 * patch(x, z, 40, 0.75, 20)) },
-  { id: 'tower2', land: 'elderwood', per: 0.004, size: [0.75, 1.15], wide: 3.8, gap: 13, solid: 2.1, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * (0.35 + 0.65 * patch(x, z, 30, 0.5, 28)) },
-  { id: 'mossMaple', land: 'elderwood', per: 0.012, size: [0.65, 1.1], wide: 2.6, gap: 6, solid: 0.5, far: true, at: (g, x, z) => (0.2 + 0.8 * up(g.wood, 0.02, 0.3)) * patch(x, z, 24, 0.5, 21) * (1 - up(g.slope, 0.3, 0.45)) * up(g.up, 0.5, 1) },
-  { id: 'treeFern0', land: 'elderwood', per: 0.02, size: [0.6, 1.25], wide: 1.6, gap: 2.4, solid: 0.24, at: (g, x, z) => leafy(g) * (0.25 + 0.75 * (1 - up(g.up, 2, 7))) * patch(x, z, 17, 0.3, 22) },
-  { id: 'treeFern1', land: 'elderwood', per: 0.02, size: [0.7, 1.2], wide: 1.6, gap: 2.2, solid: 0.24, at: (g, x, z) => leafy(g) * (0.25 + 0.75 * (1 - up(g.up, 2, 7))) * patch(x, z, 17, 0.3, 22) },
-  { id: 'swordFern0', land: 'elderwood', per: 0.24, size: [0.7, 1.45], wide: 0.9, gap: 0.8, at: (g, x, z) => leafy(g) * (0.03 + 0.97 * patch(x, z, 10, 0.46, 23)) },
-  { id: 'swordFern1', land: 'elderwood', per: 0.18, size: [0.6, 1.3], wide: 0.9, gap: 0.8, at: (g, x, z) => leafy(g) * (0.03 + 0.97 * patch(x, z, 10, 0.5, 23)) },
-  { id: 'sorrel', land: 'elderwood', per: 1, size: [0.8, 1.6], wide: 0.35, at: (g, x, z) => leafy(g) * patch(x, z, 7, 0.44, 25) },
+  { id: 'tower0', land: 'elderwood', per: 0.0085, size: [0.5, 1.25], wide: 3.4, gap: 10, solid: 2.3, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * patch(x, z, 40, 0.75, 20) },
+  { id: 'tower1', land: 'elderwood', per: 0.0035, size: [0.75, 1.15], wide: 3.8, gap: 13, solid: 2.9, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * (1 - 0.7 * patch(x, z, 40, 0.75, 20)) },
+  { id: 'tower2', land: 'elderwood', per: 0.004, size: [0.65, 1.3], wide: 3.8, gap: 13, solid: 2.5, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * (0.35 + 0.65 * patch(x, z, 30, 0.5, 28)) },
+  { id: 'mossMaple', land: 'elderwood', per: 0.012, size: [0.65, 1.1], wide: 2.6, gap: 6, solid: 0.5, far: true, at: (g, x, z) => (0.2 + 0.8 * up(g.wood, 0.02, 0.3)) * patch(x, z, 24, 0.5, 21) * (1 - 0.65 * elder(x, z).trunks) * (1 - 0.8 * elder(x, z).crowns) * (1 - up(g.slope, 0.3, 0.45)) * up(g.up, 0.5, 1) },
+  { id: 'treeFern0', land: 'elderwood', per: 0.02, size: [0.6, 1.25], wide: 1.6, gap: 2.4, solid: 0.24, at: (g, x, z) => leafy(g) * patch(x, z, 17, 0.45, 22) * (0.06 + 0.94 * elder(x, z).gorge) },
+  { id: 'treeFern1', land: 'elderwood', per: 0.02, size: [0.7, 1.2], wide: 1.6, gap: 2.2, solid: 0.24, at: (g, x, z) => leafy(g) * patch(x, z, 17, 0.45, 22) * (0.06 + 0.94 * elder(x, z).gorge) },
+  { id: 'swordFern0', land: 'elderwood', per: 0.24, size: [0.7, 1.45], wide: 0.9, gap: 0.8, at: (g, x, z) => leafy(g) * (0.02 + 0.98 * patch(x, z, 10, 0.46, 23)) * (0.22 + 0.78 * elder(x, z).gorge) },
+  { id: 'swordFern1', land: 'elderwood', per: 0.18, size: [0.6, 1.3], wide: 0.9, gap: 0.8, at: (g, x, z) => leafy(g) * (0.02 + 0.98 * patch(x, z, 10, 0.5, 23)) * (0.22 + 0.78 * elder(x, z).gorge) },
+  { id: 'bankFern', land: 'elderwood', per: 1.5, size: [0.8, 2], wide: 0.6, gap: 0.55, at: (g, x, z) => up(g.slope, 0.08, 0.16) * (1 - up(g.slope, 0.68, 0.8)) * up(g.up, 0.4, 0.8) * (0.3 + 0.7 * patch(x, z, 5, 0.7, 29)) * up(elder(x, z).gorge, 0.12, 0.4) },
+  { id: 'bankMoss', land: 'elderwood', per: 2.4, size: [0.8, 1.6], wide: 0.4, lies: true, at: (g, x, z) => up(g.slope, 0.08, 0.16) * (1 - up(g.slope, 0.68, 0.8)) * up(g.up, 0.4, 0.8) * patch(x, z, 5, 0.5, 31) * up(elder(x, z).gorge, 0.12, 0.4) },
+  { id: 'sorrel', land: 'elderwood', per: 1, size: [0.8, 1.6], wide: 0.35, at: (g, x, z) => leafy(g) * patch(x, z, 7, 0.44, 25) * (0.45 + 0.55 * Math.max(elder(x, z).city, elder(x, z).gorge)) },
   { id: 'windfall', land: 'elderwood', per: 0.006, size: [0.7, 1.25], wide: 3, gap: 9, at: (g, x, z) => leafy(g) * up(g.wood, 0.15, 0.45) * (1 - up(g.slope, 0.16, 0.28)) },
   { id: 'litter', land: 'elderwood', per: 0.42, size: [0.8, 1.7], wide: 0.6, at: (g, x, z) => leafy(g) * up(g.wood, 0.12, 0.4) * (0.15 + 0.85 * patch(x, z, 6, 0.6, 27)) },
   { id: 'vine', land: 'elderwood', per: 0.012, size: [0.85, 1.25], wide: 1.5, gap: 5, solid: 0.3, at: (g, x, z) => leafy(g) * Math.max(patch(x, z, 20, 0.2, 26), 1 - up(Math.hypot(x + 404, z - 104), 14, 34)) },
@@ -111,7 +118,7 @@ function sowLand(land: LandId, gl: THREE.WebGLRenderer, scene: THREE.Scene, coll
   const grow = () => { state = 'growing'; const k = new Worker(new URL('./strand.worker.ts', import.meta.url), { type: 'module' }), rest = new Set(RULES.map(r => r.id))
     k.onmessage = (e: MessageEvent<PackedPlant>) => { const p = e.data, R = RULES.find(r => r.id === p.id); if (rest.has(p.id)) { let l = p.lods.map(q => ({ geo: unpack(q), near: q.near, far: q.far })); if (low) { l = l.slice(p.id.startsWith('seaLav') ? 2 : 1); l[0].near = 0 }
         pools.set(p.id, new Pool(p.id, scene, l, { radius: p.radius, bend: p.bend, room: R?.giant ? 700 : p.shot ? 1200 : low ? 8000 : 26000, shadow: !low && p.shadow ? { geo: unpack(p.shadow), far: R?.giant ? 110 : 70 } : undefined }, detail)) } if (p.shot) shots.set(p.id, { geo: unpack(p.shot), kind: p.kind! })
-      rest.delete(p.id); if (!rest.size) { afar = [false, true].filter(giant => FAR.some(r => !!r.giant === giant)).map(giant => new Pool(land + (giant ? ':giants' : ':far'), scene, [{ geo: cardGeometry(), near: giant ? 100 : 50, far: REACH.big / detail }], { radius: giant ? 26 : 6, room: 2000, mat: cards(sheets[sheets.push(shoot(gl, FAR.map(r => !!r.giant === giant ? shots.get(r.id) : undefined), giant ? low ? 160 : 320 : low ? 96 : 160, FAR.length)) - 1]) }, detail)); for (const s of shots.values()) s.geo.dispose(); shots.clear(); state = 'ready'; k.terminate(); wake.forEach(f => f()); wake = [] } }; k.onerror = () => { state = 'idle' }; k.postMessage(land) }
+      rest.delete(p.id); if (!rest.size) { afar = [false, true].filter(giant => FAR.some(r => !!r.giant === giant)).map(giant => new Pool(land + (giant ? ':giants' : ':far'), scene, [{ geo: cardGeometry(), near: giant ? 82 : 50, far: REACH.big / detail }], { radius: giant ? 26 : 6, room: 2000, mat: cards(sheets[sheets.push(shoot(gl, FAR.map(r => !!r.giant === giant ? shots.get(r.id) : undefined), giant ? low ? 160 : 320 : low ? 96 : 160, FAR.length)) - 1]) }, detail)); for (const s of shots.values()) s.geo.dispose(); shots.clear(); state = 'ready'; k.terminate(); wake.forEach(f => f()); wake = [] } }; k.onerror = () => { state = 'idle' }; k.postMessage(land) }
   const h2 = { ...g }, lie = (x: number, z: number, y: number) => { ask(x + 0.8, z, h2); const a = h2.shut ? 0 : (h2.y - y) / 0.8; ask(x, z + 0.8, h2); return onSlope(a, h2.shut ? 0 : (h2.y - y) / 0.8) }
   /** One rule in one tile. */
   function* sow(R: Rule, ri: number, i: number, j: number): Generator<void, void, void> {
@@ -121,6 +128,8 @@ function sowLand(land: LandId, gl: THREE.WebGLRenderer, scene: THREE.Scene, coll
     if (any > 0) for (let k = -put.length; k < n; k++) { if (k % 24 === 23) yield; const hand = k < 0 ? put[-1 - k] : null, x = hand ? hand[0] : (i + r()) * TILE, z = hand ? hand[1] : (j + r()) * TILE, chance = hand ? -1 : r(), q = r(), yaw = r() * 6.28, t = r(), t2 = r(), L = lands(x, z, w)[R.land]; if (chance >= L) continue
       ask(x, z, g); if (g.shut || g.road < 1.7 + R.wide || (R.far && g.site > 0.05) || ((R.wide >= 0.8 || R.id.startsWith('marram') || R.id === 'longGrass') && Math.hypot(x - 231, z - 582) < 9.5 + R.wide) || (R.wide >= 0.8 && (run(x, z) < 3.4 + R.wide * 1.3 || (Math.abs(x - 78) < 9 && Math.abs(z - 357) < 12 && along(SHELF, x, z) < 1.6 + R.wide))) || (!hand && chance >= L * R.at(g, x, z))) continue
       const s = hand ? hand[2] : R.size[0] + (R.size[1] - R.size[0]) * q; let free = true; if (R.gap) for (let o = 0; o < b.a.length; o += STRIDE) if ((b.a[o] - x) ** 2 + (b.a[o + 2] - z) ** 2 < (R.gap * s) ** 2) { free = false; break } if (!free) continue
+      if (land === 'elderwood' && R.solid) { const tall = R.giant ? 44 : R.far ? 13 : 4; if (hides(x, z, g.y + tall * s) || (R.giant && g.road < 2.6 + 5.4 * s)) continue
+        if (R.far) { const y = g.y; let low = y, high = y; for (let a = 0; a < (R.giant ? 20 : 8); a++) { const q = R.giant ? (a < 12 ? 5.2 : 2.8) * s : 2, e = a * (a < 12 && R.giant ? 0.5236 : 0.785); ask(x + Math.cos(e) * q, z + Math.sin(e) * q, h2); if (!h2.shut) { low = Math.min(low, h2.y, h2.y - (h2.up < 0.3 ? 2 : 0)); high = Math.max(high, h2.y) } } if (y - low > (R.giant ? 0.9 : 1) || high - y > 2) continue } }
       const c = R.tint ?? [1, 1, 1], k1 = 0.86 + 0.26 * t; b.add(x, g.y - (R.giant ? 0.35 + g.slope * 5 : 0.02 + (R.far ? g.slope * 1.2 : 0)), z, s, R.wind === undefined ? yaw : 0.5 + (t2 - 0.5) * R.wind, R.far ? [c[0] * k1, c[1] * (0.9 + 0.2 * t2), c[2] * k1] : [c[0] * k1 * (0.88 + 0.24 * t2), c[1] * k1, c[2] * k1], R.far ? 100 + Math.floor(20 + t * 20) + t2 * 0.2 : R.lies ? lie(x, z, g.y) : 0.05 * t2, t)
       if (R.far) f.add(x, g.y - (R.giant ? 0.35 + g.slope * 5 : 0.02 + (R.far ? g.slope * 1.2 : 0)), z, s, R.wind === undefined ? yaw : 0.5 + (t2 - 0.5) * R.wind, [c[0] * k1, c[1] * (0.9 + 0.2 * t2), c[2] * k1], FAR.indexOf(R) + 32 * Math.floor(20 + t * 20) + t2 * 0.2, t)
       if (R.solid) { const o: Collider = { kind: 'circle', x, z, r: R.solid * s }; own.push(o); colliders.add(o) } }

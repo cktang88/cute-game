@@ -1,4 +1,5 @@
 /** The lighthouse, inside: one round room at the foot of the tower, with a stair round the wall. It is somebody's home, so nothing here is the player's: the furniture is put in when they enter and taken out when they leave, and none of it is saved. */
+import { doorstep } from '../core/doorstep.ts'
 import * as THREE from 'three'
 import type { Ctx, Interactable, System } from '../core/types.ts'
 import { dev } from '../core/dev.ts'
@@ -49,7 +50,7 @@ const strip = () => { if (!owned.has(ID)) return; home.items = home.items.filter
 const fade = () => new Promise<void>(r => { document.getElementById('fade')?.classList.add('on'); setTimeout(r, 340) })
 export async function enterLighthouse(c: Ctx, tower: Tower) {
   if (c.space.id !== 'world') return; at = tower; stairs.to = tower.gallery ?? null; await fade(); finishBuild(); try { takeView(c, tower.eye) } catch (e) { console.error('[lighthouse] view', e) }
-  strip(); own(ID); furnish(); home.dirty.add(ID); jobs(); moving.visible = true; set(); await c.enter('house', TX, 1.95, Math.PI); settle = 0.6
+  strip(); own(ID); furnish(); home.dirty.add(ID); jobs(); moving.visible = true; set(); await c.enter('house', TX, 1.95, Math.PI); doorstep.at = { ...tower.door }; settle = 0.6
 }
 export async function leaveLighthouse(c: Ctx, up = false) { const to = up && at?.gallery || at?.door; if (to) await c.enter('world', to.x, to.z, to.yaw) }
 export const lighthouseRoom = { get inside() { return ctx?.space.id === 'house' && zoneNow() === ID }, /** Where the keeper can be: beside the stove, at the table, at the desk, and where the bed is. */ spots: { stove: { x: TX - 1.35, z: 1.25, yaw: -2.2 }, table: { x: TX + 0.78, y: 0.41, z: 0.3, yaw: -1.6 }, desk: { x: TX, y: 0.45, z: -1.62, yaw: Math.PI } }, /** 0 to 1, how far the weight has been wound up. */ get wound() { return W.up } }
