@@ -78,6 +78,8 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | H2 | Furniture blocks the doorway of a new room, and pictures hang in the opening, in all four homes | Buy the library or the conservatory | 2 | house | fixed, the builders move it or put it in the bag and say so; old saves too. Checked room by room, `bugs.mjs` lists misfits with WHY=1 |
 | H3 | A lamp stands through the shelf of the kitchen dresser in three homes | Move into Fernery, Stillwater or Hollow | 3 | house | fixed |
 
+Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad.
+
 ## Café
 
 Every drink made for a guest, from the order to the handing over: by mouse, by keys alone, by turns, with "Do this for me" taken back and skipped, and put away in every step. `src/cafe/dev/break.mjs` does it all again (parts `keys,mouse,mixed,help,esc,odd`), `src/cafe/dev/reload.mjs` reloads the page in the middle.
