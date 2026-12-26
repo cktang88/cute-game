@@ -6,12 +6,18 @@ const g = await open({ params: '&wide' }), { page } = g, step = async s => { awa
 console.log(page.url(), await page.evaluate(async () => { window.H = await import('/src/gather/shore.ts'); window.E = await import('/src/gather/seams.ts'); window.__game.setCam?.(null); document.head.insertAdjacentHTML('beforeend', '<style>#ui{opacity:0!important}</style>'); const n = {}; for (const f of window.H.shoreList) n[f.kind] = (n[f.kind] ?? 0) + 1; return JSON.stringify([n, window.E.seamList.filter(s => s.gem === 'carnelian').map(s => [s.x | 0, s.y.toFixed(1), s.z | 0])]) }))
 const banks = await page.evaluate(async () => {
   const { isClear } = await import('/src/world/flora/api.ts')
+  const { all } = await import('/src/world/flora/scatter.ts')
   const { theStand } = await import('/src/world/flora/place.ts')
   const { UPPER_WATER, heightAt, waterAt } = await import('/src/world/layout.ts')
   const { waterMeshes } = await import('/src/world/water.ts')
   const salt = window.H.shoreList.filter(f => f.kind === 'salt')
   const { trees, saplings } = theStand()
-  const submerged = [...trees, ...saplings].filter(({ x, z }) => waterAt(x, z) === UPPER_WATER && heightAt(x, z) < UPPER_WATER - .3)
+  const deep = (x, z, y = heightAt(x, z)) => waterAt(x, z) === UPPER_WATER && y < UPPER_WATER - .3
+  let submerged = [...trees, ...saplings].filter(t => deep(t.x, t.z)).length
+  for (const s of all) if (/^(sapling|bush)/.test(s.name)) {
+    const a = s.data
+    for (let i = 0; i < a.length; i += 8) if (a[i + 3] > 0 && a[i + 1] > 20 && deep(a[i], a[i + 2], a[i + 1])) submerged++
+  }
   // The sheet used to stop short of the east bank above Veil Falls.
   const { Raycaster, Vector3 } = window.__game.THREE
   const sheet = waterMeshes.find(m => m.material.name === 'water' + UPPER_WATER)
@@ -19,7 +25,7 @@ const banks = await page.evaluate(async () => {
     const ray = new Raycaster(new Vector3(x, UPPER_WATER + 1, -131), new Vector3(0, -1, 0))
     return ray.intersectObject(sheet, false).length > 0
   })
-  return { saltClear: salt.length > 0 && salt.every(f => isClear(f.x, f.z)), submerged: submerged.length, covered }
+  return { saltClear: salt.length > 0 && salt.every(f => isClear(f.x, f.z)), submerged, covered }
 })
 for (const k of ['salt', 'glass', 'oyster']) {
   const ok = await page.evaluate(k => { const c = window.__game.ctx, f = k === 'carnelian' ? window.E.seamList.find(s => s.gem === k) : window.H.shoreList.filter(f => f.kind === k)[k === 'oyster' ? 0 : 3]; if (!f) return false; c.clock.hour = 10; const R = k === 'carnelian' ? 3 : 1.5, a = 2.6; c.player.teleport(f.x + Math.sin(a) * R * 2, f.z + Math.cos(a) * R * 2, a + Math.PI); c.cam.yaw = a; const V = c.player.position.constructor; window.F = f; window.V3 = V; c.cam.focus({ position: new V(f.x + Math.sin(a + 0.5) * R, f.y + R * 0.75, f.z + Math.cos(a + 0.5) * R), target: new V(f.x, f.y + 0.15 * R / 1.5, f.z), fov: 42 }); return true }, k); if (!ok) { console.log('none', k); continue }

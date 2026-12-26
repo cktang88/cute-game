@@ -11,6 +11,10 @@ let whole: Stand | null = null, felled: Stand['trees'] = []
 export const ghosts = () => felled.map(t => ({ kind: 'circle' as const, x: t.x, z: t.z, r: SPEC[t.kind].trunk * t.s * 1.12 + 0.06, y0: -99, y1: -98 }))
 /** The forest with the trees that made way for the passes still in it. Whatever is sown among trees with shared dice reads this one, so that nothing moves. */
 export const grown = () => whole ?? theStand()
+// Leave the wet fringe alone. The stand and the understorey use different
+// snapshots of the forest, so apply this after each has finished seeding.
+export const inUpperChannel = (x: number, z: number, base = heightAt(x, z)) => base > 20 && base < UPPER_WATER - .3 && waterAt(x, z) === UPPER_WATER
+
 /** Must run before anything else asks for the forest. */
 export function growForest() {
   const st = beforeGorge(() => { fields(); return theStand() }), was = (x: number, z: number) => beforeGorge(() => heightAt(x, z))
@@ -25,9 +29,7 @@ export function growForest() {
   const fell = <T extends { x: number; z: number; y?: number }>(l: T[], rooted = false) => {
     let n = 0
     for (const t of l) {
-      // Keep the wet fringe, but leave the upper channel itself open.
-      // Filter after growth so seed order and positions elsewhere survive.
-      if (rooted && waterAt(t.x, t.z) === UPPER_WATER && heightAt(t.x, t.z) < UPPER_WATER - .3) continue
+      if (rooted && inUpperChannel(t.x, t.z)) continue
       if (cleared(t.x, t.z)) {
         const d = heightAt(t.x, t.z) - asItWas(() => heightAt(t.x, t.z))
         if (roadDist(t.x, t.z) < 3.6 || d < -0.5 || slopeAt(t.x, t.z) > 0.5) continue

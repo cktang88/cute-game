@@ -4,7 +4,7 @@ import { topOf } from '../rock/stack.ts'
 import { HALF, POIS, asItWas, clamp, cleared, fbm, heightAt, lakeDistAt, noise, pathDist, rng, smooth } from '../layout.ts'
 import { fields, waterDist, zone } from './fields.ts'
 import { shutsView } from './place.ts'
-import { grown } from '../gorge.ts'
+import { grown, inUpperChannel } from '../gorge.ts'
 import type { PlantId } from './plants.ts'
 import { Bag, onSlope } from './scatter.ts'
 /** A boulder cannot lie on a wall. */
@@ -14,7 +14,17 @@ type RGB = readonly [number, number, number]
 const ribbon = (x: number, z: number, seed: number, f: number, w: number) => 1 - smooth(w * 0.4, w, Math.abs(fbm(x * f + seed * 13.7, z * f + seed * 5.1, 2) - 0.5))
 /** Sown on the ground as it was before the passes were cut, so nothing in the valley moves; what stood on cut ground is buried, and still keeps its place from whatever is sown later. */
 export function plantBags(density: number): Map<PlantId, Bag> {
-  const bags = asItWas(() => sowAll(density)); for (const [k, { a }] of bags) for (let i = 0; i < a.length; i += 8) if (cleared(a[i], a[i + 2], /^(rock|stone|log)/.test(k) ? a[i + 3] : 0) || /^(rock|stone)/.test(k) && steep(a[i], a[i + 2])) a[i + 1] = -99
+  const bags = asItWas(() => sowAll(density))
+  for (const [k, { a }] of bags) {
+    const stone = /^(rock|stone)/.test(k), solid = stone || k.startsWith('log')
+    const dry = /^(sapling|bush|bramble|broad|fern|clover|bluebell|lilium|toadstool|browncap|glowcap|seed)/.test(k)
+    for (let i = 0; i < a.length; i += 8) {
+      const x = a[i], z = a[i + 2]
+      if (cleared(x, z, solid ? a[i + 3] : 0) || stone && steep(x, z)) a[i + 1] = -99
+      // Preserve the slots and the ground bounds. Scatter skips zero scales.
+      else if (dry && inUpperChannel(x, z, a[i + 1])) a[i + 3] = 0
+    }
+  }
   return bags
 }
 function sowAll(density: number): Map<PlantId, Bag> {
