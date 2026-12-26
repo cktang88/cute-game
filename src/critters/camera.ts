@@ -5,7 +5,7 @@ import { heightAt, pathDist } from '../world/layout.ts'
 import { settings } from '../core/settings.ts'
 import { look } from './input.ts'
 import { MOVE } from './moves.ts'
-import { beyond, hold, pivot, place, rise, round } from './indoor.ts'
+import { beyond, hold, pivot, place, rise, round, tether } from './indoor.ts'
 import { env, newFrame, social, Spring } from './rig.ts'
 
 export interface Cam extends CameraApi { update(dt: number, near: Iterable<Collider>): void; snap(): void; kick(v: number): void }
@@ -153,9 +153,9 @@ export function createCamera(ctx: Ctx): Cam {
         Q.copy(IN).sub(at)
         if (steady && !fresh) { // the calm way: turning with the player's hand is free, but the lens itself only ever glides nearer, further, up or down
           IW.applyAxisAngle(UP, yaw - yaw0); IK.subVectors(Q, IW); const m = IK.length(), go = Math.min(m * (1 - Math.exp(-dt * 5)), (2.2 + speed * 0.5) * dt); if (m > 1e-5) IW.addScaledVector(IK, go / m)
-          Q.copy(IW); pos.copy(at).add(Q); hold(pos); IW.subVectors(pos, at); IK.set(0, 0, 0)
+          tether(at, IW, (yaw - yaw0) / Math.max(dt, 1e-3), v, dt); pos.copy(at).add(IW); hold(pos); IW.subVectors(pos, at); IK.set(0, 0, 0)
         } else { if (fresh) IK.set(0, 0, 0); else { IW.subVectors(Q, IW); const m = IW.length(), most = 15 * dt; if (m > most) IK.addScaledVector(IW, most / m - 1); IK.multiplyScalar(Math.exp(-dt * 6)) }
-        IW.copy(Q); pos.copy(IN).add(IK); hold(pos) }
+        IW.copy(Q); Q.add(IK); if (!fresh) tether(at, Q, (yaw - yaw0) / Math.max(dt, 1e-3), v, dt); pos.copy(at).add(Q); hold(pos) }
         yaw0 = yaw; room = pos.distanceTo(at); Q.set(0, 0, 0); D.subVectors(pos, at).normalize()
       }
       // back against a wall: rise and look out over the ears rather than step back into the plaster

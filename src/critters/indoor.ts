@@ -5,10 +5,10 @@ import { ceilAt } from '../house/shell.ts'
 /** From the lens to any wall: 0.2 m, and the near plane's own half width. */
 const M = 0.385, HEAD = 0.34
 const roof = (r: Room, x: number, z: number) => r.ceil === 'open' ? 3.2 : ceilAt(r, z, x) - (r.ceil === 'beams' || r.ceil === 'coffer' ? HEAD + 0.27 : r.ceil === 'slope' || r.ceil === 'vault' || r.ceil === 'gable' ? HEAD + 0.14 : HEAD)
-let doors: { x: number; z: number; hx: number; hz: number; top: number }[] = [], had = ''
+let doors: { x: number; z: number; hx: number; hz: number; top: number; /** wider by so much for a look than for the lens */ sx: number; sz: number }[] = [], had = ''
 function find() {
   const key = [...owned].join(); if (key === had) return; had = key
-  doors = passages().map(p => { const o = OPENINGS.find(q => q.id === p.id)!, ns = o.side === 'n' || o.side === 's', w = (ns ? p.hx : p.hz) - 0.42; return { x: p.x, z: p.z, hx: ns ? w : p.hx + M + 0.05, hz: ns ? p.hz + M + 0.05 : w, top: (o.kind === 'garden' ? 2.35 : o.head) /* a garden door is lower than the window it stands in */ - (o.arched ? 0.62 : 0.3) } }).filter(d => d.hx > 0 && d.hz > 0)
+  doors = passages().map(p => { const o = OPENINGS.find(q => q.id === p.id)!, ns = o.side === 'n' || o.side === 's', w = (ns ? p.hx : p.hz) - 0.42; return { x: p.x, z: p.z, hx: ns ? w : p.hx + M + 0.05, hz: ns ? p.hz + M + 0.05 : w, sx: ns ? 0.42 - GAP : 0, sz: ns ? 0 : 0.42 - GAP, top: (o.kind === 'garden' ? 2.35 : o.head) /* a garden door is lower than the window it stands in */ - (o.arched ? 0.62 : 0.3) } }).filter(d => d.hx > 0 && d.hz > 0)
 }
 /** May the lens be here? */
 export function indoorsAt(x: number, y: number, z: number) {
@@ -33,6 +33,19 @@ function reach(o: THREE.Vector3, yaw: number, pitch: number, want: number) {
 /** The same, a little shorter already when a door post is about to come into the line, so that turning never makes the view jump. */
 export function room(o: THREE.Vector3, yaw: number, pitch: number, want: number) {
   find(); let L = reach(o, yaw, pitch, want); for (let i = 1; i < 15; i++) { const a = i * 0.05, more = a * 6.5; if (more >= L) break; L = Math.min(L, reach(o, yaw + a, pitch, want) + more, reach(o, yaw - a, pitch, want) + more) } return L
+}
+/** How far one can see from o: only the line has to be clear, a lens needs more room than that. */
+const GAP = 0.09, open = (x: number, y: number, z: number) => { for (const r of ROOMS) if (owned.has(r.id) && inRoom(r, x, z, GAP)) return true; for (const d of doors) { if (Math.abs(x - d.x) < d.hx + d.sx && Math.abs(z - d.z) < d.hz + d.sz) return y < d.top + 0.2 } return false }
+function sight(ox: number, oy: number, oz: number, yaw: number, pitch: number, len: number) {
+  const c = Math.cos(pitch), dx = Math.sin(yaw) * c, dy = Math.sin(pitch), dz = Math.cos(yaw) * c; let a = 0
+  for (let s = 0.12; ; s += 0.12) { if (s > len) s = len; if (!open(ox + dx * s, oy + dy * s, oz + dz * s)) { let b = s; for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (open(ox + dx * m, oy + dy * m, oz + dz * m)) a = m; else b = m } return a } a = s; if (s >= len) return len }
+}
+/** Keeps the lens (o + v) where it can see o: never beyond a wall. A door post that will come between them within half a second, by turning (rad/s) or by walking, draws it in beforehand. */
+export function tether(o: THREE.Vector3, v: THREE.Vector3, turn: number, walk: { x: number; z: number }, dt: number) {
+  const most = 9 + 2.5 * Math.min(6, Math.abs(turn))
+  const len = v.length(); if (len < 0.4) return v; const yaw = Math.atan2(v.x, v.z), pitch = Math.asin(Math.max(-1, Math.min(1, v.y / len))), hard = sight(o.x, o.y, o.z, yaw, pitch, len); let soft = len
+  if (Math.abs(turn) > 0.05 || Math.abs(walk.x) + Math.abs(walk.z) > 0.3) for (let t = 0.05; t < 0.5; t += 0.05) { const x = o.x + walk.x * t, z = o.z + walk.z * t; if (!open(x, o.y, z)) break; soft = Math.min(soft, sight(x, o.y, z, yaw + turn * t, pitch, len) + most * t) }
+  const L = Math.min(hard, Math.max(soft, len - most * dt)); return L < len ? v.multiplyScalar(Math.max(L, 0.35) / len) : v
 }
 /** The point the lens turns about: over the hero, but no nearer to a wall than a lens may be. */
 export const pivot = (o: THREE.Vector3) => hold(o)
