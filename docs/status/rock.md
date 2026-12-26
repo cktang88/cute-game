@@ -42,3 +42,4 @@ Judge of the first chalk (af101cf), eleven frames, five of them ours: shape 5.4,
 - Gorge: gaps are closed with stones twice the size (`fill` in `Hill`).
 - White cliffs: smoother knobs under the turf, softer small form in low light, more masses that end half way up; the turf starts 2.6 m farther inland, because the ground's own step showed as pale plates beside the baskets.
 - Not done: beds running across neighbouring mountains; no judge has seen this round.
+- `WEDGED` in massif.ts: a boulder in each hollow that held the player. `node tools/ringwalk.mjs`: 0 faults in both parts, 4 lesser pockets still opened by the general rescue.

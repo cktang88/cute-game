@@ -7,7 +7,7 @@ import { block, cleave } from './kit.ts'
 import { type Block, placed, skinSlowly } from './stack.ts'
 
 /** Ground in metres, `side` points a row, `step` apart, and how much room there is at each before a path, a road or water. */
-export interface Rim { ground: Float32Array; room: Float32Array; side: number; step: number; /** real metres to one of the kit's */ unit: number; /** no mountains nearer to the middle than this */ inner: number; low: boolean; /** masses to stand first, before the rest is filled in, all looking the same way: middle, width, depth, how far above the ground there, and on which side (-1, 1) a corner has come down */ great: [x: number, z: number, w: number, d: number, rise: number, broken: number][]; yaw: number; parts: number }
+export interface Rim { ground: Float32Array; room: Float32Array; side: number; step: number; /** real metres to one of the kit's */ unit: number; /** no mountains nearer to the middle than this */ inner: number; low: boolean; /** masses to stand first, before the rest is filled in, all looking the same way: middle, width, depth, how far above the ground there, and on which side (-1, 1) a corner has come down */ great: [x: number, z: number, w: number, d: number, rise: number, broken: number][]; yaw: number; parts: number; /** single boulders: middle and width */ wedged: [x: number, z: number, s: number][] }
 export interface Massif { tiles: { near: Packed; far: Packed; shade: Packed }[]; blocks: Block[] }
 
 export const FIRM = 1.87
@@ -47,6 +47,7 @@ function cut(q: Rim): Massif {
       if (Math.hypot(h(x + .4, z) - h(x - .4, z), h(x, z + .4) - h(x, z - .4)) > .75) continue
       const v: [number, number, number] = [S * (1 + .5 * r()), S * (.6 + .35 * r()), S], y0 = h(x, z) - v[1] * .3, yaw = r() * 6.28
       blocks.push({ solids: [placed(block(r, v, { corners: 3, flakes: 1, taper: .1 }), yaw, (r() - .5) * .4, (r() - .5) * .4, [x, y0, z])], x, z, s: 0, w: v[0], d: v[2], yaw, y0, y1: y0 + v[1], bevel: clamp(S * .06, .02, .08), seed: blocks.length * 13 + 5, tread: false, loose: true }) } }
+  for (const [x, z, S] of q.wedged) { const y0 = h(x, z) - S * .35; blocks.push({ solids: [placed(block(r2, [S * 1.2, S * 1.1, S], { corners: 3, flakes: 2, taper: .1 }), r2() * 6.28, .1, -.12, [x, y0, z])], x, z, s: 0, w: S * 1.2, d: S, yaw: 0, y0, y1: y0 + S * 1.1, bevel: .06, seed: blocks.length * 13 + 5, tread: false, loose: true }) }
   const parts: number[][] = Array.from({ length: q.parts }, () => []); for (const [i, b] of blocks.entries()) parts[Math.floor((Math.atan2(b.z, b.x) / 6.2832 + 1) % 1 * q.parts)].push(i)
   const skin = (only: Set<Block>, level: number, grow = 0) => { const m = mesh(); for (const _ of skinSlowly(blocks, level, h, m, only, grow)); for (let i = 0; i < m.P.length; i++) m.P[i] *= U; return pack([m]) }
   return { blocks, tiles: parts.filter(l => l.length).map(l => { const only = new Set(l.map(i => blocks[i])); return { near: skin(only, q.low ? 3 : 1), far: skin(only, 3), shade: skin(new Set([...only].filter(b => !b.loose || Math.min(b.w, b.d, b.y1 - b.y0) > .45)), 4, -.1) } }) }
