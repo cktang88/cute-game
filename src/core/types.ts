@@ -155,6 +155,8 @@ export interface ItemsApi {
   model(id: string): THREE.Object3D
   /** Transparent PNG data URL rendered from the real 3D model. Cached. */
   icon(id: string): string
+  /** The thing looks different now: its picture is made again when next asked for. */
+  redraw(id: string): void
 }
 
 export interface PanelSpec { id: string; title: string; element: HTMLElement; onClose?: () => void; width?: 'narrow' | 'wide' | 'full'; side?: 'left' | 'right' | 'center'; /** Sees each key press first, while the panel is open. Return true to keep it. */ keys?: (e: KeyboardEvent) => boolean }
