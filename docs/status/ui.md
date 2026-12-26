@@ -73,9 +73,9 @@ Round 6 judged the pen-drawn shelves and had one automatic fail (moonstone). The
 
 **`tools/play.mjs`** plays by keys and pictures only, time passing only while one acts: for fresh players who must not see the code.
 
-**Your homes** (`openHomes` in `src/house/homes.ts`): button in the bar, H (also closes it; explore's "Shall I?" card has the H while it is up; works from decorating), first line under Carry on in the pause menu.
+**Move house** (`openHomes` in `src/house/homes.ts`): button in the bar, H (also closes it; explore's "Shall I?" card has the H while it is up; works from decorating), first line under Carry on in the pause menu.
 
-**The bar** holds seven at most, each with one short word under its picture ("Houses", since "Homes" beside "Home" reads as the same) (map, home, bag, letters, field notes, homes, pause); anything further goes into the field notes or the pause menu. Upright phones: a column under the corner map, without the map button.
+**The bar** holds seven at most, each with one short word under its picture ("Move house" for the four homes, since "Houses" was not understood) (map, home, bag, letters, field notes, homes, pause); anything further goes into the field notes or the pause menu. Upright phones: a column under the corner map, without the map button.
 
 **The map's page** (`src/explore/map.ts` from `openMap` to `draw`, and `map.css`; agreed with explore, who keeps marks, state, discovery, corner map and painting). Sizes come from `HALF` only. "Go there now" on every place known, "Places I know" as a list, other ways of travelling named only when known and true. Zoomed far out (`.far`) the names go. Waiting: explore's `sheets()` per land, world's `landAt` and list of lands, the six signs as SVG.
 
@@ -88,3 +88,11 @@ Round 6 judged the pen-drawn shelves and had one automatic fail (moonstone). The
 **Fresh player, guidance full** (27 minutes, build of 25 December): clarity 7, wanting to go on 9; of five stops one written on time. Since then: prompts that want holding say **Hold**, and say it louder after a short press; toasts draw `*words*` in italics; a lead inside the house says "Here, indoors". `Step.short` in `src/core/leads.ts` (`'75 petals short. The stall, a notice, or Fennimore.'`): such a lead is never picked for the player and steps down when it gets out of reach; the card and the letter show the words. `node tools/marktest.mjs [sites|story] [ids]` walks to every live mark from four sides and wants a prompt within 2 m.
 
 **The map of the wide country** (`src/ui/widemap.ts`, only with `?wide`): white paper over 1024 m; roads, water and land colours come up where the fog has been lifted, each land's name once it has been reached, a badge for every place out there one has seen, with "Go there now". The painting is a plain wash until explore's `sheets()` lie on top. **One Thursday**: `registerNights` in `registry.ts`, drawn on the Lands page. The Saltings have two lines, before and after `work-tide`.
+
+**Searches** (`src/core/leads.ts`, `Spot.look`): a spot with `r` says what to look for (`say`, 60 letters), shows an item's picture (`item`) and knows the real place (`at`). After 30 s inside the ring the spot draws in, after 90 s it is the place; whatever reads `spot` follows. Riddles (`site.ts`, `riddle` and `look`) keep their own hints. `y` on a spot gives "Above you". Held by `node tools/looks.mjs`.
+
+**Honest prompts**: `tells()` on an Interactable shows its words without a key. `node tools/honest.mjs [world|house] [--from chapter]` walks up to everything, does what the prompt says and wants an answer.
+
+**Storm** (`node tools/storm.mjs pairs|keys|ways|shown|wild|text|prompt|touch`, `--seed --n --size --scale --only --shots`): every panel from every other, all keys in all panels, everything the Controls page promises, random runs, overflow, prompts against everything they could hide under. The list of panels is `tools/panels.mjs`; a new panel goes in there. **Gamepad** buttons become keys for the camera, decorating and the ring in `src/ui/padkeys.ts`.
+
+**Second fresh player** (30 minutes, build of 26 December, 03:30): clarity 7, wanting to go on 9; none of five stops on time, three late notes. `tools/play.mjs serve <port> 3,8,14,20,27` now stops at those minutes and asks.
