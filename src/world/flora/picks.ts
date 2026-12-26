@@ -87,13 +87,16 @@ export function stepPicks(ctx: Ctx) {
 }
 /** Clearing ground rewrites every size, so what is taken has to be taken again. */
 export function repick() { for (const t of taken.values()) show(t, t.g); for (const i of dressed.keys()) follow(i) }
+/** Taken, but not standing here at all: a lighter picture sets fewer plants. Kept, so that they are still gone when the full meadow is back. */
+let absent: number[] = []
 function restore(p: number[]) {
-  for (const t of [...taken.values()]) back(t)
+  for (const t of [...taken.values()]) back(t); absent = []
   const want = new Map<number, number>(); for (let i = 0; i + 1 < p.length; i += 2) want.set(p[i], p[i + 1] / 20); if (!want.size) return
-  const l: Taken[] = []; for (let i = 0; i < gone.length; i++) { const day = want.get(place(i)); if (day !== undefined && today() - day < DAYS) l.push({ i, day, t: 1, g: 1 }) }
+  const l: Taken[] = [], here = new Set<number>(); for (let i = 0; i < gone.length; i++) { const day = want.get(place(i)); if (day !== undefined && today() - day < DAYS) { l.push({ i, day, t: 1, g: 1 }); here.add(place(i)) } }
+  for (const [k, day] of want) if (!here.has(k) && today() - day < DAYS) absent.push(k, Math.round(day * 20))
   for (const t of l.sort((a, b) => a.day - b.day)) { gone[t.i] = 1; taken.set(t.i, t); show(t, grown(today() - t.day, owners[from[t.i]].k.leaves)) }
 }
 export function savePicks(ctx: Ctx) {
   clock = ctx.clock
-  ctx.save.slice<number[]>('flora:picked', { save: () => { if (!head) return wait ?? []; const o: number[] = []; for (const t of taken.values()) o.push(place(t.i), Math.round(t.day * 20)); return o }, load: d => { if (!Array.isArray(d)) return; if (head) restore(d); else wait = d } })
+  ctx.save.slice<number[]>('flora:picked', { save: () => { if (!head) return wait ?? []; const o: number[] = []; for (const t of taken.values()) o.push(place(t.i), Math.round(t.day * 20)); for (let i = 0; i < absent.length; i += 2) if (today() - absent[i + 1] / 20 < DAYS) o.push(absent[i], absent[i + 1]); return o }, load: d => { if (!Array.isArray(d)) return; if (head) restore(d); else wait = d } })
 }

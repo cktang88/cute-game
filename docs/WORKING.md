@@ -22,6 +22,7 @@ Too slow for every push; the tester runs them in rounds. Run the one that fits a
 | After a change to | Run |
 | --- | --- |
 | the camera, sites, scenes | `tools/lenstest.mjs part=1/4` to `4/4`, `part=card`: nobody takes the lens from a player who pressed nothing |
+| `node tools/scenes.mjs` | the six talks after the repairs and the dance: nothing unasked, E listens, real reloads in between |
 | anything one opens with E | `tools/seams.mjs part=1/8` to `8/8`, also `space=house save=tools/saves/rich.json` and `way=reload` |
 | anything with a WebGL picture of its own, `core/lost.ts` | `tools/losttest.mjs small`, `mirror`, `outdoors` (a new one goes into the list in `small`) |
 | mountains, rocks, movement | `tools/ringwalk.mjs n=48 part=1/2`, `tools/rescuetest.mjs`, `tools/rescuemap.mjs`, `tools/buried.mjs` |
