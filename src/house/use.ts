@@ -2,6 +2,7 @@
 import { lazyIcon } from '../ui/journal.ts'
 import * as THREE from 'three'
 import type { Ctx, Interactable, System } from '../core/types.ts'
+import { otherSide } from '../core/record.ts'
 import { settings } from '../core/settings.ts'
 import { openMirror } from '../critters/index.ts'
 import type { Engine } from '../ui/audio/engine.ts'
@@ -98,7 +99,7 @@ function sync() {
     else if (f.seats?.length) at(() => taken(p.u) && f.seats!.length < 2 || ctx.player.state === 'sit' ? null : 'Sit down', () => { let b = f.seats![0], bd = 1e9; const P = ctx.player.position; for (const s of f.seats!) { const [x, z] = toWorld(p, s.x, s.z), d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; b = s } } const [x, z] = toWorld(p, b.x, b.z); chair = true; ctx.player.sit(V(x, p.y + b.y, z), seatWay(p, b), !f.bed && f.size[1] > b.y + 0.25 /* a back to lean on: the tail comes round the side */) }, 0, 0.45)
     if (f.fire) at(() => p.id === 'range' && (oven.loaf || ovenPrompt()) ? null : p.off ? 'Light the fire' : 'Put the fire out', () => { p.off = !p.off || undefined; touch(p); refresh(true); ctx.audio.play(p.off ? 'water' : 'craft', { volume: 0.6 }); if (!p.off) say(pick(['First match. Nobody saw, but still.', 'It catches. The room leans in.', 'Third match. We will say first.'])) }, 0.1, 0.9)
     else if (f.lamp && !f.use) at(() => p.off ? `Light the ${cap(f.name)}` : null, () => { p.off = undefined; touch(p); refresh(true); ctx.audio.play('ui-click') }, -0.05, 0.6), f.kind !== 'ceiling' && at(() => p.off ? null : `Put out the ${cap(f.name)}`, () => { p.off = true; touch(p); refresh(true); ctx.audio.play('ui-click', { pitch: 0.7 }) }, -0.05, 0.4)
-    if (f.use === 'gramophone') at(() => songs.now?.asked ? 'Next song' : 'Choose a record', () => { if (songs.now?.asked) songs.next(); else journal.open('songs') }, 0.2)
+    if (f.use === 'gramophone') at(() => otherSide.label?.() ?? (songs.now?.asked ? 'Next song' : 'Choose a record'), () => { if (otherSide.label?.()) otherSide.turn!(V(p.x, p.y + 0.55, p.z)); else if (songs.now?.asked) songs.next(); else journal.open('songs') }, 0.2)
     if (f.use === 'mirror') at(() => 'Look in the mirror', () => openMirror(ctx), 0.2 /* as much as a record player beside it: the nearer one answers */, 0.9)
     if (f.use === 'kettle') at(() => boiling(p.u) ? null : 'Put the kettle on', () => { putOn(p); steeped() }, 0.15, 0.8)
     if (p.id === 'range') at(ovenPrompt, () => useOven(p), 0.25, 0.9)
