@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { ATMOS_GLSL } from '../atmos.ts'
 import { GROUND_GLSL, groundUniforms } from '../groundcolor.ts'
 import { TILE_GLSL, grain, grit } from './grain.ts'
+import { wear } from './weather.ts'
 
 export interface Palette { top: string; side: string; under: string; warm: string; moss: string }
 export const PALETTES = {
@@ -19,7 +20,7 @@ export const PALETTES = {
 export const STONE_GLSL = /* glsl */`
 float sH(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float sN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(sH(i), sH(i+vec3(1,0,0)), f.x), mix(sH(i+vec3(0,1,0)), sH(i+vec3(1,1,0)), f.x), f.y), mix(mix(sH(i+vec3(0,0,1)), sH(i+vec3(1,0,1)), f.x), mix(sH(i+vec3(0,1,1)), sH(i+vec3(1,1,1)), f.x), f.y), f.z); }
-uniform vec3 uTop, uSide, uUnder, uWarm, uMoss; uniform float uMossy; uniform vec3 uWet; uniform float uUnit;
+uniform vec3 uTop, uSide, uUnder, uWarm, uMoss; uniform float uMossy; uniform vec3 uWet; uniform float uUnit, uFlat;
 ${TILE_GLSL}
 vec3 sNrm; float sOpen, sRough;
 /** p in metres on the stone, N where the face looks, s = wear, height 0..1, face number, openness */
@@ -27,7 +28,7 @@ vec3 stonePaint(vec3 p, vec3 N, vec4 s, float tone){
   float dist = length(cameraPosition - p) / uUnit; p /= uUnit; float near = smoothstep(46., 14., dist), close = smoothstep(16., 5., dist), wob = sN(p * .16) * 2.6 + sN(p * .55 + 9.) * .5;
   // weathered relief: broad dents, then a grain that lies along the beds
   float Y = p.y + wob + p.x * .10 - p.z * .06, e = .16; vec3 a = p * vec3(.62, 1.05, .62) + wob * .3;
-  if (uUnit > 1.) N = normalize(mix(N, normalize(cross(dFdx(vSP), dFdy(vSP))), .45 * smoothstep(6., 22., dist))); // mountains keep their planes
+  N = normalize(mix(N, normalize(cross(dFdx(vSP), dFdy(vSP))), uUnit > 1. ? .30 * smoothstep(6., 22., dist) : uFlat)); // mountains keep their planes
   float h0 = sN(a); vec3 g0 = vec3(sN(a + vec3(e, 0., 0.)), sN(a + vec3(0., e, 0.)), sN(a + vec3(0., 0., e))) - h0;
   float d1; vec4 t1 = sWorn(p, N, Y, s.x * smoothstep(.35, .6, sN(p * .8 + 3.)), sN(p * vec3(.22, .22, .22) + 50.), sN(p * vec3(.42, .6, .42) + 20.), close, dist, d1);
   if (uUnit > 1. && dist * uUnit < 50.) { vec3 q = p * uUnit; float dd, go = 1. - smoothstep(18., 50., dist * uUnit), n1 = sN(q * .22 + 50.); vec4 t = sWorn(q, N, q.y + sN(q * .16) * 2.6 + q.x * .10 - q.z * .06, 0., n1, sN(q * vec3(.42, .6, .42) + 20.), 1. - smoothstep(5., 16., dist * uUnit), dist * uUnit, dd); t1 = mix(t1, t + t1 * vec4(.3, .3, .3, .5), go); d1 = mix(d1, dd, go); } // at arm's length a mountain is stone like any other
@@ -53,7 +54,7 @@ vec3 stonePaint(vec3 p, vec3 N, vec4 s, float tone){
 }`
 export function stoneMaterial(pal: Palette = PALETTES.valley, mossy = 0, wet: readonly number[] = [0, 0, 0], /** real metres to one metre of the stone's pattern: more for mountains */ unit = 1) {
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), col = (h: string) => ({ value: new THREE.Color(h) }); m.name = 'stone'
-  const u = { uTop: col(pal.top), uSide: col(pal.side), uUnder: col(pal.under), uWarm: col(pal.warm), uMoss: col(pal.moss), uMossy: { value: mossy }, uWet: { value: new THREE.Vector3(...wet) }, uUnit: { value: unit } }
+  const u = { uTop: col(pal.top), uSide: col(pal.side), uUnder: col(pal.under), uWarm: col(pal.warm), uMoss: col(pal.moss), uMossy: { value: mossy }, uWet: { value: new THREE.Vector3(...wet) }, uUnit: { value: unit }, uFlat: { value: wear.hard ? .26 : 0 } }
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u, { uGrain: grain, uGrit: grit })
     s.vertexShader = 'attribute vec4 aStone; varying vec4 vStone; varying vec3 vSP, vSN; flat varying float vFace;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>

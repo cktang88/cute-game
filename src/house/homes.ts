@@ -9,6 +9,7 @@ import { giftFor, startFor } from './starts.ts'
 import { makeWay, why } from './place.ts'
 import { zoneNow } from './light.ts'
 import { taken } from './mirror.ts'
+import { did } from '../shop/state.ts'
 import { Build, S, WOODS, type Surf } from './geo.ts'
 
 const PICS = import.meta.glob('./pics/*.jpg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>, stock = (id: StyleId) => PICS[`./pics/${id}.jpg`] ?? ''
@@ -80,7 +81,7 @@ export const moving = () => busy
 export function openHomes(ctx: Ctx) {
   const cl = document.documentElement.classList; if (busy || cl.contains('at-title') || cl.contains('talking') || document.getElementById('fade')?.classList.contains('on')) return
   if (ctx.ui.openPanel === 'homes') { ctx.ui.close('homes'); return }
-  hooks.still(); picture(ctx); const el = E('div', 'col homes'), first = !home.chosen; let asked = false
+  hooks.still(); picture(ctx); const el = E('div', 'col homes'), first = !home.chosen; let asked = false; if (!first || ctx.clock.day >= 3) did('homes-seen')
   const go = (id: StyleId, how: How) => { ctx.ui.close('homes'); void move(ctx, id, how) }
   const card = (cls: string, img: string, title: string, text: string, label: string, on: (() => void) | null, tag = '') => { const c = E('article', 'home-card ' + cls, `<div class="home-pic"><img alt="" src="${img}">${tag ? `<span class="home-here">${tag}</span>` : ''}</div><div class="home-text"><b>${title}</b><p>${text}</p></div>`), b = E('button', 'btn' + (on ? ' main' : ''), label) as HTMLButtonElement; b.type = 'button'; if (on) { const f = () => { ctx.audio.play('ui-click'); on() }; b.onclick = f; b.setAttribute('aria-label', `${label}: ${title}`); const p = c.querySelector<HTMLElement>('.home-pic')!; p.onclick = f; c.classList.add('can') } else b.disabled = true; c.querySelector('.home-text')!.append(b); return c }
   const all = () => { asked = false; const g = E('div', 'home-grid'); for (const s of STYLES) { const here = s.id === style.id, been = known(s.id); g.append(card(here ? 'here' : '', pic(s.id), s.name, s.blurb, here ? first ? 'Stay in this one' : 'You live here now' : 'Move in here', here ? first ? () => { home.chosen = true; ctx.ui.close('homes') } : null : () => { if (been) go(s.id, 'bring'); else if (first && asItCame()) go(s.id, 'house'); else ask(s.id) }, here ? 'You live here' : been ? 'As you left it' : '')) }

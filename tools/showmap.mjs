@@ -1,0 +1,14 @@
+/* "Show me on the map", for every form, pattern, design, metal and gem that is shut, the white lavender, and the house's own cards: the map must open with a named mark in sight, and without a place there must be words. node tools/showmap.mjs */
+import { open } from './lib.mjs'
+const g = await open({ w: 1280, h: 720, q: 'low' }), p = g.page; let bad = 0
+const r = await p.evaluate(async () => {
+  const c = __game.ctx, out = []; __game.step(1, 0.1); if (c.ui.openPanel) c.ui.close(); const U = await import('/src/shop/unlock.ts'), H = await import('/src/house/shut.ts'), { FURN } = await import('/src/house/items/index.ts'), S = await import('/src/shop/state.ts'); for (const i of c.inventory.all()) c.inventory.remove(i.id, i.n ?? i.count ?? 99); c.inventory.petals = 0; S.S.opening = 3
+  const wait = () => new Promise(f => setTimeout(f, 60)), hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+  const look = async (name, card) => { document.body.append(card); const m = [...card.querySelectorAll('button')].find(b => /on the map/.test(b.textContent)), how = [...card.querySelectorAll('p')].map(e => e.textContent).join(' ').trim(); if (!m) { card.remove(); out.push([how.length > 20 ? 'words' : 'FAIL', name, how.slice(0, 90)]); return }
+    m.click(); await wait(); __game.step(0.2, 0.1); const k = document.querySelector('.panel:not(.out) .mk-here'), s = document.querySelector('.panel:not(.out) .map-sheet')?.getBoundingClientRect(), i = k?.querySelector('i')?.getBoundingClientRect(), b = k?.querySelector('b'), side = document.querySelector('.panel:not(.out) .map-side')?.textContent ?? ''; const good = s && i && hit(i, s) && b?.textContent && hit(b.getBoundingClientRect(), s) && side.includes(b.textContent); out.push([good ? 'place' : 'FAIL', name, b?.textContent ?? 'no mark']); c.ui.close(); card.remove(); await wait() }
+  for (const [day, hour] of [[1, 10], [3, 21]]) { c.clock.day = day; c.clock.hour = hour; __game.step(1, 0.1); for (const [k, id] of [...U.shut(), ['sprig', 'x']]) { const h = U.hintFor(c, k, id); if (h) await look(`${k} ${id}, ${hour} h`, U.hintCard(c, h)) } }
+  for (const id of [...FURN.keys()].filter((_, i) => i % 40 === 0).concat([...FURN.values()].filter(f => f.col === 'Saltings').slice(0, 1).map(f => f.id))) await look('piece ' + id, H.pieceCard(c, id, () => c.ui.close()))
+  return out
+}); const n = {}; for (const [k, a, b] of r) { n[k] = (n[k] ?? 0) + 1; if (k === 'FAIL') { bad++; console.log('FAIL', a, '|', b) } } console.log(n, r.filter(q => /silver|sprig|quartz/.test(q[1])).slice(0, 6))
+await p.evaluate(async () => { const c = __game.ctx; c.events.emit('map:show', { x: 86, z: 98, name: 'Buy silver from Nettle' }) }); await p.waitForTimeout(900); await p.screenshot({ path: '.shots/showmap.jpg', type: 'jpeg' })
+console.log(g.logs.filter(l => /^(error|pageerror)/.test(l)).slice(0, 3)); await g.close(); process.exit(bad ? 1 : 0)

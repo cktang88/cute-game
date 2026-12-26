@@ -45,7 +45,7 @@ function mirror(): Step[] {
   return own.flatMap(s => /jewel/.test(s.text) ? [...(s.done || jewel() ? [] : [{ text: `Find ${/^[aeiou]/.test(label(WET()[0])) ? 'an' : 'a'} ${label(WET()[0])}`, done: stone(), at: seam() }, { text: 'Make a jewel with it', done: false, at: { x: BOX.x, z: BOX.z } }]), s] : [s])
 }
 const steps = (): Step[] => { const at = { x: SALT.x + HEAD.x, z: SALT.z + HEAD.z }
-  return [{ text: 'Go south to the lighthouse', done: has('pl-met'), at }, { text: 'Turn the great light with Pell', done: turned(), at }, ...(woke() ? [] : mirror()), { text: 'Be with Pell when the light is lit', count: c.clock.hour > 6 && c.clock.hour < 17 ? 'after 17:00' : undefined, done: has('pl-answer'), at }] }
+  return [{ text: 'Go south to the lighthouse', done: has('pl-met'), at }, { text: 'Turn the great light with Pell', done: turned(), at: { ...at, y: SALT_Y() + 11 } }, ...(woke() ? [] : mirror()), { text: 'Be with Pell when the light is lit', count: c.clock.hour > 6 && c.clock.hour < 17 ? 'after 17:00' : undefined, done: has('pl-answer'), at }] }
 function next(): Next {
   if (!turned()) return c.player.position.y > SALT_Y() + 10 ? 'turn' : 'climb'; if (woke()) return 'wait'; const n = (k: string) => T[k] ?? 0, set = n('mi-set'), all = [0, 1, 2, 3].filter(i => n('mi-p' + i)).length
   if (all < 4) return 'panes'; if (set < 4) return 'hand'; if (n('mi-sand') < 3) return 'dig'; const s = leads.get('p-tidemirror')?.steps?.().find(q => /jewel/.test(q.text)); return s?.done ? 'raise' : jewel() ? 'set' : stone() ? 'jewel' : 'stone'

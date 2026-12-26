@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { GORGE, clamp, fbm, heightAt, lerp, noise, pathDist, rng, smooth } from './layout.ts'
 import { ledges, raise } from './rock/cliff.ts'
+import type { V3 } from './rock/solid.ts'
+import type { Block } from './rock/stack.ts'
 import { shadowProxy, shadowRule } from './sun.ts'
 import { terrainMaterial } from './terrain.ts'
 
@@ -51,11 +53,18 @@ function shell(f: Face, step: number, rows: [number, number][], shrink = 0) {
 
 export { ledges }
 
+/** The two great columns left of the falls came out as twins: one is broken off lower and slants to the pool, the other has lost the whole of its outer shoulder. */
+function hew(blocks: Block[]) {
+  const cut = (x: number, z: number, n: V3, at: V3) => { const l = Math.hypot(...n), u = n.map(v => v / l) as V3; for (const b of blocks) if (!b.loose && Math.hypot(b.x - x, b.z - z) < 1.6) { b.solids = b.solids.map(k => [...k, { n: u, d: u[0] * at[0] + u[1] * at[1] + u[2] * at[2], w: 1 }]); b.y1 = Math.min(b.y1, at[1] + b.w * .3) } }
+  cut(102, -135.3, [.30, .93, .22], [102, 20.5, -135.3]); cut(102, -135.3, [-.62, .30, .72], [100.2, 15.5, -132.4])
+  cut(100.2, -142.4, [-.80, .52, .30], [97.6, 23, -140])
+}
+
 export function createCliffs(ctx: Ctx, grp: THREE.Group, lip: THREE.Vector2, out: THREE.Vector2, side: THREE.Vector2) {
   const low = ctx.quality === 'low', mat = terrainMaterial(ctx, false, true, true), faces: [string, Face][] = []
   // Veil Falls: both wings of the wall, stacked from the stone kit
   const at = (s: number) => [lip.x + side.x * s + out.x * 17, lip.y + side.y * s + out.y * 17] as const, into = () => [-out.x, -out.y] as const, wet: [number, number, number] = [130.8, -118.6, 15]
-  for (const [name, s0, s1, seed] of [['Veil cliff west', -56, -6.4, 5], ['Veil cliff east', 8.2, 60, 11]] as const) raise(ctx, grp, name, { s0, s1, seed, reach: 30, tall: 8, wide: 6, size: s => lerp(.28, 1, smooth(-57, -37, s) * smooth(66, 48, s)), at, into, h: heightAt }, { wet })
+  for (const [name, s0, s1, seed] of [['Veil cliff west', -56, -6.4, 5], ['Veil cliff east', 8.2, 60, 11]] as const) raise(ctx, grp, name, { s0, s1, seed, reach: 30, tall: 8, wide: 6, size: s => lerp(.28, 1, smooth(-57, -37, s) * smooth(66, 48, s)), at, into, h: heightAt, hew: seed === 5 ? hew : undefined }, { wet })
   // the gorge: one shell on each side, from the mouth up past the second step
   const [c, sn] = GORGE.dir; for (const w of [-1, 1]) faces.push([w < 0 ? 'Gorge cliff south' : 'Gorge cliff north', { s0: 185, s1: 234, y0: 12, y1: 78, reach: 16, seed: 23 + w, flip: w > 0, at: r => GORGE.at(r, GORGE.mid(r)), into: () => [-sn * w, c * w], jut: r => smooth(185, 190, r) * smooth(234, 229, r) * lerp(lerp(.35, 1, smooth(190, 199, r)), .42, smooth(203, 213, r)) }])
   for (const [name, f] of faces) {

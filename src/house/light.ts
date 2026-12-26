@@ -117,4 +117,6 @@ export function buildOutside() {
 }
 export function outsideLight() { const d = state.day; OUT.uDay.value = d; OUT.uGold.value = state.golden; OUT.uTop.value.set('#1d2f66').lerp(tmp.set('#6fa6de').lerp(col2.set('#7f8fc0'), state.golden * 0.6), d); OUT.uHor.value.set('#44619c').lerp(tmp.set('#dfeaee').lerp(col2.set('#ffcf9a'), state.golden * 0.85), d) }
 const col2 = new THREE.Color()
+/** In the lighthouse: where its stairs come out. */
+export const stairs = { to: null as { x: number; z: number } | null }
 export const zoneNow = () => zone
