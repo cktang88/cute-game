@@ -12,7 +12,7 @@ export const HU = {
   tRoom: { value: null as THREE.CubeTexture | null }, uRoomA: { value: new THREE.Vector3() }, uRoomB: { value: new THREE.Vector3() }, uRoomC: { value: new THREE.Vector3() }, uRoomK: { value: 0 },
   uLampK: { value: 0.4 }, uCut: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(1, 0, 1e6, 0)) }, uKeep: { value: [0, 1, 2].map(() => new THREE.Vector4(1, 1, 0, 0)) }, uRise: { value: new THREE.Vector4() }, uAside: { value: [0, 1, 2].map(() => new THREE.Vector4(1, 1, 0, 0)) }, uAsideK: { value: new THREE.Vector3() }, /** how high up each of them reaches */ uAsideY: { value: new THREE.Vector3(1e3, 1e3, 1e3) }, /** the player's middle, and how far whatever hides them has given way */ uVeil: { value: new THREE.Vector4() }, uRiseY: { value: 1e3 }, uCeil: { value: 0 }, uTime: uniforms.uTime,
 }
-const PARS = /* glsl */`
+export const PARS = /* glsl */`
 uniform highp sampler3D tSky, tLampC, tLampD; uniform sampler2D tContact; uniform vec3 uVolMin, uVolInv, uSkyE, uBounceE, uFireE, uAmbE; uniform samplerCube tRoom; uniform vec3 uRoomA, uRoomB, uRoomC; uniform float uRoomK; uniform float uHouse, uLampK, uCeil, uTime; uniform vec4 uCut[6], uKeep[3], uRise, uAside[3]; uniform vec3 uAsideK, uAsideY; uniform vec4 uVeil; uniform float uRiseY;
 varying vec3 vHW;
 ${FINISH}
