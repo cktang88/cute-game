@@ -12,14 +12,14 @@ export const WAYS: Record<string, string> = { petals: 'Petals come from your sta
 /** Is it in the catalogue? 'no' while its land is still being built, 'shut' until somebody has been there. What is owned already is asked nothing. */
 export const offered = (id: string): 'yes' | 'shut' | 'no' => FURN.get(id)!.col !== 'Saltings' || settings.dev || found.has('saltings') ? 'yes' : WIDE ? 'shut' : 'no'
 /** The bench's card in the house's hands: the words, and the place on the map. `leave` puts away what is open first. */
-export function shutCard(ctx: Ctx, x: Pick<Hint, 'name' | 'note' | 'how' | 'spot'>, pic = '', leave = () => ctx.ui.close()) {
+export function shutCard(ctx: Ctx, x: Pick<Hint, 'name' | 'note' | 'how'> & { spot: (NonNullable<Hint['spot']> & { name?: string }) | null }, pic = '', leave = () => ctx.ui.close()) {
   const c = hints.hintCard(ctx, { key: '', soon: false, step: '', title: '', ...x }, pic); c.classList.add('house-shut')
-  if (x.spot) { const m = document.createElement('button'), s = x.spot; m.type = 'button'; m.className = 'btn small'; m.textContent = 'Show me on the map'; m.onclick = () => { ctx.audio.play('ui-click'); leave(); ctx.events.emit('map:show', { x: s.x, z: s.z }) }; const r = document.createElement('div'); r.className = 'row'; r.append(m); c.append(r) }
+  if (x.spot) { const m = document.createElement('button'), s = x.spot; m.type = 'button'; m.className = 'btn small'; m.textContent = 'Show me on the map'; m.onclick = () => { ctx.audio.play('ui-click'); leave(); ctx.events.emit('map:show', { x: s.x, z: s.z, name: s.name ?? x.name }) }; const r = document.createElement('div'); r.className = 'row'; r.append(m); c.append(r) }
   return c
 }
-export const green = () => { const v = poi('village'); return { x: v.x, z: v.z } }
+export const green = () => { const v = poi('village'); return { x: v.x, z: v.z, name: 'The green: your stall, the notice board and Nettle\'s cart' } }
 export function pieceCard(ctx: Ctx, id: string, leave: () => void) {
   const f = FURN.get(id)!
-  if (offered(id) === 'shut') { const l = land('saltings'); return shutCard(ctx, { name: f.name, note: f.desc, how: 'It is made of driftwood from the Saltings, the shore to the south of the valley. Go there once, and the whole set is yours to order.', spot: { x: l.x, z: l.z } }, id, leave) }
+  if (offered(id) === 'shut') { const l = land('saltings'); return shutCard(ctx, { name: f.name, note: f.desc, how: 'It is made of driftwood from the Saltings, the shore to the south of the valley. Go there once, and the whole set is yours to order.', spot: { x: l.x, z: l.z, name: 'The Saltings' } }, id, leave) }
   return shutCard(ctx, { name: f.name, note: f.desc, how: `${f.price} petals. You are ${f.price - ctx.inventory.petals} short. ${WAYS.petals}`, spot: green() }, id, leave)
 }

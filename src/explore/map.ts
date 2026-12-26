@@ -2,6 +2,7 @@
 import { devMove } from '../core/dev.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
+import type { GameEvents } from '../core/events.ts'
 import { clamp, fbm, HALF, heightAt, inBounds, noise, pathCurves, POIS, poi, smooth, waterAt, type Poi } from '../world/layout.ts'
 import { labelArt } from '../ui/labels.ts'
 import { btn, el, esc, touch } from '../ui/dom.ts'
@@ -20,7 +21,7 @@ import { stops } from '../travel/road.ts'
 import { open as rolling, w as wagon } from '../travel/wagon.ts'
 import { balloonTest } from '../play/balloon.ts'
 import { FOG, FOG_HALF, fogCell, PINS, state } from './state.ts'
-import { addPin, bigMarks, goTo, letGo, marksLoaded, miniMarks, miniSetup, movePin, type Sel, setupMarks, sidePage, where } from './marks.ts'
+import { addPin, bigMarks, goTo, letGo, marksLoaded, metres, miniMarks, miniSetup, movePin, type Sel, setupMarks, sidePage, where } from './marks.ts'
 import { leads } from '../core/leads.ts'
 import { settings } from '../core/settings.ts'
 import { Place, places } from './kit.ts'
@@ -127,11 +128,11 @@ async function walkTo(q: Poi | Spot) {
 }
 
 // ------------------------------------------------------------------ the panel
-let view = { k: 1, x: 0, z: 0 }, pick: string | null = null, open: { cart: HTMLElement; root: HTMLElement; side: HTMLElement; inner: HTMLElement; sheet: HTMLElement; you: HTMLElement; way: HTMLElement; marks: Map<string, HTMLElement>; fresh: Set<string> } | null = null, sel: Sel = {}, laid: HTMLElement[] = []
+let view = { k: 1, x: 0, z: 0 }, pick: string | null = null, open: { cart: HTMLElement; root: HTMLElement; side: HTMLElement; inner: HTMLElement; sheet: HTMLElement; you: HTMLElement; way: HTMLElement; marks: Map<string, HTMLElement>; fresh: Set<string>; look?: { x: number; z: number; name?: string } } | null = null, sel: Sel = {}, laid: HTMLElement[] = []
 const seenOnMap = new Set<string>(), SIZE = MAP_HALF * 2, /** closer than this and names are in the way less than they help */ ZMAX = 5 * MAP_HALF / 256, pct = (v: number) => `${((v + MAP_HALF) / SIZE * 100).toFixed(3)}%`
 function finishArt() { if (art) return; painter ??= paint(); let r = painter.next(); while (!r.done) r = painter.next(); art = r.value; valleySheet(art) }
 let sheetC: HTMLCanvasElement | null = null
-export function openMap(at?: string, look?: { x: number; z: number }) {
+export function openMap(at?: string, look?: GameEvents['map:show']) {
   if (open && !look) { ctx.ui.close('map'); return }
   if (open) ctx.ui.close('map'); finishArt(); if (fogRev !== state.rev) soak(); wet = 0; develop(0)
   const p = ctx.player.position, root = el('div', 'map'), sh = el('div', 'map-sheet'), inner = el('div', 'map-in'), side = el('aside', 'map-side'); root.append(sh, side); sh.append(inner); inner.append(sheetC ??= sheet()); if (WIDE) { inner.classList.add('wide'); inner.append(wideSheet()) } inner.append(shown); shown.classList.add('map-valley')
@@ -145,7 +146,7 @@ export function openMap(at?: string, look?: { x: number; z: number }) {
   const you = mark(p.x, p.z, 'mk-you', `<i>${youIcon}</i>`), way = mark(0, 0, 'mk-way', `<i>${kiteIcon}</i>`)
   const tools = el('div', 'map-tools'); const z = (f: number) => () => { zoom(f); ctx.audio.play('ui-click') }; for (const [t, l, f] of [['+', 'Closer', z(1.45)], ['−', 'Further', z(1 / 1.45)]] as const) { const b = btn(t, f, ''); b.setAttribute('aria-label', l); tools.append(b) } const own = btn(youIcon, () => { const q = ctx.player.position, w = ctx.space.id === 'world'; view.x = w ? q.x : poi('home').x; view.z = w ? q.z : poi('home').z; view.k = Math.max(view.k, MAP_HALF / 256 * 1.6); place(); ctx.audio.play('ui-click') }, 'own'); own.setAttribute('aria-label', 'Where I am'); tools.append(own); sh.append(tools)
   open = { cart, root, side, inner, sheet: sh, you, way, marks, fresh }; pick = at && (state.places.has(at) || spot(at)) ? at : null; listing = false; sel = {}; laid = []
-  const inWorld = ctx.space.id === 'world', h = poi('home'); view = { k: MAP_HALF / 256, x: inWorld ? p.x : h.x, z: inWorld ? p.z : h.z }; const me = open; if (look) { view = { k: 2.4 * MAP_HALF / 256, x: look.x, z: look.z }; const l = leads.list().find(q => q.spot && Math.hypot(q.spot.x - look.x, q.spot.z - look.z) < 1 && q.id !== 'pin'); if (l) sel = { lead: l.id }; else mark(look.x, look.z, 'mk-here', '<i></i>') }
+  const inWorld = ctx.space.id === 'world', h = poi('home'); view = { k: MAP_HALF / 256, x: inWorld ? p.x : h.x, z: inWorld ? p.z : h.z }; const me = open; if (look) { view = { k: 2.4 * MAP_HALF / 256, x: look.x, z: look.z }; const l = look.name ? null : leads.forMap(look); if (l) sel = { lead: l.id }; else { mark(look.x, look.z, 'mk-here', `<i></i>${look.name ? `<b>${esc(look.name)}</b>` : ''}`); open.look = look } }
   if (!inWorld) { you.style.left = pct(h.x); you.style.top = pct(h.z) }
   // drag, wheel, click
   const pts = new Map<number, [number, number]>(); let moved = 0, gap = 0; const px = () => inner.getBoundingClientRect().width / SIZE
@@ -185,7 +186,7 @@ function draw() {
   o.way.style.display = state.way ? '' : 'none'; if (state.way) { o.way.style.left = pct(state.way[0]); o.way.style.top = pct(state.way[1]) }
   for (const m of laid) m.remove(); laid = bigMarks((x, z, c) => { const m = el('div', 'mk ' + c); m.style.left = pct(x); m.style.top = pct(z); o.inner.append(m); return m }, sel, q => { sel = q; pick = null; draw() })
   for (const d of doings) if ((state.places.has(d.place) || spots().some(q => q.id === d.place)) && shownAt(d.x, d.z) && (!d.when || d.when())) { const m = el('div', 'mk mk-do', `<i>${PAW}</i>`); m.style.left = pct(d.x); m.style.top = pct(d.z); m.title = d.text; o.inner.append(m); laid.push(m) }
-  o.side.innerHTML = ''; const n = state.places.size + spots().length, frac = explored()
+  o.side.innerHTML = ''; if (o.look?.name && !sel.lead && !sel.pin && !pick && !listing) { const q = o.look, p = ctx.player.position; o.side.append(el('h3', 'h2', esc(q.name!)), el('p', 'soft num', ctx.space.id === 'world' ? `In the ring on the map, ${metres(Math.hypot(q.x - p.x, q.z - p.z))} from where you stand` : 'In the ring on the map')); const on = state.way?.[0] === q.x && state.way[1] === q.z; o.side.append(btn(on ? 'Stop following' : 'Walk, and follow a kite', () => { if (on) letGo(); else goTo(q.x, q.z, q.name!); ctx.audio.play('place'); draw() }, on ? 'btn' : 'btn main')) } const n = state.places.size + spots().length, frac = explored()
   if ((sel.lead || sel.pin) && sidePage(o.side, sel, q => { if (q) sel = q; draw() })) { /* its page is laid out */ } else if (pick) {
     const q = known(pick), here = hereIn(q), h = q.id === 'home', bell = stops.find(t => t.id === q.id), D = moored(), also: [string, string][] = []
     o.side.append(el('div', 'plate art', labelArt('land' in q ? 'land-' + q.land : q.id)), el('h3', 'h1', esc(q.name)), el('p', '', esc(q.blurb)))
@@ -209,7 +210,7 @@ function draw() {
     if (state.way) o.side.append(btn('Reel the kite in', () => { letGo(); ctx.audio.play('ui-close'); draw() }))
   }
   again()
-  o.side.append(el('div', 'map-count', `<b class="num">${Math.floor(frac * 100)}%</b><span>of the valley walked</span>`), el('div', 'bar2', `<i style="width:${(frac * 100).toFixed(1)}%"></i>`), el('p', 'soft num', `${state.places.size} of ${POIS.length} places found`))
+  o.side.append(el('div', 'map-count', `<b class="num">${Math.floor(frac * 100)}%</b><span>of the valley walked</span>`), el('div', 'bar2', `<i style="width:${(frac * 100).toFixed(1)}%"></i>`), el('p', 'soft num', `${state.places.size} of ${POIS.length} places in the valley found${spots().length ? `, and ${spots().length} beyond it` : ''}`))
   if (WIDE) { const l = Object.keys(journal.metLands()).length; if (l) o.side.append(el('p', 'soft num', `${l} of ${LANDS.length - 1} lands seen beyond the rim`)) }
 }
 

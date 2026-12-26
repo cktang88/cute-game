@@ -1,0 +1,10 @@
+/** The hares' poses from the front, three quarters and the side, close to. node tools/hares.look.mjs <folder> */
+import { open } from './lib.mjs'
+const out = process.argv[2], g = await open({ w: 1200, h: 560, q: 'high' })
+await g.page.evaluate(() => { for (const e of document.body.children) if (e.tagName !== 'CANVAS' && !e.querySelector('canvas')) e.style.display = 'none' })
+await g.page.addStyleTag({ content: 'body>*:not(canvas):not(:has(canvas)){visibility:hidden!important}' })
+const shot = async (n, which, cam) => { await g.page.evaluate(async ([which, cam]) => { const G = __game, c = G.ctx, P = c.player; if (!globalThis.HB) { globalThis.requestAnimationFrame = () => 0; c.clock.hour = 10.5; P.teleport(-6, 30, 0); G.step(1); const B = await import('/src/critters/creatures/harebody.ts'); globalThis.HB = B; globalThis.H = B.hareMeshes(6, false); c.spaces.world.scene.add(H.group) }
+  const x0 = -6, z0 = 46, put = which === 'pose' ? [{ sit: 1, yaw: .35 }, { sit: 0, low: 0, yaw: 1.2 }, { low: 1, ears: 1, yaw: 1.4 }, { sit: 1, wash: 1, yaw: .2, shut: 1 }, { sit: .8, ears: .75, shut: 1, yaw: -.4 }] : which === 'run' ? [0, 1.57, 3.14, 4.71].map(phase => ({ run: 1, phase, yaw: 1.5708, ears: .55, lift: .0, tail: 1 })) : [{ sit: 1, yaw: 0 }, { sit: 1, yaw: .7 }, { sit: 1, yaw: 1.57 }]
+  const gap = which === 'run' ? .82 : which === 'face' ? .4 : .62; H.begin(); put.forEach((p, i) => { const x = x0 + (i - (put.length - 1) / 2) * gap; H.put({ ...HB.newPose(), ...p, x, z: z0, y: c.spaces.world.groundAt(x, z0) + (which === 'face' ? 0 : 0) }, 1) }); H.end(); const y = c.spaces.world.groundAt(x0, z0); G.setCam([x0, y + cam[0], z0 + cam[1], x0, y + cam[2], z0]); G.render(); G.render() }, [which, cam]); await g.page.screenshot({ path: `${out}/hare-${n}.png` }) }
+await shot('near', 'face', [.47, 1.0, .42]); await shot('face', 'face', [.42, 1.75, .3]); await shot('pose', 'pose', [.6, 2.5, .22]); await shot('run', 'run', [.5, 2.6, .2])
+console.log(g.logs.filter(l => /^(error|pageerror)/.test(l)).slice(0, 4).join('\n').slice(0, 1500)); await g.close()
