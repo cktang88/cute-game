@@ -56,6 +56,10 @@ Found by `tools/wander.mjs`, which plays at random with real keys and a real mou
 | M7 | Among the beds "right" is not the next square, and the distance jumps by up to 3 m near the shed | Walk the garden | 2 | critters | fixed, `tools/rows.mjs` |
 | M8 | Whipping the view round in a doorway moves the lens by up to 2.7 m in one frame | House, run through a door, sweep the mouse | 3 | critters | open: the other way is a wall in the picture |
 | M9 | `tools/everyrail.mjs` reports three lengths at the Old Mother | `node tools/everyrail.mjs 0` | - | explore | no hole: the tester walks down the stair beside the rail |
+| M10 | Walking away from a tree, its trunk fills the picture and hides the hero | Stand in front of a willow or maple, walk away from it | 1 | critters, in `src/world/flora/material.ts` | fixed: trunks and boughs dissolve near the lens and between it and the hero; pictures by `tools/treelens.mjs` |
+| M11 | At night the hero's fur is as bright as at noon | Any close view after dark, away from lamps | 2 | critters | fixed |
+| M12 | A butterfly against the lens fills the picture | Stand among flowers by day | 3 | explore | open, fix suggested to them |
+| M13 | Fur on paws and forearms shows bald tan patches; dark gaps under the belly when seated, seen from the front | Hold a fish up; sit by the river | 2 | critters | open |
 ## Interface
 
 Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).

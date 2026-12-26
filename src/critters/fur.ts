@@ -35,7 +35,7 @@ export function createFurUniforms() {
     uBase: { value: new THREE.Color() }, uBelly: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() }, uDark: { value: new THREE.Color() },
     uMaskTex: { value: null as THREE.Texture | null }, uStrand: { value: strandTexture() as THREE.Texture }, uHeadC: { value: new THREE.Vector3() },
     uShells: { value: 0 }, uFluff: { value: 1 }, uDens: { value: 9 }, uWet: { value: 0 }, uLag: { value: new THREE.Vector3() }, uPattern: { value: 0 }, uSkin: { value: 0 }, /** a breath blown up into the fringe */ uPuff: { value: 0 }, uTime: uniforms.uTime, uEyeP: { value: new THREE.Vector4(0, 9, 0, 0.05) }, /** brow: raise, tilt (inner end up), strength, how pale */ /** one brow above the other, thickness */ uBrowP: { value: new THREE.Vector2(0, 1) }, uBrow: { value: new THREE.Vector4() }, /** locks widen as their number drops */ uLockW: { value: 1 }, /** scarf (0 or 1); bag (0 none, 1 satchel, 2 on the back) */ uWrap: { value: new THREE.Vector2() }, /** cheek apple (x mirrored), and how far a smile lifts it */ uCheek: { value: new THREE.Vector3() }, uSmile: { value: 0 }, uBlush: { value: CUTE.blush }, /** height, radius of a hat pressing the crown down (radius 0: none) */ uHat: { value: new THREE.Vector2(9, 0) },
-    uSunDirW: uniforms.uSunDir, uIndoor: indoors,
+    uSunDirW: uniforms.uSunDir, uIndoor: indoors, uNight: uniforms.uNight,
   }
 }
 export type FurUniforms = ReturnType<typeof createFurUniforms>
@@ -64,7 +64,7 @@ attribute vec2 aStrip; attribute vec4 aRnd; uniform float uTime, uLockW; varying
 `
 const FRAG = /* glsl */`
 uniform vec3 uBase, uBelly, uAccent, uDark, uHeadC, uSunDirW; uniform sampler2D uMaskTex; uniform highp sampler3D uStrand;
-uniform float uShells, uDens, uWet, uPattern, uSkin, uFluff, uIndoor; varying float vPress;
+uniform float uShells, uDens, uWet, uPattern, uSkin, uFluff, uIndoor, uNight; varying float vPress;
 varying vec3 vP; varying vec4 vMask; varying float vH; varying float vLen; varying vec3 vCb;
 #ifdef LOCKS
 varying vec3 vLk;
@@ -195,9 +195,10 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
             float body = max(dot(outgoingLight, vec3(.3, .6, .1)), .001), lit = dot(rimC, vec3(.3, .6, .1)), cap = body * mix(.8, .25, far) * (1. + 2.4 * back * back); rimC *= min(1., cap / max(lit, .001)); }
           outgoingLight += rimC;
           if (uSkin < .5) { float l = dot(outgoingLight, vec3(.3, .6, .1)), sat = 1. - outgoingLight.b / max(outgoingLight.r, .001); outgoingLight *= mix(vec3(1.), vec3(.92, 1.13, 1.05), smoothstep(.7, 1., sat) * smoothstep(.2, .6, l)); } // low sun on red hair goes to honey, not to neon
-          outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor); }
+          outgoingLight = mix(outgoingLight, mix(vec3(dot(outgoingLight, vec3(.3, .6, .1))), outgoingLight, .86) * .66, uIndoor);
+          { float n = uNight * (1. - uIndoor), l = dot(outgoingLight, vec3(.3, .6, .1)); outgoingLight = mix(outgoingLight, mix(vec3(l) * vec3(.95, 1., 1.15), outgoingLight, .93) * mix(.74, .55, smoothstep(.12, .5, l)), n); } } // at night a coat sinks with the grass round it, bright hair most
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur62-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur64-' + shells + locks
   return m
 }

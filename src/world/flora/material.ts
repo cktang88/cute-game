@@ -96,6 +96,12 @@ bool dapple(vec3 p){ vec3 u = normalize(cross(uSunDir, vec3(.31,.02,.95))), v = 
 float patchy(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); vec4 a = vec4(0.); for (int k = 0; k < 4; k++) { vec2 o = vec2(float(k&1), float(k>>1)); vec3 q = i+vec3(o,0.); a[k] = mix(fract(sin(dot(q,vec3(12.99,78.23,37.72)))*4375.5), fract(sin(dot(q+vec3(0,0,1),vec3(12.99,78.23,37.72)))*4375.5), f.z); } return mix(mix(a.x,a.y,f.x), mix(a.z,a.w,f.x), f.y); }
 void lodDiscard(){ if (vFade.y > .999 && vFade.x < .001) return; float n = .1+.8*patchy(vWp*1.7); if (n >= vFade.y || n < vFade.x) discard; }`
 
+/** Trunks and boughs dissolve close to the lens, and where they stand between it and the player, as leaves and house walls do (critters, for the camera). */
+const BARK_VEIL = /* glsl */`
+void barkVeil(){ vec3 d = vWp-cameraPosition, p = uPlayer.xyz+vec3(0.,.5,0.)-cameraPosition; float L = length(p); if (L > 10.) return; float t = dot(d,p)/max(L*L,.01), r = length(d-p*t);
+  float k = max(1.-smoothstep(.8,2.1,length(d)), (1.-smoothstep(.45,1.15,r))*step(0.,t)*step(t,.94))*(1.-smoothstep(8.,10.,L)); if (k > .01 && ign(gl_FragCoord.xy) < k*1.02) discard; }
+`
+
 function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, body: [number, number]) {
   const own = { uLod: { value: new THREE.Vector4(...lod) }, uBend: { value: bend }, uBody: { value: new THREE.Vector2(...body) } }
   m.onBeforeCompile = s => {
@@ -114,9 +120,10 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
         worldPosition.xyz += uSunDir*(aData.w > 4.9 ? iPos.w*7. : aCorner.z > .5 ? .15+iPos.w*6.*step(1.5,position.y) : .06);
         #endif
         #include <shadowmap_vertex>`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; vec3 gGlow = vec3(1.), gEmit = vec3(0.);\n' + COMMON_FRAG + NOISE_GLSL + CROWN_GLSL)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; vec3 gGlow = vec3(1.), gEmit = vec3(0.);\n' + COMMON_FRAG + NOISE_GLSL + CROWN_GLSL + BARK_VEIL)
       .replace('#include <map_fragment>', /* glsl */`
         lodDiscard(); vec4 tx = layerTex(); float mode = vInfo.y; vec3 wn = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); vec3 alb = tx.rgb*vCol.rgb; if (mod(vInfo.z, 16.) > 7.5 && (abs(mode-3.) < .1 || abs(mode-4.6) < .04)) alb = vCol.rgb*(.4+.6*max(tx.r, max(tx.g, tx.b))); gAo = vCol.a; vec3 bump = vec3(0.);
+        if (mode > .5 && mode < 2.5) barkVeil();
         if (mode > 4.9) crownSurface(tx, wn, alb, gAo); else
         if (mode < .5 || (mode > 2.5 && mode < 4.9)) { if (tx.a < .5) discard; if (distance(vWp, cameraPosition) < .4) discard; }
         // Real blades and petals carry uv.x in 2..3 across and 0..1 along: a midrib with side veins, or a fan of fine ones.
