@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { pictureOnly } from '../core/onCard.ts'
 import { rng } from '../world/layout.ts'
 /** Seeded, tileable value noise as a whole image. cx, cy = lattice cells across the tile. */
 export function tileNoise(n: number, cx: number, cy: number, seed: number) {
@@ -72,7 +73,7 @@ export function detailArray() {
   { const fib = mixN(N, [[3, 18, 3], [7, 60, 4], [12, 170, 3]], 211), broad = mixN(N, [[1, 7, 2], [3, 15, 1]], 223), warp = tileNoise(N, 3, 5, 229), gap = printMask((g, n) => { const q = rng(77); for (let i = 0; i < 17; i++) { const x = q() * n, y = q() * n, l = (0.3 + q() * 0.4) * n, m = 40, wd = 1.6 + q() * 2.6, k = q() * 6; g.beginPath(); for (let j = 0; j <= m * 2; j++) { const t = j <= m ? j / m : 2 - j / m, z = Math.sin(t * Math.PI) ** 0.7 * wd * (j <= m ? 0.5 : -0.5); g.lineTo(x + l * t, y + Math.sin(t * 4 + k) * 5 + z) } g.fill() } })
     put(18, (i, x, y) => { const w = y + (warp[i] - 0.5) * 34 + N, w0 = Math.floor(w), wf = w - w0, j = (w0 % N) * N + x, h = fib[j] + (fib[((w0 + 1) % N) * N + x] - fib[j]) * wf, ridge = Math.max(0, h - 0.42) * 2.1, low = Math.max(0, 0.5 - h) * 2.4, G0 = gap[i], k = Math.min(1, Math.max(0, (broad[i] - 0.47) * 4.5)), fl = 0.1 + 0.9 * k; return S(0.41 + ridge * 0.13 * fl + (broad[j] - 0.5) * 0.16 - low * 0.07 * fl - G0 * 0.2, 0.5 + (ridge * 0.36 - low * 0.18) * fl - G0 * 0.42, 0.55, Math.min(1, low * 0.24 * fl + Math.max(0, broad[j] - 0.55) * 0.9 + G0 * 0.95)) }) }
   arr = new THREE.DataArrayTexture(D, N, N, 19); arr.wrapS = arr.wrapT = THREE.RepeatWrapping; arr.magFilter = THREE.LinearFilter; arr.minFilter = THREE.LinearMipmapLinearFilter
-  arr.generateMipmaps = true; arr.anisotropy = 8; arr.needsUpdate = true
+  arr.generateMipmaps = true; arr.anisotropy = 8; arr.needsUpdate = true; pictureOnly(arr)
   return arr
 }
 const rowR = rng(5), rows = Array.from({ length: 128 }, () => rowR()); const tileNoiseRow = (y: number) => rows[Math.floor(y / 4) % 128]

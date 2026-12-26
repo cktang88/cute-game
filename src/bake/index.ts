@@ -8,6 +8,8 @@ import { fed } from '../gather/fx.ts'
 import { registerItemAction } from '../ui/registry.ts'
 import { boardTest, pieTest, plaitTest, bunTest, flatTest, jamTest } from './board/hands.ts'
 import { sweetTest } from './board/sweet.ts'
+import { galetteTest } from './board/galette.ts'
+import { honeyTest } from './board/honey.ts'
 import { smallTest } from './board/small.ts'
 import { cakeTest } from './board/cake.ts'
 import { shrimpTest } from './board/shrimps.ts'
@@ -21,7 +23,7 @@ import { buildGood } from './models.ts'
 import { RECIPES } from './recipes.ts'
 import { B, initBake, learn, now } from './state.ts'
 const CRUMBS = ['Still warm. You burn your tongue and regret nothing.', 'You meant to share it. You shared it with yourself.', 'Crumbs in the fur until Thursday.', 'Good. Better than good. You look round for somebody to tell.']
-export const bakeTest = { B, encode, wish, openKitchen, get board() { return boardTest }, get pie() { return pieTest }, get plait() { return plaitTest }, get buns() { return bunTest }, get flat() { return flatTest }, get jam() { return jamTest }, get sweet() { return sweetTest }, get small() { return smallTest }, get cake() { return cakeTest }, get shrimps() { return shrimpTest } }
+export const bakeTest = { B, encode, wish, openKitchen, get board() { return boardTest }, get pie() { return pieTest }, get plait() { return plaitTest }, get buns() { return bunTest }, get flat() { return flatTest }, get jam() { return jamTest }, get sweet() { return sweetTest }, get galette() { return galetteTest }, get honey() { return honeyTest }, get small() { return smallTest }, get cake() { return cakeTest }, get shrimps() { return shrimpTest } }
 /** Those that would otherwise all be the same half */ const SHAPE: Record<string, Shape> = { apricot: 'cleft', peach: 'cleft', plum: 'wedge', fig: 'tear' }
 for (const [k, q] of Object.entries(FILLINGS)) moreFruit(k, { name: q.word, cut: q.cut, stone: k === 'cherry', seeds: k === 'fig', shape: SHAPE[k], skin: q.skin, flesh: q.cut === 'slice' ? '#' + new THREE.Color(q.flesh).lerp(new THREE.Color(q.jam), k === 'quince' ? 0.16 : 0.5).getHexString() : q.flesh })
 export const bakeSystems: System[] = [{

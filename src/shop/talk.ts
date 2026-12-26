@@ -156,16 +156,17 @@ export async function converse(ctx: Ctx, b: Body) {
     }
     ctx.events.emit('talk', { who: b.v.name })
     { const pt: (() => Say) | null | undefined = last && pointers.map(f => f(b)).find(Boolean); if (pt && last) { await whole(() => speak(ctx, b, [last!.line], undefined, last!.n)); reward(ctx, b, last.gives); last = { line: pt(), n: last.n + 1 } } }
+    let small2 = 0
     for (let loop = 0; last; loop++) {
-      const opts: [string, () => Promise<Last | null>][] = [], sv = services[b.v.id], more = first ? null : choose(ctx, b)
+      const opts: [string, () => Promise<Last | null>][] = [], hand: typeof opts = [] /* whatever leaves your bag: never the answer that is ready under your paw */, sv = services[b.v.id], more = first ? null : choose(ctx, b)
       if (sv) opts.push([sv.label, async () => { sv.run(ctx); beside(ctx, b); await shut(ctx); return null }])
       if (more) opts.push(['And how is everything else?', async () => run(ctx, b, more)])
       const od = order(ctx, b) /* at a first meeting too: what they have just asked for may be in the bag already */, fit = od ? held(ctx, od) : []
-      if (od && fit.length) opts.push([od.label, async () => { const id = fit.length > 1 ? await present(ctx, b, fit) : fit[0]; if (!id || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; ctx.audio.play('place'); return (await whole(() => od.take(id))) ?? null }])
-      const end = !opts.length && !(!given && p.f >= 4 && gifts(ctx).length > 0)
-      if (!given && p.f >= 4 && gifts(ctx).length > 0) { if (!opts.length) opts.push(['And how are you?', async () => ({ line: small(ctx, b), n: 0 })]) /* a present is never the answer that is ready under your paw */
-        opts.push(['I have something for you.', async () => { const id = await present(ctx, b, gifts(ctx).map(i => i.id)); if (!id || !await sure(ctx, b, id) || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; if (od?.fits(id)) return (await whole(() => od.take(id))) ?? null; given = true; return whole(() => give(ctx, b, id)) }]) }
-      opts.push([['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => null])
+      if (od && fit.length) hand.push([od.label, async () => { const id = fit.length > 1 ? await present(ctx, b, fit) : fit[0]; if (!id || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; ctx.audio.play('place'); return (await whole(() => od.take(id))) ?? null }])
+      if (!given && p.f >= 4 && gifts(ctx).length > 0) {
+        hand.push(['I have something for you.', async () => { const id = await present(ctx, b, gifts(ctx).map(i => i.id)); if (!id || !await sure(ctx, b, id) || !ctx.inventory.remove(id)) return { line: KEPT[b.v.id], n: 0 }; if (od?.fits(id)) return (await whole(() => od.take(id))) ?? null; given = true; return whole(() => give(ctx, b, id)) }]) }
+      const end = !opts.length && !hand.length, bye: typeof opts[0] = [['I will let you get on.', 'I should be going.', 'See you about.'][(p.seen.length + loop) % 3], async () => null], how = hand.length && !opts.length && small2 < 2 /* small talk runs out before it comes round again */
+      if (how) opts.push(['And how are you?', async () => { small2++; return { line: small(ctx, b), n: 0 } }]); if (opts.length) opts.push(...hand, bye); else opts.push(bye, ...hand)
       const { line, n, gives }: Last = last, i = await speak(ctx, b, [line], end ? undefined : opts.map(o => o[0]), n).catch(e => { reward(ctx, b, gives); throw e }); reward(ctx, b, gives); last = end ? null : await opts[i][1]()
     }
     } catch (e) { if (e !== LEFT) throw e; if (fresh) p.met = false; (back as (() => void) | null)?.(); if (S.due) makeGood(ctx); void b.rig?.act('wave'); if (b.busy === 'talk') bubble(ctx, b.v.id, () => b.pos.clone().setY(b.pos.y + (b.rig?.height ?? 1) + 0.05), GOODBYE[b.v.id] ?? 'Another time.', 3) }
@@ -209,7 +210,8 @@ const KEPT: Record<string, Say> = {
 /** They hold out a paw and wait while you look in the bag. */
 async function present(ctx: Ctx, b: Body, ids: string[]) {
   let got: string | null = null; const e = h('div', 'col'), l = [...ids].sort((a, c) => +c.startsWith('jw_') - +a.startsWith('jw_'))
-  e.append(h('p', 'soft', b.v.note), pickGrid(ctx, l, id => { got ??= id; ctx.ui.close('gift') })); b.rig?.talk(false); if (!b.seated) void b.rig?.act('place'); ctx.ui.open({ id: 'gift', title: `For ${b.v.name}`, element: e, width: 'narrow', side: 'right' })
+  const no = h('button', 'btn small quiet', 'Keep it all') /* first, so that the key that talks on gives nothing away */; no.onclick = () => ctx.ui.close('gift'); no.style.alignSelf = 'start'
+  e.append(h('p', 'soft', b.v.note), no, pickGrid(ctx, l, id => { got ??= id; ctx.ui.close('gift') })); b.rig?.talk(false); if (!b.seated) void b.rig?.act('place'); ctx.ui.open({ id: 'gift', title: `For ${b.v.name}`, element: e, width: 'narrow', side: 'right' })
   beside(ctx, b); await shut(ctx); if (on) close(ctx, b); return got
 }
 /** No news. A sale or a place gets remarked on by two people, then the village has had enough of it: something about the hour, what you have on, what you sold or where you have been, and not one they have used lately. */
@@ -230,7 +232,7 @@ const order = (ctx: Ctx, b: Body) => orders.map(f => f(ctx, b)).find(Boolean) ??
 const needed = (ctx: Ctx, id: string) => ctx.inventory.count(id) < 2 && (S.opening < 3 && id.startsWith('jw_') || errands.some(f => f().some(e => e.ok?.(id))) || bodies.some(q => order(ctx, q)?.fits(id)))
 const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furniture', 'decor', 'keepsake', 'seed'].includes(ctx.items.get(i.id).category) && !needed(ctx, i.id))
 /** Asked once, before anything that took work or would fetch a good price changes hands. */
-async function sure(ctx: Ctx, b: Body, id: string) { const d = ctx.items.get(id); return !id.startsWith('jw_') && d.value < 60 || await ctx.ui.dialogue([{ who: '', text: `${d.name}. On your stall it would fetch about ${d.value} petals. Give it to ${b.v.name}?` }], ['Keep it', 'Give it']) === 1 }
+async function sure(ctx: Ctx, b: Body, id: string) { const d = ctx.items.get(id); return !id.startsWith('jw_') && d.category !== 'gem' && d.value < 60 || await ctx.ui.dialogue([{ who: '', text: `${d.name}. On your stall it would fetch about ${d.value} petals. Give it to ${b.v.name}?` }], ['Keep it', 'Give it']) === 1 }
 /** A grid of things from the bag. Shared by gifts and the notice board. */
 export function pickGrid(ctx: Ctx, ids: string[], pick: (id: string) => void) {
   const g = h('div', 'grid'); for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'); c.dataset.cat = d.category; if (d.rarity) c.dataset.r = String(d.rarity); lazyIcon(im, id); im.alt = d.name; c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); const n = ctx.inventory.count(id); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => pick(id); g.append(c) } return g

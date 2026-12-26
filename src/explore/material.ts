@@ -1,6 +1,7 @@
 /** One material for nearly everything we build. The surface (wood, stone, plaster...) is a vertex attribute,
  *  so a whole village can be a single draw call. Patterns are procedural, evaluated in local metres. */
 import { GAP_GLSL } from '../world/flora/material.ts'
+import { pictureOnly } from '../core/onCard.ts'
 import * as THREE from 'three'
 import { LIT, uLit } from './lanes.ts'
 import { FUSED_AT, fusable } from '../core/fuse.ts'
@@ -184,7 +185,7 @@ function atlas() {
   // bleed colour outward so mips do not go dark at the edges
   const d = g.getImageData(0, 0, c.width, c.height), a = d.data; for (let i = 0; i < a.length; i += 4) if (a[i + 3] < 8) { a[i] = a[i + 1] = a[i + 2] = 190; a[i + 3] = 0 }
   const t = new THREE.DataTexture(new Uint8Array(a.buffer), c.width, c.height, THREE.RGBAFormat); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true
-  return t
+  return pictureOnly(t)
 }
 let _leaf: THREE.MeshStandardMaterial | null = null, _depth: THREE.MeshDepthMaterial | null = null
 const LEAF_VERT = /* glsl */`

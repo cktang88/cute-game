@@ -1,4 +1,5 @@
 /** The fields on the chalk downs: flint walls with a rounded cope, a gate wherever a road goes through, a sheepfold and a dew pond. The lines are WALLS in plan.ts. */
+import { openRide } from './ride.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { ATMOS_GLSL } from '../atmos.ts'
@@ -7,6 +8,7 @@ import { detailUniform } from '../terrain.ts'
 import { createBeacon } from './beacon.ts'
 import { addTimber, part, timber, type Part, type V3 } from './drift.ts'
 import { roadDist, wideHeight } from './ground.ts'
+import { createReader } from './reader.ts'
 import { createStops } from './stops.ts'
 import { createLifts } from './lift.ts'
 import { createKiteDown } from './kitedown.ts'
@@ -97,6 +99,6 @@ export function createDowns(ctx: Ctx) {
     for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, p = (r: number, h: number): V3 => [x + Math.cos(a) * r, y + h, z + Math.sin(a) * r], q = (r: number, h: number): V3 => [x + Math.cos(a + 0.4488) * r, y + h, z + Math.sin(a + 0.4488) * r]; timber(wood, p(0.34, 4.35), p(0.62, 5.25), 0.024, 0.02, { sides: 6, segs: 2, rough: 0.05, seed: k }); for (const [r, h] of [[0.36, 4.4], [0.5, 4.85], [0.62, 5.24]]) timber(wood, p(r, h), q(r, h), 0.024, 0.024, { sides: 6, segs: 1, rough: 0.05, seed: k + h }) }
     const R = rng(77); for (let k = 0; k < 9; k++) { const a = R() * 6.283; timber(wood, [x + Math.cos(a) * 0.4, y + 4.5 + R() * 0.3, z + Math.sin(a) * 0.4], [x - Math.cos(a) * 0.45, y + 4.75 + R() * 0.45, z - Math.sin(a) * 0.4], 0.06, 0.05, { sides: 7, segs: 3, rough: 0.2, seed: R() }) }
   }
-  createShelf(ctx, wood); createBeacon(ctx); createKiteDown(ctx); createRedDoor(ctx); createLifts(ctx); createStops(ctx)
+  createShelf(ctx, wood); createBeacon(ctx); createKiteDown(ctx); createRedDoor(ctx); createLifts(ctx); openRide(); createStops(ctx); createReader(ctx)
   addTimber(ctx, wood, 'gates')
 }

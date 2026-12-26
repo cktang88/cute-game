@@ -17,6 +17,7 @@ import { createPerf } from './core/perf.ts'
 import { covered, crispSetup } from './core/crisp.ts'
 import { sweepLod, setLod, lodStats, tickLod } from './core/lod.ts'
 import './core/shadow.ts'
+import { setupOnCard } from './core/onCard.ts'
 import { back, lost, picturesBack, watchPicture } from './core/lost.ts'
 import { leanSome } from './core/lean.ts'
 import { NATURE_ITEMS } from './data/items.ts'
@@ -52,7 +53,7 @@ async function boot() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   document.getElementById('game')!.appendChild(renderer.domElement)
-  if (!TEST || q.has('lost')) watchPicture(quality)
+  setupOnCard(renderer); if (!TEST || q.has('lost')) watchPicture(renderer.domElement, quality)
   const loader = document.getElementById('loading')!, bar = loader.querySelector<HTMLElement>('.bar i')!
 
   const events = new Emitter()

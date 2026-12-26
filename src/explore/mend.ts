@@ -2,6 +2,7 @@
  * Tools for mending the valley (docs/refs/valley-mends.md): the camera looks at what woke up, dust where something heavy lands,
  * things that move with weight, and the steps each work is made of. `valley` itself says only whether a work is done.
  */
+import { look as hand } from '../critters/input.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { type Lamp, lamps, Place, places } from './kit.ts'
@@ -30,13 +31,15 @@ export const updateMending = (ctx: Ctx, dt: number) => { for (const j of [...job
 export const thump = (t: number) => t < .55 ? (t / .55) ** 2 : t < .82 ? 1 - .09 * Math.sin((t - .55) / .27 * Math.PI) : 1 - .02 * Math.sin((t - .82) / .18 * Math.PI)
 export const ease = (t: number) => t * t * (3 - 2 * t)
 
-/** Look at something for a few seconds, then back to the player. Any key to walk cuts it short after the first second. */
-let look = 0
-export function gaze(ctx: Ctx, from: THREE.Vector3, to: THREE.Vector3, secs: number, fov = 42) {
+/** Look at something for a few seconds, then back to the player. Any key to walk cuts it short after the first second. Only for what the player has just done or asked for: the lens is never taken from somebody who did neither.
+ *  `turn`: moving the view ends it as well. `after`: the second picture of a pair, which does not come if the first was cut short. */
+let look = 0, short = -99
+export function gaze(ctx: Ctx, from: THREE.Vector3, to: THREE.Vector3, secs: number, fov = 42, o: { turn?: boolean; after?: boolean } = {}) {
+  if (o.after && ctx.time - short < 12) return
   // never out of somebody's run, jump or glide: it waits until they stand, and is let go if they do not
-  const me = ++look, where = ctx.space.id, still = () => Math.hypot(ctx.input.move.x, ctx.input.move.y) < .3 && !['glide', 'jump', 'swim', 'run', 'walk'].includes(ctx.player.state); let t = 0, wait = 0, on = false
+  const me = ++look, where = ctx.space.id, still = () => Math.hypot(ctx.input.move.x, ctx.input.move.y) < .3 && !['glide', 'jump', 'swim', 'run', 'walk'].includes(ctx.player.state); let t = 0, wait = 0, on = false; const was = hand.turned
   const start = () => { on = true; ctx.cam.focus({ position: from, target: to, fov }) }; if (still()) start()
-  job(dt => { if (me !== look) return true; if (ctx.space.id !== where) { if (on) ctx.cam.focus(null); return true } /* a shot of the valley is no use indoors, and must not lie in wait outside */ if (!on) { wait += dt; if (still()) start(); return !on && wait > 6 } t += dt; if (t < secs && !(t > 1.2 && Math.hypot(ctx.input.move.x, ctx.input.move.y) > .3)) return false; ctx.cam.focus(null); return true })
+  job(dt => { if (me !== look) return true; if (ctx.space.id !== where) { if (on) ctx.cam.focus(null); return true } /* a shot of the valley is no use indoors, and must not lie in wait outside */ if (!on) { wait += dt; if (still()) start(); return !on && wait > 1.5 /* later than that it is no answer any more */ } t += dt; const walks = t > 1.2 && Math.hypot(ctx.input.move.x, ctx.input.move.y) > .3, cut = walks || !!o.turn && t > .2 && Math.abs(hand.turned - was) > .04; if (t < secs && !cut) return false; if (cut) short = ctx.time; ctx.cam.focus(null); return true })
 }
 
 /** Dust, spray or petals thrown up where something lands. */
