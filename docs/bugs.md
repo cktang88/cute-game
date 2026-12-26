@@ -16,6 +16,8 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | T8 | "Continue" throws the camera from the title to wherever you left off, 155 m in two seconds from the springs, through the trees; the owner gets motion sick | Leave the game far from home, open it, Continue | 2 | ui | fixed: a fade, as in a new game; `tools/oldsaves.mjs` watches it |
 | T9 | In the lower hot pools one sits with the head inside the wall of the next pool, seeing nothing | Hot terraces, stand on the side towards the hill, Soak | 2 | explore | fixed: the nearest clear side; `tools/seats.mjs` now comes from four sides |
 | T10 | First step into the house with many lamps: an error, and the rest of that step (the right floor, the light, the greeting) is left out | Load `tools/saves/rich.json`, go in at once | 2 | house | fixed in `light.ts`; `tools/growth.mjs` goes in and out |
+| T11 | Every walk to an outer land and back leaves shapes and picture sheets on the graphics card: 9 shapes and 8 textures a round, without end | Elderwood or the shore and home, many times | 2 | world | fixed: `lands.ts` gives back the sheets and the shapes they were taken from; `tools/growth.mjs`, 5 rounds level |
+| T12 | The chosen metal, when there is none of it, is pale writing on pale ground and cannot be read | First visit to Ansel's bench: Silver | 3 | jewelry | fixed: dark writing and a thick edge |
 
 ## Gathering
 
