@@ -1,6 +1,6 @@
 /** Every recording in the game: who made it, under which licence, what was changed, and where it is heard. The credits in Settings, public/audio/CREDITS.md and the tests are all made from this list. */
 import type { Land } from './lands.ts'
-export type Scene = 'title' | 'morning' | 'day' | 'golden' | 'night' | 'village' | 'shop' | 'cafe' | 'woods' | 'home' | 'lost' | 'evening' | 'ending' | Exclude<Land, 'valley'>
+export type Scene = 'title' | 'morning' | 'day' | 'golden' | 'night' | 'village' | 'shop' | 'cafe' | 'woods' | 'home' | 'lost' | 'evening' | 'ending' | /** skis, board or skates on the feet */ 'slopes' | /** Whitecap, on a night that has one */ 'aurora' | Exclude<Land, 'valley'>
 export interface Piece { title: string; by: string; page: string; licence: string; changes: string; /** the note its scale sits on, for tuning the little sounds to it: semitones from D */ key: number }
 const BY4 = 'CC BY 4.0', FMA = 'https://freemusicarchive.org/music/', KM = 'https://incompetech.com/music/royalty-free/music.html'
 const whole = 'level evened out', cut = 'shortened, level evened out', soft = 'shortened, quiet parts lifted a little, level evened out'
@@ -75,6 +75,8 @@ export const PIECES = {
   'slow-motion': { title: 'Slow Motion', by: 'Peter Rudenko', page: `${FMA}Peter_Rudenko/Inner_Mechanics/Slow_Motion_1344/`, licence: 'CC BY 4.0', changes: whole, key: 5 },
   'snowing': { title: 'Snowing', by: 'Peter Rudenko', page: `${FMA}Peter_Rudenko/15_Etudes/12_-_Peter_Rudenko_-_Snowing/`, licence: 'CC BY 3.0', changes: soft, key: 0 },
   'peaceful': { title: 'Peaceful', by: 'Yakov Golman', page: `${FMA}Yakov_Golman/Piano_album_1/Yakov_Golman_-_Peaceful/`, licence: 'CC BY 4.0', changes: whole, key: 5 },
+  'running-waters': { title: 'Running Waters (full Track)', by: 'Jason Shaw (Audionautix)', page: 'https://audionautix.com/free-music/acoustic', licence: 'CC BY 4.0', changes: cut, key: 5 },
+  'fresh-air': { title: 'Fresh Air', by: 'Kevin MacLeod (incompetech.com)', page: 'https://incompetech.com/music/royalty-free/music.html', licence: 'CC BY 4.0', changes: cut, key: 3 },
 } satisfies Record<string, Piece>
 export type PieceId = keyof typeof PIECES
 /** play: heard in the game, in turn. more: the runners-up, for developer mode. rest: seconds of quiet after a piece, shortest and longest. */
@@ -96,6 +98,8 @@ export const SCENES: Record<Scene, { name: string; play: PieceId[]; more: PieceI
   heath: { name: 'Harrow Heath', play: ['fireflies', 'so-long', 'new-mown-hay'], more: [], rest: [25, 60] },
   amber: { name: 'The Amberlands', play: ['midnight-tale', 'solo-guitar', 'autumn-sunset', 'old-country'], more: [], rest: [25, 60] },
   whitecap: { name: 'Whitecap', play: ['hibernation', 'melting-snow', 'sheep-may-graze', 'snowing'], more: [], rest: [25, 60] },
+  slopes: { name: 'On skis and skates', play: ['running-waters'], more: [], rest: [6, 14] },
+  aurora: { name: 'Under the aurora', play: ['fresh-air'], more: [], rest: [25, 60] },
   lost: { name: 'Barnaby in the mist', play: ['mist-on-hinksey', 'childhood-scene', 'un-coin-loin'], more: [], rest: [12, 25] },
   evening: { name: 'The Long Evening', play: ['waltz-with-me', 'garden-dance', 'pendulum-waltz', 'valse-orchestrale'], more: [], rest: [3, 5] },
   ending: { name: 'The kettle', play: ['theme-trio', 'credits-komiku', 'momentary-rainbow'], more: [], rest: [30, 50] },

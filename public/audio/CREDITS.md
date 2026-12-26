@@ -75,6 +75,8 @@ Written by `node tools/music.mjs credits` from `src/ui/audio/library.ts`; do not
 | music/slow-motion.mp3 | [Slow Motion](https://freemusicarchive.org/music/Peter_Rudenko/Inner_Mechanics/Slow_Motion_1344/) | Peter Rudenko | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | level evened out |
 | music/snowing.mp3 | [Snowing](https://freemusicarchive.org/music/Peter_Rudenko/15_Etudes/12_-_Peter_Rudenko_-_Snowing/) | Peter Rudenko | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | shortened, quiet parts lifted a little, level evened out |
 | music/peaceful.mp3 | [Peaceful](https://freemusicarchive.org/music/Yakov_Golman/Piano_album_1/Yakov_Golman_-_Peaceful/) | Yakov Golman | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | level evened out |
+| music/running-waters.mp3 | [Running Waters (full Track)](https://audionautix.com/free-music/acoustic) | Jason Shaw (Audionautix) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
+| music/fresh-air.mp3 | [Fresh Air](https://incompetech.com/music/royalty-free/music.html) | Kevin MacLeod (incompetech.com) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | shortened, level evened out |
 
 All in a Garden Green is a dance tune from John Playford's collection of 1651 and in the public domain; the recordings are the performer's.
 

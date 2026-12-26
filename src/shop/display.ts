@@ -60,5 +60,5 @@ export function display(piece: THREE.Object3D, form: Form, design = ''): THREE.G
       foot(0.1); piece.position.set(piece.position.x - mid.x * f, piece.position.y - b.min.y * f, piece.position.z - (mid.z + cz) * f); piece.scale.multiplyScalar(f); p.position.copy(V(0, at, 0).applyMatrix4(turn)); p.rotation.x = 0.3
     }
   }
-  const st = k.build(); st.name = 'stand'; g.add(st, p); return g
+  const st = k.build(); st.name = 'stand'; p.name = 'ware'; g.add(st, p); return g
 }

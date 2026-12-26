@@ -6,7 +6,6 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { settings } from '../core/settings.ts'
 import { rng } from '../world/layout.ts'
 import { kindOf } from './kinds.ts'
-import { shrimpTroop } from './shrimp.ts'
 import { buildFish, type FishModel } from './model.ts'
 
 export interface TankSize { w: number; d: number; /** height of the glass */ h: number; /** height of the stand; 0 = stands on a table */ stand: number; max: number; /** longest fish in it, metres */ fish: number }
@@ -43,19 +42,18 @@ export function makeTank(ids: string[], S = TANK, seed = 1) {
   // ---- the fish
   const list: Swimmer[] = [], hw = W / 2 - e, hd = D / 2 - e, y1 = Y0 + H - 0.1 * Math.max(0.6, k)
   const spot = (s: Swimmer) => { const m = s.len * 0.55; s.to.set((r() * 2 - 1) * Math.max(0.02, hw - m), s.low ? Y0 + 0.1 * k + r() * 0.12 * k : Y0 + 0.16 * k + r() * (y1 - Y0 - 0.2 * k), (r() * 2 - 1) * Math.max(0.01, hd - Math.min(m * 0.55, hd * 0.75))); s.want = 0.03 + r() * 0.07; s.next = 5 + r() * 9 }
-  let troop: ReturnType<typeof shrimpTroop> | null = null
-  const set = (l: string[]) => { for (const s of list) s.m.removeFromParent(); list.length = 0; const want = l.includes('shrimps'); if (want && !troop) { troop = shrimpTroop(sandY, hw, hd, k, seed); troop.tick(0); g.add(troop.mesh) } if (troop) troop.mesh.visible = want; for (const id of l.slice(0, S.max)) { const K = kindOf(id); if (!K) continue; const len = Math.min(S.fish, (0.11 + K.cm[1] * 0.0042) * Math.max(0.5, k)), m = buildFish(K.id, K.shape, K.skin, 7, true); m.scale.setScalar(len); m.rotation.order = 'YXZ'; m.userData.glow(0.16); m.traverse(o => { o.castShadow = false }); const s: Swimmer = { m, at: new THREE.Vector3(), to: new THREE.Vector3(), yaw: r() < 0.5 ? 1.57 : -1.57, pitch: 0, v: 0.04, want: 0.05, next: 0, len, t: r() * 50, low: ['fish-tench', 'fish-eel', 'fish-carp', 'fish-golden', 'fish-sturgeon'].includes(id) }; spot(s); s.at.copy(s.to); spot(s); list.push(s); g.add(m) } }
+  const set = (l: string[]) => { for (const s of list) s.m.removeFromParent(); list.length = 0; for (const id of l.slice(0, S.max)) { const K = kindOf(id); if (!K) continue; const len = Math.min(S.fish, (0.11 + K.cm[1] * 0.0042) * Math.max(0.5, k)), m = buildFish(K.id, K.shape, K.skin, 7, true); m.scale.setScalar(len); m.rotation.order = 'YXZ'; m.userData.glow(0.16); m.traverse(o => { o.castShadow = false }); const s: Swimmer = { m, at: new THREE.Vector3(), to: new THREE.Vector3(), yaw: r() < 0.5 ? 1.57 : -1.57, pitch: 0, v: 0.04, want: 0.05, next: 0, len, t: r() * 50, low: ['fish-tench', 'fish-carp', 'fish-golden', 'fish-sturgeon'].includes(id) }; spot(s); s.at.copy(s.to); spot(s); list.push(s); g.add(m) } }
   set(ids)
   return {
     group: g, set, get ids() { return list.map(s => s.m.name) },
     tick(dt: number) {
-      dt = Math.min(dt, 0.05); time.value += settings.reducedMotion ? 0 : dt; if (troop?.mesh.visible) troop.tick(dt)
+      dt = Math.min(dt, 0.05); time.value += settings.reducedMotion ? 0 : dt
       for (const s of list) { const dx = s.to.x - s.at.x, dy = s.to.y - s.at.y, dz = s.to.z - s.at.z, d = Math.hypot(dx, dz); if ((s.next -= dt) < 0 || d < s.len * 0.3) spot(s); let sx = 0, sz = 0; for (const o of list) if (o !== s) { const ex = s.at.x - o.at.x, ez = s.at.z - o.at.z, q = Math.hypot(ex, ez, (s.at.y - o.at.y) * 2); if (q < (s.len + o.len) * 0.5) { sx += ex / (q + 0.01) * 0.3; sz += ez / (q + 0.01) * 0.3 } }
         const turn = cl(wrap(Math.atan2(dx + sx, dz + sz) - s.yaw), -1, 1) * 1.5; s.yaw += turn * dt; s.v += (s.want * (1 - 0.4 * Math.abs(turn) / 1.5) - s.v) * dt * 1.5; const v = s.v; const ex = Math.max(0.03, hw - s.len * (0.1 + 0.5 * Math.abs(Math.sin(s.yaw)))), ez = Math.max(0.01, hd - s.len * (0.08 + 0.5 * Math.abs(Math.cos(s.yaw)))); s.at.x += Math.sin(s.yaw) * v * dt; s.at.z += Math.cos(s.yaw) * v * dt; s.at.x += (cl(s.at.x, -ex, ex) - s.at.x) * Math.min(1, dt * 10); s.at.z += (cl(s.at.z, -ez, ez) - s.at.z) * Math.min(1, dt * 10); s.at.y += cl(dy, -0.03, 0.03) * dt; s.pitch += (cl(-dy * 1.2, -0.25, 0.25) - s.pitch) * dt
         // near a wall it turns along the glass, so nose and tail never go through it
         const zmax = Math.max(0, hd - Math.abs(s.at.z)) / (s.len * 0.55), over = Math.abs(Math.cos(s.yaw)) - Math.min(1, zmax + 0.12); if (over > 0) { const side = Math.sign(Math.sin(s.yaw)) || 1, a = Math.acos(Math.min(1, zmax + 0.12)) , to = Math.cos(s.yaw) > 0 ? side * a : side * (Math.PI - a); s.yaw += wrap(to - s.yaw) * Math.min(1, dt * 6) }
         s.t += dt * (0.4 + v * 9); s.m.position.copy(s.at); s.m.rotation.set(s.pitch, s.yaw, 0); const b = s.m.userData.bend; b.x = 0.018 + v * 0.2; b.y = s.t * 8; b.z += (cl(-turn * 0.16, -0.2, 0.2) - b.z) * Math.min(1, dt * 3); b.w = 1 }
     },
-    dispose() { troop?.dispose(); for (const m of [wood, far, weeds, top, glass]) { m.geometry.dispose(); (m.material as THREE.Material).dispose() } for (const s of list) s.m.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; m?.dispose() }) },
+    dispose() { for (const m of [wood, far, weeds, top, glass]) { m.geometry.dispose(); (m.material as THREE.Material).dispose() } for (const s of list) s.m.traverse(o => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; m?.dispose() }) },
   }
 }

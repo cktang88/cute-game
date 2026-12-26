@@ -19,6 +19,7 @@ export const FROM: Partial<Record<Sound, { shot: Shot; g: number; synth?: number
   /** one wave at Biarritz or thereabouts, slowed until it is a whole tide */ 'sea-in': { shot: 'wave', g: 0.6, rate: 0.55, vary: 0, synth: 1, lp: 3800, also: [['wave', 5.2, 0.34]] },
   /** the post bell's clapper, a tritone lower; the ring is made: E, which sits in the valley's scale */ handbell: { shot: 'post-bell', g: 0.3, rate: 659.3 / 934, vary: 0.01, lp: 1900, synth: 1 },
   /** roots giving way, then the earth under them */ turf: { shot: 'leaves', g: 0.5, rate: 0.62, lp: 3400, also: [['dig', 0.05, 0.4], ['cloth', 0.02, 0.3]] }, 'turf-land': { shot: 'step-grass', g: 0.5, rate: 0.5, lp: 1500, synth: 0.9 },
+  'sand-scoop': { shot: 'dig', g: 0.4, rate: 0.85, lp: 2200, synth: 0.8 }, 'sand-pat': { shot: 'step-dirt', g: 0.3, rate: 0.65, lp: 1100, synth: 0.9 }, 'snow-spray': { shot: 'step-snow', g: 0.22, lp: 3600, synth: 0.9 }, 'snow-land': { shot: 'step-snow', g: 0.4, rate: 0.7, lp: 2200, synth: 0.8 },
   bleat: { shot: 'bleat', g: 0.5, rate: 0.92, vary: 0.03, lp: 2300 },
   ting: { shot: 'ting', g: 0.45, lp: 9000 }, cup: { shot: 'cup', g: 0.35, lp: 8000 },
   /** a church bell, slowed to the G that the belfry's bell is tuned to by hand */ bell: { shot: 'bell', g: 1, rate: 196 / 301, vary: 0 },
