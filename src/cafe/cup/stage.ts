@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { CupSim, type Milk, type Pour } from './sim.ts'
 import { lens } from './lens.ts'
+import type { Guide } from './book.ts'
 import { cupMeshes, H, indoors, inner, jugMeshes, L, NOISE, Paw, room, S, steelMaterial, TAU, V, woodMaterial } from './kit.ts'
 
 const TEST = typeof location !== 'undefined' && /[?&](test|n)\b/.test(location.search)
@@ -56,6 +57,9 @@ export class CupStage {
     inn.position.set(0, -2.0, 1.0); this.jug.add(inn); this.s.add(this.jug)
     const [pr, pl] = this.paws; pr.group.scale.setScalar(0.7); this.s.add(pr.group); pl.group.scale.setScalar(0.7); this.s.add(pl.group)
     const mm = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.955, 0.925, 0.862), roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.1 }); this.stream = new THREE.Mesh(new THREE.BufferGeometry(), mm); this.stream.castShadow = true; this.stream.frustumCulled = false; { const g = this.stream.geometry, N = 26, M = 14, ix: number[] = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * (M + 1) * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array((N + 1) * (M + 1) * 3), 3)); for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const k = i * (M + 1) + j; ix.push(k, k + M + 1, k + 1, k + 1, k + M + 1, k + M + 2) } g.setIndex(ix) } this.s.add(this.stream)
+    { const N = 180, g = new THREE.BufferGeometry(), k = new Float32Array((N + 1) * 4), ix: number[] = []; for (let i = 0; i <= N; i++) { k.set([0, -1, 0, 1], i * 4); if (i < N) ix.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3) } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 6), 3)); g.setAttribute('k', new THREE.BufferAttribute(k, 2)); g.setIndex(ix)
+      this.dash = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: this.d, vertexShader: 'attribute vec2 k; varying vec2 v; void main(){ v=k; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying vec2 v; uniform float uOp,uLen,uBead,uPart,uThin;
+        void main(){ float a=abs(v.y),w=.54; float core=1.-smoothstep(w-.12,w+.02,a),edge=1.-smoothstep(.78,1.,a); float seg=mix(.085,.075,uThin),f=abs(fract(v.x/seg)-.5); float dash=1.-smoothstep(.26,.34,f); float past=step(v.x,uPart*uLen); dash=max(dash,past); float b=v.x-uBead*uLen; float bead=smoothstep(-.34,0.,b)*step(b,.0); vec3 c=mix(vec3(.93,.84,.68),mix(vec3(.16,.055,.018),vec3(.34,.12,.03),past),core); gl_FragColor=vec4(c,uOp*edge*dash*(.55+.45*max(bead,past*.8))); }` })); this.dash.frustumCulled = false; this.dash.renderOrder = 3; this.s.add(this.dash) }
     indoors(this.s); this.sim.reset(1); this.settle()
   }
   look(l: Partial<Look> & { fur?: string; tip?: string }) { if (l.glaze) this.glaze.color.set(l.glaze); if (l.green !== undefined) { this.u.uGreen.value = l.green; this.beans.visible = !l.green && !l.honey } { const q = l.honey ?? 0; this.u.uHoney.value = q; (this.stream.material as THREE.MeshPhysicalMaterial).color.setRGB(...(q ? [0.80, 0.42, 0.06] : [0.955, 0.925, 0.862]) as [number, number, number]); (this.pool.material as THREE.MeshPhysicalMaterial).color.set(q ? '#c9791c' : '#fbf6ec') } if (l.fur) for (const p of this.paws) p.coat(l.fur, l.tip ?? l.fur) }
@@ -78,11 +82,21 @@ export class CupStage {
   private reach(x: number, z: number) { const a = ((Math.atan2(z, x) / TAU) % 1 + 1) % 1 * 96, i = Math.floor(a); return L(this.rim[i], this.rim[i + 1], a - i) }
   /** Pointer (-1..1 across the canvas) to a place on the surface. */
   aim(nx: number, ny: number, out: THREE.Vector2) { if (!this.framed) return out; const v = V(nx, ny, 0.5).unproject(this.cam).sub(this.cam.position), t = (this.yc - this.cam.position.y) / v.y, x = this.cam.position.x + v.x * t, z = this.cam.position.z + v.z * t, r = Math.hypot(x, z), k = this.reach(x, z), q = Math.min(0.93, r / k); return out.set(r ? x / r * q : 0, r ? -z / r * q : 0) }
+  private dash!: THREE.Mesh; private d = { uOp: { value: 0 }, uLen: { value: 1 }, uBead: { value: 0 }, uPart: { value: 0 }, uThin: { value: 0 } }; private g: Guide | null = null; private gi = -1; private gt = 0
+  /** Dashes on the coffee: where the jug should go now. */
+  ghost(g: Guide | null) { this.g = g?.now ? g : null; if (!g) this.d.uOp.value = 0 }
+  private ghosts(dt: number) {
+    const g = this.g, d = this.d; d.uOp.value += ((g ? 0.85 : 0) - d.uOp.value) * (1 - Math.exp(-dt * 5)); if (!g) return; if (g.i !== this.gi) { this.gi = g.i; this.gt = 0; d.uOp.value = 0 }
+    const n = g.now!, N = 180, P = this.dash.geometry.attributes.position, K = this.dash.geometry.attributes.k, thin = n.kind === 'line', W = thin ? 0.034 : 0.034; let x0 = 0, z0 = 0, len = 0; const X: number[] = [], Z: number[] = []
+    for (let i = 0; i <= N; i++) { const q = g.ghost(i / N), k = this.reach(q[0], -q[1]); X.push(q[0] * k); Z.push(-q[1] * k) }
+    for (let i = 0; i <= N; i++) { const a = Math.max(0, i - 1), b = Math.min(N, i + 1), tx = X[b] - X[a], tz = Z[b] - Z[a], l = Math.hypot(tx, tz) || 1; if (i) len += Math.hypot(X[i] - x0, Z[i] - z0); x0 = X[i]; z0 = Z[i]; for (const s of [0, 1]) { const w = (s * 2 - 1) * W; P.setXYZ(i * 2 + s, X[i] - tz / l * w, this.yc + 0.014, Z[i] + tx / l * w); K.setX(i * 2 + s, len) } } P.needsUpdate = K.needsUpdate = true
+    this.gt = (this.gt + dt / (Math.max(1.1, n.time) + 0.5)) % 1; d.uLen.value = len; d.uBead.value = this.gt * 1.25; d.uPart.value = g.part; d.uThin.value = +thin
+  }
   /** Moves the world on by dt with the hand here. `rest` = the jug is put aside. */
   step(dt: number, p: Pour | null, milk: Milk, hold: { x: number; y: number; rest?: boolean } | null) {
     this.t += dt; if (this.brim) this.level += (1 - this.level) * (1 - Math.exp(-dt * 2.2)); const pouring = !!p && p.flow > 0.01, h = pouring ? 1 - p!.float : hold?.rest ? 1.2 : 0.75
     const k = this.reach(p?.x ?? hold?.x ?? 0.4, -(p?.y ?? hold?.y ?? -0.6)), tx = (p?.x ?? hold?.x ?? 0.5) * k, tz = -(p?.y ?? hold?.y ?? -0.6) * k, f = 1 - Math.exp(-dt * (pouring ? 40 : 12)); this.at.x += (tx - this.at.x) * f; this.at.z += (tz - this.at.z) * f; this.lift += (h - this.lift) * (1 - Math.exp(-dt * 9)); this.show += ((pouring ? 0.35 + 0.65 * p!.flow : 0) - this.show) * (1 - Math.exp(-dt * 16))
-    const steps = Math.max(1, Math.min(2, Math.round(dt * 60))); const o = p && { ...p }; for (let i = 0; i < steps; i++) { if (p && o) { const back = dt * (1 - (i + 1) / steps); o.x = p.x - p.vx * back; o.y = p.y - p.vy * back } this.sim.step(dt / steps, o, milk) } this.settle()
+    const steps = Math.max(1, Math.min(2, Math.round(dt * 60))); const o = p && { ...p }; for (let i = 0; i < steps; i++) { if (p && o) { const back = dt * (1 - (i + 1) / steps); o.x = p.x - p.vx * back; o.y = p.y - p.vy * back } this.sim.step(dt / steps, o, milk) } this.settle(); this.ghosts(dt)
     const l = this.u.uLand.value; l.set(p?.x ?? l.x, p?.y ?? l.y, this.show * (0.35 + 0.65 * Math.min(1, this.lift)), 0); this.u.uMix.value = S(this.mixed, 0, 1); this.u.uT.value = this.t
   }
   pose() {
@@ -96,7 +110,7 @@ export class CupStage {
   }
   /** The pattern as a picture from straight above: for the cup in somebody's hand, and for the wall. */
   snapshot(size: number) {
-    const c = document.createElement('canvas'); c.width = c.height = size; const keep = [this.jug.visible, this.stream.visible, ...this.paws.map(p => p.group.visible)]; this.jug.visible = this.stream.visible = this.paws[0].group.visible = this.paws[1].group.visible = false
+    const c = document.createElement('canvas'); c.width = c.height = size; this.d.uOp.value = 0; const keep = [this.jug.visible, this.stream.visible, ...this.paws.map(p => p.group.visible)]; this.jug.visible = this.stream.visible = this.paws[0].group.visible = this.paws[1].group.visible = false
     const o = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 20); o.position.set(0, 10, 0); o.up.set(0, 0, this.flip && this.turn <= 0.5 ? 1 : -1); o.lookAt(0, 0, 0); o.updateMatrixWorld(); this.u.tDye.value = this.sim.texture; const w = new THREE.Vector2(), pr = this.r.getPixelRatio(); this.r.getSize(w); this.r.setPixelRatio(1); this.r.setSize(size * 2, size * 2, false); this.r.setRenderTarget(null); lens.touch(this.s); lens.shoot(this.r, this.s, o, V(0, 0, 0), 0, 0, 0); lens.touch(this.s); c.getContext('2d')!.drawImage(this.r.domElement, 0, 0, size, size); this.r.setPixelRatio(pr); this.r.setSize(w.x, w.y, false)
     this.jug.visible = keep[0]; this.stream.visible = keep[1]; this.paws[0].group.visible = keep[2]; this.paws[1].group.visible = keep[3]; return c.toDataURL('image/jpeg', 0.86)
   }
