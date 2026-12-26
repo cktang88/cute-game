@@ -2,6 +2,7 @@ import { devMove } from '../core/dev.ts'
 import * as THREE from 'three'
 import type { Carry, Collider, CritterLook, Ctx, PlayerApi, Sfx, System } from '../core/types.ts'
 import { heightAt, normalAt, pathDist } from '../world/layout.ts'
+import { soil, soilAt } from '../world/wide/soil.ts'
 import { ripple } from '../world/water.ts'
 import { ACTS } from './acts.ts'
 import type { Cam } from './camera.ts'
@@ -26,7 +27,8 @@ export function createPlayer(ctx: Ctx): Player {
   const floor = (x: number, z: number, y: number) => footing(ctx.space, near, x, z, y)
   env.ground = (x, z, y) => floor(x, z, y ?? Infinity)
   const refresh = () => { const cs = ctx.space.colliders; if (last === ctx.space && cs.size === nn && Math.abs(p.x - nx) + Math.abs(p.z - nz) < 1.5) return; last = ctx.space; nn = cs.size; nx = p.x; nz = p.z; near.length = 0; for (const c of cs) { const r = (c.kind === 'circle' ? c.r : c.hx + c.hz) + 15; if ((c.x - p.x) ** 2 + (c.z - p.z) ** 2 < r * r) near.push(c) } }
-  const surface = (x: number, z: number, y: number): [Sfx, string] => { if (ctx.space.id === 'house') return ['step-wood', '#cbb79a']; const h = heightAt(x, z); if (Math.abs(ctx.space.groundAt(x, z, y) - h) > 0.08) return ['step-wood', '#c9b28a']; if (normalAt(x, z)[1] < 0.72) return ['step-stone', '#b5b0a4']; if (pathDist(x, z) < 1.7 || h < 1.1) return ['step-dirt', '#cdb185']; return ['step-grass', '#b9b487'] }
+  const under = soil()
+  const surface = (x: number, z: number, y: number): [Sfx, string] => { if (ctx.space.id === 'house') return ['step-wood', '#cbb79a']; const h = heightAt(x, z); if (Math.abs(ctx.space.groundAt(x, z, y) - h) > 0.08) return ['step-wood', '#c9b28a']; if (Math.hypot(x, z) > 300) { const s = soilAt(x, z, under); if (s.snow > 0.45) return ['step-snow', '#eef4fb']; if (Math.max(s.sand, s.mud * 0.8) > 0.45) return ['step-sand', '#e6d3a6']; if (Math.max(s.shingle, s.rock, s.chalk) > 0.5) return ['step-stone', '#c9c2b4']; if (Math.max(s.road, s.earth) > 0.45) return ['step-dirt', '#cdb185']; if (h > 3) return ['step-grass', '#b9b487'] } if (normalAt(x, z)[1] < 0.72) return ['step-stone', '#b5b0a4']; if (pathDist(x, z) < 1.7 || h < 1.1) return ['step-dirt', '#cdb185']; return ['step-grass', '#b9b487'] }
   const ripples = (x: number, z: number, s: number) => { if (ctx.space.id === 'world') ripple(x, z, s) }
 
   rig.onEvent = (e, w) => {
@@ -36,7 +38,7 @@ export function createPlayer(ctx: Ctx): Player {
       if (depth > 0.04) { fx.drops(W.set(w.x, ctx.space.waterAt(w.x, w.z), w.z), run ? 5 : 2, run ? 1 : 0.6); ripples(w.x, w.z, run ? 0.6 : 0.35); ctx.audio.play('splash', { at: w, volume: run ? 0.35 : 0.18, pitch: 1.3 }); return }
       const [s, c] = surface(w.x, w.z, p.y); ctx.audio.play(s, { at: w, volume: run ? 0.55 : 0.35, pitch: 0.95 + Math.random() * 0.15 })
       if (run && e === 'step') { if (s === 'step-grass') fx.grass(w, 2, velocity.x, velocity.z); else fx.dust(w, 2, 0.8, c) } else if (s === 'step-dirt' && Math.random() < 0.3) fx.dust(w, 1, 0.45, c)
-      if (s === 'step-dirt' && e === 'step') { const gy = ctx.space.groundAt(w.x, w.z, w.y); fx.print(w.x, gy, w.z, yaw, normalAt(w.x, w.z)) }
+      if ((s === 'step-dirt' || s === 'step-sand' || s === 'step-snow') && e === 'step') { const gy = ctx.space.groundAt(w.x, w.z, w.y); fx.print(w.x, gy, w.z, yaw, normalAt(w.x, w.z)) }
     } else if (e === 'shake') { fx.drops(w, 4, 1.05, 2.1) }
   }
   const setGround = () => { p.y = ctx.space.groundAt(p.x, p.z, p.y); grounded = true }
@@ -221,7 +223,7 @@ export function createPlayer(ctx: Ctx): Player {
 }
 export const playerSystem: System = {
   name: 'player',
-  setup(ctx) { ctx.save.slice('player', { save: () => ({ look: ctx.player.look, x: ctx.player.position.x, z: ctx.player.position.z, yaw: ctx.player.yaw, in: ctx.space.id }), load: d => { if (d.look) { ctx.player.setLook(d.look); chosen.look = true } if (d.in === 'world' && Number.isFinite(d.x + d.z)) ctx.player.teleport(d.x, d.z, d.yaw) } }) },
+  setup(ctx) { ctx.save.slice('player', { save: () => ({ look: ctx.player.look, x: ctx.player.position.x, z: ctx.player.position.z, yaw: ctx.player.yaw, in: ctx.space.id }), load: d => { if (d.in === 'world' && Number.isFinite(d.x + d.z)) ctx.player.teleport(d.x, d.z, d.yaw); if (d.look) { chosen.look = true; ctx.player.setLook(d.look) } /* last: a look that fails must not cost the place */ } }) },
   update(ctx, dt) { const p = ctx.player as Player; p.tick(dt); (ctx.cam as Cam).update(dt, p.near) },
 }
 /** Whether this save already has a look of its own. */

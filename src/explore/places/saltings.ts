@@ -1,6 +1,6 @@
 // The Saltings: a white headland with a lighthouse, a ring in the tide flat with a drowned stair in it, and the Makers' Tide Mirror on the shore.
 import * as THREE from 'three'
-import type { Collider, Ctx } from '../../core/types.ts'
+import type { Collider, Ctx, Held } from '../../core/types.ts'
 import { dev } from '../../core/dev.ts'
 import { wideReady, tide as level } from '../../world/wide/ground.ts'
 import { site as place } from '../../world/wide/plan.ts'
@@ -10,9 +10,10 @@ import { Batch, mix3, n3, type P3, Place, land, rgb } from '../kit.ts'
 import { L, poolMat, uber } from '../material.ts'
 import * as A from '../arch.ts'
 import { annulus, bronze, carve, drum, GLASS, horseshoe, PALE, studs } from '../makers.ts'
-import { ease, forget, gaze, over, part } from '../mend.ts'
+import { ease, forget, gaze, later, over, part } from '../mend.ts'
 import { glows } from '../fx.ts'
 import { tideMirror } from './tidemirror.ts'
+import { ninthUp } from './water.ts'
 import { found, reward, state } from '../state.ts'
 import { type Part, puzzle, use } from '../site.ts'
 
@@ -50,6 +51,14 @@ export function saltings(ctx: Ctx) {
   dev({ group: 'Go', label: 'The Saltings', find: 'sea lighthouse tide stair', actions: { Lighthouse: c => c.player.teleport(SALT.x + HEAD.x + 7, SALT.z + HEAD.z + 6, 2.6), Stair: c => c.player.teleport(SALT.x + RING.x, SALT.z + RING.z - 16, 0) } })
 }
 
+/**
+ * The great light. It turns by clockwork, comes to rest at one bearing on every round for a short sentence, and goes on.
+ * yaw: where it looks (radians, atan2(x, z)); gap: the bearing it waits at, over the flats to the fallen mirror; hold = true: it waits there when it comes to it, until let go.
+ * found 'sa-light': somebody has stopped it there by hand.
+ */
+export const light = { yaw: 0, gap: 0, speed: 0, /** resting at the gap */ get waits() { return rest > 0 }, hold: false, /** seconds of a wait */ rests: 4,
+  /** a paw or a wing on the wheel: it runs only while pushed */ hand: false, /** where a keeper stands to turn it, and beside the bench (world) */ wheel: new THREE.Vector3(), beside: new THREE.Vector3(), /** where the lamp is */ lamp: new THREE.Vector3(), /** go to the gap now, for a scene */ toGap: () => { light.yaw = light.gap - .5; rest = 0 } }
+let rest = 0
 /** White on white cliffs, a coral band, a stone stair wound round it, and a mirror that never stops turning: from the valley, a wink on the horizon. */
 function lighthouse(ctx: Ctx) {
   const p = new Place(ctx, 'lighthouse', SALT.x + HEAD.x, SALT.z + HEAD.z, 8610, 900, 120), b = p.b, G = HEAD.y, H = 15.5, R0 = 3.1, R1 = 2.05, R = (y: number) => R0 + (R1 - R0) * Math.pow(y / H, .8)
@@ -82,16 +91,64 @@ function lighthouse(ctx: Ctx) {
   b.push(Math.sin(.35) * (R0 - .06), .98, Math.cos(.35) * (R0 - .06), .35); A.door(p, 0, 0, 1.05, 2.15, '#2f7f8c', { glass: true }); b.pop(); b.push(Math.sin(.78) * (R0 + .05), .98, Math.cos(.78) * (R0 + .05), .78); A.lantern(p, 0, 2.1, .1, .8, { hang: true }); b.pop()
   b.pop()
   // the mirror: a clockwork table, a lamp, two dishes back to back with a bull's eye of ringed glass before each
-  const q = new Batch(8611); bronze(q, .5); q.lathe([[0, 0], [.62, 0], [.66, .06], [.66, .14], [.3, .2], [.14, .3], [.12, .62], [0, .62]], 0, 0, 0, 28); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; q.box(.09, .1, .07, Math.sin(a) * .68, .07, Math.cos(a) * .68, a) } q.use('glow', '#ffdf9a', { em: 1.6, v: 0 }); q.blob(.13, .22, .13, 0, 1.28, 0, { d: 4, amp: 0 })
-  for (const s of [0, Math.PI]) { q.push(0, 1.28, 0, s); q.push(0, 0, -.28, 0, Math.PI / 2); q.use('plain', '#f7ecd0', { rough: .12, em: .12, v: 0 }); q.lathe([[.02, -.16], [.3, -.12], [.55, 0], [.78, .2], [.8, .22], [.55, .03], [.3, -.09], [.02, -.13]], 0, 0, 0, 30); q.pop()
+  const q = new Batch(8611); bronze(q, .5); q.lathe([[0, 0], [.62, 0], [.66, .06], [.66, .14], [.3, .2], [.14, .3], [.12, .62], [0, .62]], 0, 0, 0, 28); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; q.box(.09, .1, .07, Math.sin(a) * .68, .07, Math.cos(a) * .68, a) }
+  const table = q.mesh(uber), o = new Batch(8612); table.position.set(0, G + H + .76, 0); p.attach(table)
+  o.use('glow', '#ffdf9a', { em: 1.6, v: 0 }); o.blob(.13, .22, .13, 0, 0, 0, { d: 4, amp: 0 })
+  for (const s of [0, Math.PI]) { const q = o; q.push(0, 0, 0, s); q.push(0, 0, -.28, 0, Math.PI / 2); q.use('plain', '#f7ecd0', { rough: .12, em: .12, v: 0 }); q.lathe([[.02, -.16], [.3, -.12], [.55, 0], [.78, .2], [.8, .22], [.55, .03], [.3, -.09], [.02, -.13]], 0, 0, 0, 30); q.pop()
     for (const r of [.2, .34, .47, .59, .7]) { q.use('glow', '#a8eadf', { em: .55, rough: .05, v: .02 }); q.tube(Array.from({ length: 33 }, (_, i) => [Math.sin(i / 32 * TAU) * r, Math.cos(i / 32 * TAU) * r, .62 + r * r * .1] as P3), .042, 5, false) } q.ball(.13, 0, 0, .62, 1, 2); bronze(q, .5); q.tube(Array.from({ length: 33 }, (_, i) => [Math.sin(i / 32 * TAU) * .79, Math.cos(i / 32 * TAU) * .79, .6] as P3), .035, 6, false); for (const x of [-.79, .79]) q.beam([x, 0, .6], [x * .9, 0, -.3], .05, .05); q.pop() }
-  const lens = q.mesh(uber); lens.position.set(0, G + H + .76, 0); p.attach(lens)
+  const lens = o.mesh(uber); lens.position.set(0, G + H + 2.04, 0); lens.rotation.order = 'YXZ'; p.attach(lens)
   // its light: two long soft fans at night, and by day a wink whenever a dish looks at you
   const beamMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uK: { value: 0 } }, vertexShader: 'varying float vL; varying vec3 vN2, vV; void main(){ vL = uv.y; vec4 e = modelViewMatrix*vec4(position,1.); vN2 = normalize(normalMatrix*normal); vV = normalize(-e.xyz); gl_Position = projectionMatrix*e; }', fragmentShader: 'varying float vL; varying vec3 vN2, vV; uniform float uK; void main(){ float f = pow(abs(dot(normalize(vN2), vV)), 1.6); gl_FragColor = vec4(vec3(1.,.86,.6)*f*pow(vL,2.2)*uK, 1.); }' })
-  const cone = new THREE.CylinderGeometry(.6, 7.5, 95, 20, 1, true).translate(0, -47.5, 0).rotateX(-Math.PI / 2 + .02), beams = new THREE.Group(); for (const s of [0, Math.PI]) { const m = new THREE.Mesh(cone, beamMat); m.rotation.y = s; m.castShadow = false; beams.add(m) } beams.position.set(0, G + H + 2.04, 0); p.attach(beams)
-  const wink = glows(1); p.attach(wink.mesh); wink.mesh.visible = true; const W = rgb('#fff3cf')
-  p.movers.push(c => { const a = c.time * .5; lens.rotation.y = beams.rotation.y = a; beamMat.uniforms.uK.value = c.clock.night * .5; beams.visible = c.clock.night > .03; const cam = c.cam.camera.position, dx = cam.x - p.ox, dz = cam.z - p.oz, d = Math.hypot(dx, dz), k = Math.pow(Math.abs(Math.cos(Math.atan2(dx, dz) - a)), 60); wink.set(0, 0, G + H + 2.04, 0, 1.4 + d * .022 * (.3 + k), W, .25 * c.clock.night + k * (.5 + .5 * c.clock.night)); wink.flush() })
-  p.use(Math.sin(-1.2) * (gr - .5), G + H + .6, Math.cos(-1.2) * (gr - .5), 1.5, 'Look out to sea', () => { const h = p.world(0, H + G + 1.6, 0); gaze(ctx, h.clone().add(new THREE.Vector3(3, 1.5, 5)), new THREE.Vector3(SALT.x + RING.x, 2, SALT.z + RING.z), 5, 40) })
+  const cone = new THREE.CylinderGeometry(.6, 7.5, 95, 20, 1, true).translate(0, -47.5, 0).rotateX(-Math.PI / 2 + .02), beams = new THREE.Group(); for (const s of [0, Math.PI]) { const m = new THREE.Mesh(cone, beamMat); m.rotation.y = s; m.castShadow = false; beams.add(m) } beams.position.set(0, G + H + 2.04, 0); beams.rotation.order = 'YXZ'; p.attach(beams)
+  const wink = glows(2); p.attach(wink.mesh); wink.mesh.visible = true; const W = rgb('#fff3cf')
+  // ---- it waits at one bearing, dips its head and looks over the flats at the mirror that fell on its face
+  const mx = SALT.x + MIRROR.x - p.ox, mz = SALT.z + MIRROR.z - p.oz, mir = Math.hypot(mx, mz), DIP = Math.atan2(G + H + 2.04 - MIRROR.y - 4, mir), lampAt = p.world(0, G + H + 2.04, 0); light.gap = Math.atan2(mx, mz); light.lamp.copy(lampAt); light.yaw = light.gap - 2
+  const toGap = () => ((light.gap - light.yaw) % TAU + TAU) % TAU, off = () => { const d = toGap(); return d > Math.PI ? d - TAU : d }
+  // after the Mirror wakes it throws the light on, inland: at every wait a long pale beam stands over the south of the valley
+  const inland = beamMat.clone(), far = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 30, 620, 20, 1, true).translate(0, -310, 0).rotateX(-Math.PI / 2), inland); far.position.set(mx, MIRROR.y + 7, mz); far.rotation.order = 'YXZ'; far.rotation.set(-.24, Math.atan2(44 - p.ox - mx, -22 - p.oz - mz), 0); far.frustumCulled = false; p.attach(far); let thrown = 0
+  // and what comes back from the ninth lantern at home, over the lowest place in the hills between: one small light, low down
+  const reply = new THREE.Vector3(); { const e = lampAt, dx = 60 - e.x, dz = -35 - e.z, D = Math.hypot(dx, dz); let up = -1; for (let t = 60; t < D; t += 6) up = Math.max(up, (land.h(e.x + dx * t / D, e.z + dz * t / D) + 1.5 - e.y) / t); reply.set(e.x + dx * 150 / D, e.y + (up + .012) * 150, e.z + dz * 150 / D) }
+  let hum: Held | null = null, push = false, idle = 0, asked = 1, drive = 0, tock = 0
+  const near = (d: number) => ctx.space.id === 'world' && ctx.player.position.distanceTo(lampAt) < d
+  p.movers.push((c, dt) => {
+    const d = toGap(), was = rest
+    if (light.hand) { // tons of glass: slow to start, slow to stop, and a worn place it likes to settle in
+      if (push && !(c.input.down('interact') && near(5))) push = false
+      drive = push ? Math.min(1, drive + dt * 1.1) : 0; const e = off(), well = Math.abs(e) < .3; if (push) light.speed += (.55 * drive * (well ? .55 : 1) - light.speed) * Math.min(1, dt * 1.6); else if (well && Math.abs(light.speed) < .22) light.speed += (e * 2.2 - light.speed) * Math.min(1, dt * 4); else light.speed *= Math.exp(-dt * 2.4)
+      light.yaw += light.speed * dt; const k = Math.floor(light.yaw / .16); if (k !== tock) { tock = k; if (!hum) c.audio.play('set', { at: lampAt, pitch: 1.5, volume: .3 }) }
+      idle = push || light.hold ? 0 : idle + dt; if (!push && Math.abs(off()) < .02 && Math.abs(light.speed) < .05) { light.yaw = light.gap; light.speed = 0; if (!rest) { rest = 1; settled() } } else if (push) rest = 0
+      if (idle > (rest ? 7 : 9) || !near(12)) { light.hand = false; if (rest) rest = .01 }
+    } else if (rest > 0) { light.speed = 0; if (!light.hold && (rest -= dt) <= 0) { rest = 0; light.yaw = light.gap + 1e-3 } } else {
+      const want = d < .5 ? .06 + .44 * Math.sqrt(d / .5) : .5; light.speed += (want - light.speed) * Math.min(1, dt * (want < light.speed ? 9 : .9)); if (light.speed * dt >= d) { light.yaw = light.gap; rest = light.rests } else light.yaw += light.speed * dt
+    }
+    if (rest > 0 && !was) { c.audio.play('set', { at: lampAt, pitch: .6, volume: .5 }); if (c.clock.night > .4 && near(110) && --asked <= 0) { asked = 4; c.audio.play('ask', { at: lampAt }) } } if (!near(130)) asked = 1
+    if (near(26) !== !!hum) { if (hum) { hum.stop(); hum = null } else hum = c.audio.held('lens') }
+    const a = light.yaw, dip = sm(.5, .02, Math.abs(off())) * DIP; table.rotation.y = lens.rotation.y = beams.rotation.y = a; lens.rotation.x = beams.rotation.x = dip; wheel.rotation.z = -a * 5
+    beamMat.uniforms.uK.value = c.clock.night * .5; beams.visible = c.clock.night > .03; const cam = c.cam.camera.position, dx = cam.x - p.ox, dz = cam.z - p.oz, D = Math.hypot(dx, dz), k = Math.pow(Math.abs(Math.cos(Math.atan2(dx, dz) - a)), 60); wink.set(0, 0, G + H + 2.04, 0, 1.4 + D * .022 * (.3 + k), W, .25 * c.clock.night + k * (.5 + .5 * c.clock.night)); { const u = ninthUp(); wink.set(1, reply.x - p.ox, reply.y + u * 2.4, reply.z - p.oz, 1.5 + u * 1.2, W, near(60) ? Math.min(1, u * 1.6) * c.clock.night : 0) } wink.flush()
+    hum?.set(Math.min(1, light.speed * 1.8), k); const up = found.has('work-tide') && rest > 0 ? 1 : 0; thrown += (up - thrown) * Math.min(1, dt * (up ? 1.6 : 1.1)); inland.uniforms.uK.value = thrown * c.clock.night * .75; far.visible = thrown * c.clock.night > .01
+  })
+  // ---- on the gallery: a brass wheel on the lantern's sill to turn it by, a worn pointer where it always stops, a bench for two, and the hatch down
+  const out = (a: number, r: number): [number, number] => [Math.sin(a) * r, Math.cos(a) * r], GA = light.gap, wa = GA + .95, sa = GA - 1.02, ha = GA + 1.9
+  b.push(0, G + H, 0); for (let i = 0; i < 48; i++) { const a = GA + i / 48 * TAU, q = out(a, LR + .155); bronze(b, i ? .25 : .95); b.push(q[0], .77, q[1], a); b.box(i % 4 ? .02 : .035, .02, i % 4 ? .07 : .11, 0, 0, 0); b.pop() }
+  { const q = out(GA, LR + .16); b.push(q[0], .78, q[1], GA); bronze(b, .95); b.prism([[-.13, 0], [.13, 0], [0, .3]], .05); b.push(0, -.38, .06); carve(b, 'water', .17, 'bronze', { w: .1 }); b.pop(); b.pop() }
+  const wq = out(wa, LR + .3); b.push(wq[0], 0, wq[1], wa); bronze(b, .3); b.box(.2, .34, .24, 0, .86, -.05, 0, 0, 0, .03); b.cyl(.045, .045, .26, 0, .98, .08, 12); b.pop(); b.pop()
+  const wb = new Batch(8613); bronze(wb, .8); wb.tube(Array.from({ length: 29 }, (_, i) => [Math.sin(i / 28 * TAU) * .36, Math.cos(i / 28 * TAU) * .36, 0] as P3), .028, 7, false); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; wb.beam([0, 0, 0], [Math.sin(a) * .35, Math.cos(a) * .35, 0], .03, .03) } wb.ball(.06, 0, 0, 0, 1, 2); wb.use('wood', '#8a5a34'); wb.tube([[0, .36, .02], [0, .36, .2]], .032, 7)
+  const wheel = new THREE.Group(), wm = wb.mesh(uber); wheel.add(wm); const hold = new THREE.Group(); hold.position.set(wq[0] + Math.sin(wa) * .24, G + H + .98, wq[1] + Math.cos(wa) * .24); hold.rotation.y = wa; hold.add(wheel); p.attach(hold); light.wheel.copy(p.world(...((q => [q[0], G + H, q[1]]) (out(wa, gr - .55)) as P3)))
+  const settled = () => {
+    ctx.audio.play('set', { at: lampAt, pitch: .45 }); idle = 0; if (found.has('sa-light')) { if (!found.has('work-tide')) ctx.ui.toast('It always comes to rest here, and looks over the flats at the round thing in the sand.'); return }
+    found.add('sa-light'); ctx.audio.play('done'); light.hold = true; const e = new THREE.Vector3(Math.sin(GA) * -3.4 + Math.cos(GA) * 1.5, 1.3, Math.cos(GA) * -3.4 - Math.sin(GA) * 1.5).add(lampAt); gaze(ctx, e, new THREE.Vector3(SALT.x + MIRROR.x, MIRROR.y + 2, SALT.z + MIRROR.z), 5.5, 38)
+    later(.9, () => ctx.ui.toast('It stops here, on every round. Out on the flats, just where it looks, something large and round lies on its face.', { kind: 'good' })); later(7, () => { light.hold = false })
+  }
+  p.use(...((q => [q[0], G + H + .6, q[1]]) (out(wa, LR + .6)) as P3), 1.7, () => light.hand ? (push ? null : rest ? null : 'Push it on (hold)') : 'Turn the great light (hold)', () => { if (!light.hand && !found.has('sa-light')) ctx.ui.toast('It is very heavy, and very willing. Somebody has put a small brass arrow on the sill. Let go when it points there.'); light.hand = push = true; drive = 0; rest = 0; idle = 0 }, 1)
+  // two can sit here, with the flats to the right and the whole way home on the left
+  { const q = out(sa, 2.42), BY = G + H; b.push(q[0], BY, q[1], sa); b.use('wood', '#4f8f95', { v: .06, moss: .04 }); for (let i = 0; i < 3; i++) b.box(1.5, .05, .14, 0, .4, -.2 + i * .16, 0, 0, 0, .015); for (let i = 0; i < 2; i++) b.box(1.5, .13, .04, 0, .62 + i * .19, -.32 - i * .03, 0, 0, 0, .015); b.use('metal', '#39474a', { rough: .5 }); for (const x of [-.62, .62]) { b.box(.05, .4, .4, x, .2, -.05, 0, 0, 0, .01); b.beam([x, .4, -.28], [x, .9, -.38], .04, .04) } b.pop(); p.solo(q[0], q[1], .3, BY - .1, BY + .3)
+    const side = (s: number): P3 => [q[0] + Math.cos(sa) * s, BY + .42, q[1] - Math.sin(sa) * s]; p.seat(...side(-.36), sa, 'Sit by the great light', 1.35); light.beside.copy(p.world(...side(.36))) }
+  // the hatch
+  const hq = out(ha, 2.3); b.push(hq[0], G + H, hq[1], ha); b.use('wood', '#7c5f42', { v: .08 }); for (let i = 0; i < 4; i++) b.box(.2, .05, .82, -.31 + i * .207, .02, 0, 0, 0, 0, .012); bronze(b, .6); b.box(.9, .03, .06, 0, .05, -.24); b.box(.9, .03, .06, 0, .05, .24); b.tube(Array.from({ length: 13 }, (_, i) => [Math.cos(i / 12 * Math.PI) * .1, .05 + Math.sin(i / 12 * Math.PI) * .09, .1] as P3), .016, 5, false); b.pop()
+  { const door = out(.35, R0 + 1.3), gal = out(ha + .35, 2.45), inside = () => { void import('../../house/index.ts').then(h => h.enterLighthouse(ctx, { door: { x: p.ox + door[0], z: p.oz + door[1], yaw: .35 }, gallery: { x: p.ox + gal[0], z: p.oz + gal[1], yaw: ha }, eye: { x: p.ox, y: Math.max(31.5, G + 6), z: p.oz, r: 4.2 } })) }
+    p.use(...((q => [q[0], G + 1.9, q[1]]) (out(.35, R0 + .1)) as P3), 1.9, 'Go in', inside, 1); p.use(hq[0], G + H + .3, hq[1], 1.25, 'Go down inside', inside) }
+  p.use(...((q => [q[0], G + H + .6, q[1]]) (out(GA - .1, gr - .5)) as P3), 1.1, 'Look out to sea', () => { const h = p.world(0, H + G + 1.6, 0); gaze(ctx, h.clone().add(new THREE.Vector3(3, 1.5, 5)), new THREE.Vector3(SALT.x + RING.x, 2, SALT.z + RING.z), 5, 40) }, -1)
+  dev({ group: 'Valley', label: 'The great light', find: 'lighthouse lens gap pell gallery lamp', state: () => `${light.hand ? 'by hand' : 'clockwork'}, ${rest > 0 ? 'waiting' : `${(toGap() * 57.3).toFixed(0)} degrees from the gap`}, ${found.has('sa-light') ? 'stopped by hand once' : 'never stopped by hand'}`, actions: { Go: c => { c.player.teleport(light.wheel.x, light.wheel.z, wa + Math.PI); c.player.position.y = G + H + .05 }, 'To the gap': () => light.toGap(), 'Wait there': () => { light.hold = !light.hold }, Forget: () => { found.delete('sa-light') } } })
   cottage(p, 9.4, -3.6, -.5)
   // thrift and sea kale in the turf, a low wall to keep hats in
   A.dryWall(p, [[-6, 9], [-1, 10.4], [5, 10.2], [10, 7.6]], .7, { cols: PALE }); A.skirt(p, 0, 0, 5.6, 22, { fern: .1, flowers: ['#e87fa5', '#f3b2c8', '#f6f0e6'], size: .8 }); A.skirt(p, 9, -3, 5, 22, { fern: .15, flowers: ['#e87fa5', '#f3d36b', '#f6f0e6'] })

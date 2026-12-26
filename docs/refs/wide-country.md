@@ -1,6 +1,6 @@
 # The wide country
 
-*Direction from the owner: a map about four times as big; areas that make sense beside each other; everything interesting, notable and obvious; puzzles, collectibles, crafts and activities tied into one larger scheme; ruins, sculptures, magical contraptions, curious creatures. The director owns this file.*
+*Direction from the owner: a map about four times as big; areas that make sense beside each other; everything interesting, notable and obvious; puzzles, collectibles, crafts and activities tied into one larger scheme; ruins, sculptures, magical contraptions, curious creatures. The director owns this file. Size, number of places, districts and threads: see [regions.md](regions.md), which is newer.*
 
 ## The one idea
 The game has always said it: at Blossom Walk **"it has been the last week of spring here for years."** That is not a joke, it is the plot. The year is stuck.

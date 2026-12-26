@@ -8,8 +8,9 @@ import { btn, el, esc, touch } from '../ui/dom.ts'
 import { padActive } from '../ui/hud.ts'
 import { uiIcon } from '../ui/icons.ts'
 import { ART, INK, paint } from './mapart.ts'
+import { paintWide, valleySheet } from './mapwide.ts'
 import { arrive, MAP_HALF, spot, spotIcon, spots, wideSheet, type Spot } from '../ui/widemap.ts'
-import { LANDS, WIDE } from '../world/lands.ts'
+import { LANDS, WIDE, WIDE_HALF } from '../world/lands.ts'
 import { journal } from '../ui/journal.ts'
 import { doings } from '../core/doings.ts'
 import { kiteIcon, PAW, placeIcon, youIcon } from './mapicons.ts'
@@ -112,7 +113,7 @@ async function walkTo(q: Poi | Spot) {
 // ------------------------------------------------------------------ the panel
 let view = { k: 1, x: 0, z: 0 }, pick: string | null = null, open: { cart: HTMLElement; root: HTMLElement; side: HTMLElement; inner: HTMLElement; sheet: HTMLElement; you: HTMLElement; way: HTMLElement; marks: Map<string, HTMLElement>; fresh: Set<string> } | null = null, sel: Sel = {}, laid: HTMLElement[] = []
 const seenOnMap = new Set<string>(), SIZE = MAP_HALF * 2, /** closer than this and names are in the way less than they help */ ZMAX = 5 * MAP_HALF / 256, pct = (v: number) => `${((v + MAP_HALF) / SIZE * 100).toFixed(3)}%`
-function finishArt() { if (art) return; painter ??= paint(); let r = painter.next(); while (!r.done) r = painter.next(); art = r.value }
+function finishArt() { if (art) return; painter ??= paint(); let r = painter.next(); while (!r.done) r = painter.next(); art = r.value; valleySheet(art) }
 let sheetC: HTMLCanvasElement | null = null
 export function openMap(at?: string, look?: { x: number; z: number }) {
   if (open && !look) { ctx.ui.close('map'); return }
@@ -164,7 +165,7 @@ function draw() {
   for (const [id, m] of o.marks) m.classList.toggle('on', id === pick)
   o.way.style.display = state.way ? '' : 'none'; if (state.way) { o.way.style.left = pct(state.way[0]); o.way.style.top = pct(state.way[1]) }
   for (const m of laid) m.remove(); laid = bigMarks((x, z, c) => { const m = el('div', 'mk ' + c); m.style.left = pct(x); m.style.top = pct(z); o.inner.append(m); return m }, sel, q => { sel = q; pick = null; draw() })
-  for (const d of doings) if (state.places.has(d.place) && shownAt(d.x, d.z) && (!d.when || d.when())) { const m = el('div', 'mk mk-do', `<i>${PAW}</i>`); m.style.left = pct(d.x); m.style.top = pct(d.z); m.title = d.text; o.inner.append(m); laid.push(m) }
+  for (const d of doings) if ((state.places.has(d.place) || spots().some(q => q.id === d.place)) && shownAt(d.x, d.z) && (!d.when || d.when())) { const m = el('div', 'mk mk-do', `<i>${PAW}</i>`); m.style.left = pct(d.x); m.style.top = pct(d.z); m.title = d.text; o.inner.append(m); laid.push(m) }
   o.side.innerHTML = ''; const n = state.places.size + spots().length, frac = explored()
   if ((sel.lead || sel.pin) && sidePage(o.side, sel, q => { if (q) sel = q; draw() })) { /* its page is laid out */ } else if (pick) {
     const q = known(pick), here = hereIn(q), h = q.id === 'home', bell = stops.find(t => t.id === q.id), D = moored(), also: [string, string][] = []
@@ -205,7 +206,11 @@ function drawMini() {
   const p = ctx.player.position, a = ctx.cam.yaw, s = MS / 2 / VIEW, c = Math.cos(a), n = Math.sin(a), W = mini.clientWidth || 148, R = W / 2 - 8, f = W / MS
   mx.setTransform(1, 0, 0, 1, 0, 0); mx.fillStyle = '#e9efe0'; mx.fillRect(0, 0, MS, MS)
   // up on the little map is the way the camera looks
-  if (art) { mx.setTransform(c * s, n * s, -n * s, c * s, MS / 2, MS / 2); mx.drawImage(shown, -HALF - p.x, -HALF - p.z, 512, 512) }
+  if (art) {
+    mx.setTransform(c * s, n * s, -n * s, c * s, MS / 2, MS / 2); const out = WIDE && Math.hypot(p.x, p.z) > 150
+    if (out) { mx.drawImage(wideSheet(), -WIDE_HALF - p.x, -WIDE_HALF - p.z, WIDE_HALF * 2, WIDE_HALF * 2); mx.save(); mx.beginPath(); mx.arc(-p.x, -p.z, 226, 0, 7); mx.clip() }
+    mx.drawImage(shown, -HALF - p.x, -HALF - p.z, 512, 512); if (out) mx.restore()
+  }
   mx.setTransform(1, 0, 0, 1, 0, 0)
   const pos = (x: number, z: number) => { const dx = x - p.x, dz = z - p.z; return [(dx * c - dz * n) * s, (dx * n + dz * c) * s] }
   const put = (i: HTMLImageElement, X: number, Z: number, r: number) => { const [x, y] = pos(X, Z); if (Math.hypot(x, y) < MS / 2 - 10 && i.complete && i.naturalWidth) mx.drawImage(i, MS / 2 + x - r, MS / 2 + y - r, r * 2, r * 2) }; for (const s of stops) if (shownAt(s.px, s.pz)) put(bellPic, s.px, s.pz, 14)
@@ -247,7 +252,7 @@ export const mapLoaded = () => { for (const p of state.places) seenOnMap.add(p);
 let lx = 1e9, lz = 1e9
 export function updateMap(c: Ctx, dt: number) {
   tick++
-  if (!art) { painter ??= paint(); const t0 = performance.now(); do { const r = painter.next(); if (r.done) { art = r.value; if (fogRev !== state.rev) soak(); F0.set(F1); develop(1); break } } while (performance.now() - t0 < 7) }
+  if (!art) { painter ??= paint(); const t0 = performance.now(); do { const r = painter.next(); if (r.done) { art = r.value; valleySheet(art); if (fogRev !== state.rev) soak(); F0.set(F1); develop(1); break } } while (performance.now() - t0 < 7) } else if (WIDE) paintWide(4)
   const p = c.player.position, out = c.space.id === 'world'
   if (out && Math.hypot(p.x - lx, p.z - lz) > 3) { lx = p.x; lz = p.z; uncover(p.x, p.z, 24 + clamp((p.y - 14) * .9, 0, 22)); for (const q of POIS) if (!state.places.has(q.id) && Math.hypot(p.x - q.x, p.z - q.z) < q.r) discover(q) }
   if (c.input.pressed('map') && (open || (!c.input.locked && !c.ui.openPanel) || c.ui.openPanel)) openMap()

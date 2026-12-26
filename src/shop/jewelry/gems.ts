@@ -233,8 +233,8 @@ void main(){
       col += spec(fract(k.x*.9+.35*dot(ax,rd)+.02)) * fl * smoothstep(0.,.12,sqrt(m2)-sqrt(m1)) * (l==0?1.9:1.);
     }
   }
-  col *= uLight; col += F*gemEnv(vRot*reflect(rd,n));
-  { float sp = dot(reflect(vRot*rd,wn),L); col += vec3(1.,.97,.9)*uLight*(1.5*smoothstep(.992,.9995,sp) + .22*smoothstep(.9,1.,sp)); }
+  col *= uLight; { vec3 e = gemEnv(vRot*reflect(rd,n)); col += F*e/(1. + .6*max(e.r,max(e.g,e.b))); } // the sun in it is a glint, not a hole
+  { float sp = dot(reflect(vRot*rd,wn),L); col += vec3(1.,.97,.9)*uLight*(.6*smoothstep(.994,.9995,sp) + .2*smoothstep(.9,1.,sp)); }
   gl_FragColor = vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
