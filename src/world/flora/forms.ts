@@ -3,7 +3,7 @@ import type { V } from './geo.ts'
 import type { Mass } from './crown.ts'
 export type Form = 'tall' | 'lean' | 'split' | 'open' | 'umbrella' | 'low' | FruitForm
 /** Pruned and hedge-grown shapes, used by fruit.ts. */
-export type FruitForm = 'vase' | 'spire' | 'tiers' | 'thicket' | 'briar' | 'skirt' | 'canes'
+export type FruitForm = 'vase' | 'spire' | 'tiers' | 'thicket' | 'briar' | 'skirt' | 'canes' | 'flag' | 'plume'
 export interface Shape { /** where the trunk forks, share of the height */ clear: number; big: Mass[]; /** main limbs */ forks: number; /** how far the trunk goes with its crown, 0..1 */ bend: number }
 /** x and z in crown half widths, y in tree heights, radius in crown half widths. */
 type Plate = [x: number, y: number, z: number, r: number, q: number]
@@ -35,6 +35,10 @@ const FORMS: Record<Form, { clear: number; forks: number; bend: number; plates: 
   skirt: { clear: 0.24, forks: 5, bend: 0.4, plates: [[0, 0.8, 0, 0.48, 0.7], [0.5, 0.66, 0.1, 0.38, 0.7], [0.86, 0.4, 0.16, 0.27, 0.8], [-0.46, 0.68, 0.24, 0.38, 0.7], [-0.84, 0.44, 0.2, 0.26, 0.8], [0.12, 0.6, 0.62, 0.35, 0.7], [-0.1, 0.62, -0.62, 0.35, 0.7], [0.3, 0.38, -0.82, 0.24, 0.8]] },
   // raspberry: a stand of separate upright canes, each nodding at the tip
   canes: { clear: 0.03, forks: 8, bend: 0, plates: [[0.1, 0.88, 0, 0.2, 1.3], [0.12, 0.5, 0.06, 0.2, 1.4], [0.56, 0.74, 0.1, 0.18, 1.3], [0.5, 0.4, 0.14, 0.18, 1.3], [0.94, 0.6, -0.1, 0.17, 1.2], [-0.42, 0.84, 0.14, 0.19, 1.3], [-0.4, 0.44, 0.1, 0.18, 1.3], [-0.88, 0.64, 0, 0.17, 1.2], [0.24, 0.62, 0.52, 0.18, 1.2], [-0.1, 0.6, -0.54, 0.18, 1.2], [0.6, 0.42, -0.5, 0.16, 1.1]] },
+  // shore pine: trunk and boughs run before the wind, the crown lies in flat shelves on the lee side, higher the further it goes
+  flag: { clear: 0.42, forks: 4, bend: 0.75, plates: [[0.2, 0.74, 0, 0.38, 0.42], [0.62, 0.84, 0.18, 0.4, 0.38], [1.04, 0.92, -0.06, 0.34, 0.36], [1.42, 0.95, 0.1, 0.22, 0.36], [0.66, 0.68, -0.34, 0.32, 0.36], [0.98, 0.72, 0.4, 0.27, 0.36], [-0.14, 0.58, 0.14, 0.2, 0.4]] },
+  // tamarisk: many wands from the ground, rising apart and falling over at the ends
+  plume: { clear: 0.06, forks: 7, bend: 0.1, plates: [[0.1, 0.86, 0, 0.26, 0.9], [0.5, 0.78, 0.14, 0.26, 0.8], [0.84, 0.54, 0.2, 0.23, 1], [-0.42, 0.8, 0.12, 0.26, 0.8], [-0.8, 0.52, 0, 0.23, 1], [0.08, 0.68, 0.6, 0.25, 0.8], [0.14, 0.42, 0.88, 0.2, 1], [0, 0.66, -0.58, 0.25, 0.8], [-0.1, 0.4, -0.86, 0.2, 1], [0.1, 0.4, 0, 0.3, 0.8]] },
 }
 export function shapeForm(form: Form, h: number, w: number, r: () => number): Shape {
   const f = FORMS[form], j = (a: number) => (r() - 0.5) * a, turn = r() * 6.283, c = Math.cos(turn), s = Math.sin(turn), at = (x: number, y: number, z: number): V => [(x * c - z * s) * w, y * h, (x * s + z * c) * w]

@@ -151,3 +151,8 @@ White and pale petals read as cool cream at night instead of violet (material.ts
 - Trees are shaken (5 pieces), bushes picked (4), both ripe again next day; tested for seven kinds. Saplings and blossom come from the same entry; seen for plum, cherry, rose and quince.
 - Blind judge, first version against the old trees: new plum (medium) and pear (high) taken. Naming 12 plants without help: 9 right at first guess, rose at second, sloe and walnut missed. Fruit hanging, leaflets and canes were changed afterwards and have not been judged again. No real photographs: the picture site refused us.
 - Cost on high, whole game: orchard view 2.44M (was 2.39M), hedge 2.46M (2.31M), garden 2.40M (unchanged). Near level 2,000 to 7,500 triangles a tree, middle 1,100 to 3,000, far 190.
+
+## The Saltings, on the bench (not in the game yet)
+`strand.ts`: `strandPlants()` (marram, sea lavender, samphire, glasswort, sea holly, sea kale) and `STRAND_TREES` (dune rose, tamarisk, shore pine, through the crown builder; `dress()` adds roses, hips and plumes). Three painted layers more (45 to 47), two growth forms (`flag`, `plume`).
+- Blind judge, one round: all nine named right at first guess, tamarisk with low certainty. Marks 2 to 6 of 10. Afterwards tamarisk, holly, kale, glasswort and the rose petals were rebuilt; that has been looked at by eye only.
+- Triangles near / middle / far: marram 3,800 / 1,060 / 290, lavender 8,000 / 630 / 40 / 2, glasswort 6,800 / 1,630 / 50, holly 2,500 / 270 / 40, kale 3,300 / 160 / 14, rose 8,900 / 2,600, tamarisk 4,000 / 2,200, pine 6,200 / 2,500. The near level ends at 3 to 5 m for the small ones.

@@ -4,7 +4,7 @@ import { Builder, MODE, hex, mix3, norm, type V } from './geo.ts'
 const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 /** Two axes across n. */
 export const frame = (n: V): [V, V] => { const u = norm(Math.abs(n[1]) > 0.98 ? [1, 0, 0] : [n[2], 0, -n[0]]); return [u, cross(n, u)] }
-export interface Blade { len: number; wid: number; /** angle from the out axis at the base and the tip */ e0: number; e1: number; /** edges lifted, share of width */ cup?: number; /** outer edge rolled back, share of width */ roll?: number; seg?: number; across?: number; c0: V; c1: V; prof?: (t: number) => number; /** wavy edge, metres */ ruf?: number; notch?: number; sway?: number; mode?: number; ao0?: number; phase?: number }
+export interface Blade { len: number; wid: number; /** angle from the out axis at the base and the tip */ e0: number; e1: number; /** edges lifted, share of width */ cup?: number; /** outer edge rolled back, share of width */ roll?: number; seg?: number; across?: number; c0: V; c1: V; prof?: (t: number) => number; /** wavy edge, metres */ ruf?: number; notch?: number; sway?: number; mode?: number; ao0?: number; phase?: number; /** no veins drawn on it */ bare?: boolean }
 export const oval = (t: number) => Math.sin(Math.PI * Math.pow(Math.min(1, t * 0.97 + 0.03), 0.8)) ** 0.75
 /** One petal or leaf: grows from c along `out`, curling toward `up`. uv.x above 2 tells the material to draw veins. */
 export function blade(b: Builder, c: V, out: V, up: V, q: Blade) {
@@ -12,7 +12,7 @@ export function blade(b: Builder, c: V, out: V, up: V, q: Blade) {
   for (let i = 0; i <= seg; i++) { const t = i / seg, e = q.e0 + (q.e1 - q.e0) * t, C = Math.cos(e), S = Math.sin(e), d: V = [out[0] * C + up[0] * S, out[1] * C + up[1] * S, out[2] * C + up[2] * S], n: V = [up[0] * C - out[0] * S, up[1] * C - out[1] * S, up[2] * C - out[2] * S], w = q.wid / 2 * pr(t), f = b.count, col = mix3(q.c0, q.c1, t)
     if (i) { const k = q.len / seg; x += d[0] * k; y += d[1] * k; z += d[2] * k }
     for (let j = 0; j <= X; j++) { const m = j / X * 2 - 1, lift = (q.cup ?? 0.15) * w * m * m - (q.roll ?? 0) * w * t * Math.max(0, Math.abs(m) - 0.55) ** 2 * 5 + (q.ruf ?? 0) * t * t * Math.sin(m * 5.3 + (q.phase ?? 0)) * Math.abs(m) - (q.notch ?? 0) * 0, back = (q.notch ?? 0) * t * t * t * (1 - Math.abs(m)) + 0.12 * q.len * m * m * t * t * (q.notch ? 0 : 1), tl = -2 * (q.cup ?? 0.15) * m
-      b.v([x + side[0] * w * m + n[0] * lift - d[0] * back, y + side[1] * w * m + n[1] * lift - d[1] * back, z + side[2] * w * m + n[2] * lift - d[2] * back], { n: norm([n[0] + side[0] * tl, n[1] + side[1] * tl, n[2] + side[2] * tl]), c: col, ao: (q.ao0 ?? 0.6) + (1 - (q.ao0 ?? 0.6)) * Math.min(1, t * 1.8), uv: [2.02 + 0.96 * j / X, t], sway: q.sway ?? 0, flutter: 0.006 * t, layer: L.solid, mode: q.mode ?? MODE.petal }) }
+      b.v([x + side[0] * w * m + n[0] * lift - d[0] * back, y + side[1] * w * m + n[1] * lift - d[1] * back, z + side[2] * w * m + n[2] * lift - d[2] * back], { n: norm([n[0] + side[0] * tl, n[1] + side[1] * tl, n[2] + side[2] * tl]), c: col, ao: (q.ao0 ?? 0.6) + (1 - (q.ao0 ?? 0.6)) * Math.min(1, t * 1.8), uv: q.bare ? [0.5, 0.5] : [2.02 + 0.96 * j / X, t], sway: q.sway ?? 0, flutter: 0.006 * t, layer: L.solid, mode: q.mode ?? MODE.petal }) }
     if (prev >= 0) for (let j = 0; j < X; j++) b.quad(prev + j, prev + j + 1, f + j + 1, f + j)
     prev = f }
 }

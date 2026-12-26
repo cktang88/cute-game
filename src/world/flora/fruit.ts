@@ -7,7 +7,7 @@ type Spec = (typeof SPEC)['oak']
 type Tint = [number, number, number]
 export interface FruitTree { name: string; like: Kind; tint: Tint; bloom: Tint; /** fruit width as hung, metres */ fruit: number; /** half the bunches a ripe tree shows */ n: number; /** how it hangs: pieces to a bunch, how far they lean over, 0 upright .. 1 */ hold?: { few: number; many: number; droop?: number }; spec: Spec; /** one shape is enough: turned and scaled, nobody sees twins */ single?: boolean; /** a bush: picked where it hangs, not shaken down */ bush?: boolean }
 /** Sizes are forest sizes; the orchard plants everything at 0.62 of them. */
-const spec = (h: number, w: number, form: Form, trunk: number, bark: number, col: string, spray: number, gap: number, len: number, o: Partial<Spec> = {}): Spec =>
+export const spec = (h: number, w: number, form: Form, trunk: number, bark: number, col: string, spray: number, gap: number, len: number, o: Partial<Spec> = {}): Spec =>
   ({ h, w, clear: 0.2, trunk, bark, barkCol: hex(col), moss: 0.3, roots: 5, lean: 0.05, twist: 0.25, twigs: true, forms: [form], ...o, sculpt: { rings: [[1, 0.5, 0, w * 0.45]], q: 0.8, spray, len, gap, hang: 0.55, stand: 0.6 } })
 export const FRUIT_TREES: Record<string, FruitTree> = {
   plum: { name: 'plum tree', like: 'beech', tint: [1.12, 1.06, 0.86], bloom: [1, 0.92, 1], fruit: 0.15, n: 34, hold: { few: 1, many: 2 }, spec: spec(6, 2.9, 'vase', 0.25, L.barkOak, '#6f5a58', L.twigPlum, 0.19, 0.5, { lean: 0.1, twist: 0.4 }) },
