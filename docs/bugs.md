@@ -214,3 +214,4 @@ Every activity of `src/play` was started with real keys and interrupted in eleve
 | P10 | While mining, the next E may go to a flower beside the rock | Strike the amber once, press E | 2 | gather | told |
 | P11 | The hero is out of the picture while a fish is reeled in; the stool by the falls is hard to find | Falls pool | 3 | fishing | told |
 | P12 | The bag's total does not count everything in it | Pick seed heads, open the bag | 3 | ui | told, not repeated |
+| P13 | When the wide country grew, the shell arch and its shells stayed behind on the old spot, in the water | Long Flats after the enlargement | 1 | play | fixed: they look for the flats on the map; `break.mjs 20 shells` |
