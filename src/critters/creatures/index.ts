@@ -5,6 +5,8 @@ import { dev } from '../../core/dev.ts'
 import { heightAt, waterAt } from '../../world/layout.ts'
 import { crabLamps, createCrabs, type Crabs } from './crabs.ts'
 import { createMossback, type Mossback } from './mossback.ts'
+import { createSheep, type Flock } from './sheep.ts'
+export { createSheep, type Flock, type Sheep, type SheepOptions } from './sheep.ts'
 import { createFrogs, type Frogs } from './frogs.ts'
 export { createFrogs, type Frogs, type Frog, type FrogOptions } from './frogs.ts'
 export { createMossback, type Mossback } from './mossback.ts'
@@ -12,7 +14,7 @@ export { createCrabs, type Crabs, type SmallLight, type LightKind } from './crab
 
 type Critter = CritterRig & { dispose(): void }
 const row: Critter[] = []
-let trial: Crabs | null = null, hill: Mossback | null = null, choir: Frogs | null = null
+let trial: Crabs | null = null, hill: Mossback | null = null, choir: Frogs | null = null, flock: Flock | null = null
 /** A moss-back asleep at the edge of Hushwood. */
 export function tryMossback(ctx: Ctx, x = -60, z = 20, yaw = 1) { hill?.dispose(); return hill = createMossback(ctx, { x, z, yaw, r: 60 }) }
 /** Seven crabs on the sand of the lake, with a row to stand in and three lights to find. */
@@ -26,6 +28,8 @@ export function tryFrogs(ctx: Ctx, x = 40, z = -33.5) {
   choir?.dispose(); const seats: { x: number; z: number }[] = []; for (let r = 0; r < 9 && seats.length < 5; r += 0.5) for (let a = 0; a < 6.28 && seats.length < 5; a += 0.5 / Math.max(0.5, r)) { const X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, d = waterAt(X, Z) - heightAt(X, Z); if (d > 0.1 && d < 0.34 && seats.every(s => Math.hypot(s.x - X, s.z - Z) > 0.95)) seats.push({ x: X, z: Z }) }
   return choir = createFrogs(ctx, { seats, notes: [7, 0, 16, 4, 12].slice(0, seats.length), awake: () => 1 })
 }
+/** Seven thistle sheep on the green, and a corner of it that is their fold. */
+export function trySheep(ctx: Ctx, x = -6, z = 46) { flock?.dispose(); return flock = createSheep(ctx, { x, z, r: 9, count: 7, fold: { x: x + 15, z: z + 4, r: 4 }, windy: () => 0.8 }) }
 export const creatureSystem: System = {
   name: 'creatures',
   setup(ctx) {
@@ -39,8 +43,10 @@ export const creatureSystem: System = {
       'Send them home': () => { for (const k of row.splice(0)) { k.root.removeFromParent(); k.dispose() } } } })
     dev({ group: 'Creatures', label: 'Bell frogs, on the lake shore', find: 'drowned wood frog note tune sing lily', state: () => choir ? choir.tuned ? 'In tune' : choir.held ? 'You carry one' : 'Out of tune' : 'Nobody called', actions: {
       Call: async c => { if (c.space.id !== 'world') await c.enter('world', 42.5, -31.6, -1.35); else c.player.teleport(42.5, -31.6, -1.35); tryFrogs(c) }, Sing: () => choir?.sing(), 'Send them home': () => { choir?.dispose(); choir = null } } })
+    dev({ group: 'Creatures', label: 'Thistle sheep, on the green', find: 'heath flock wool float wind herd', state: () => flock ? `${flock.home} of ${flock.flock.length} in the fold` : 'Nobody called', actions: {
+      Call: async c => { if (c.space.id !== 'world') await c.enter('world', -6, 40, 0); else c.player.teleport(-6, 40, 0); trySheep(c) }, 'Send them home': () => { flock?.dispose(); flock = null } } })
     dev({ group: 'Creatures', label: 'A moss-back, where you stand', find: 'elderwood hill moss sing hum', state: () => hill ? hill.up > 0.5 ? 'Up and about' : hill.wake > 0.3 ? 'Awake' : 'Asleep' : 'Nobody called', actions: {
       Call: async c => { if (c.space.id !== 'world') await c.enter('world', -60, 20, 0); const p = c.player.position, a = c.player.yaw; tryMossback(c, p.x + Math.sin(a) * 7, p.z + Math.cos(a) * 7, a + Math.PI) }, Hum: () => hill?.hum(), 'Send it home': () => { hill?.dispose(); hill = null } } })
   },
-  update(ctx, dt) { trial?.update(dt); hill?.update(dt); choir?.update(dt); for (const k of row) { k.lookAt(ctx.player.position); k.update(dt, { speed: 0, grounded: true }) } },
+  update(ctx, dt) { trial?.update(dt); hill?.update(dt); choir?.update(dt); flock?.update(dt); for (const k of row) { k.lookAt(ctx.player.position); k.update(dt, { speed: 0, grounded: true }) } },
 }

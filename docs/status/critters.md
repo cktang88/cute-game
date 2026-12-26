@@ -29,6 +29,13 @@ Checked in water, leaving it, gliding, climbing, slopes, hops, the village and t
 - Judged blind once (craft 5, style 6, appeal 7), then rebuilt where it said: the throat swells out of the skin instead of a ball in front, four round toes, contact shadows, damp mottled skin, held in a real hug. Not judged again.
 - **Arms that carry:** `rig.arms = [left, right]`, places in the body's own space; the legs go on walking. For a lantern, a plank, a basket.
 
+## Thistle sheep (new, for Harrow Heath)
+
+`createSheep(ctx, { x, z, r, count, fold?, windy? })` from `src/critters/creatures/index.ts`. Wool of thistledown; every step is half a flight, and a gust carries them off a little way with their eyes shut (`windy`: 0 still .. 1 as strong as the heath can be). They make way for whoever walks at them, so a flock can be **driven**, or one is **picked up over the head**: it does instead of the umbrella, and jumps last three times as long. Inside `fold` they stay, wind or not: event `sheep-home` { flock, home, of }. `node tools/sheep.mjs` tries all of it. Developer mode: Creatures, "Thistle sheep, on the green".
+- For whoever builds the heath: the sheep of the first week (Tilly's yard) is `count: 1`.
+- **audio:** a small, breathy bleat would be welcome: `play('baa', { pitch })`. Until then they rustle.
+- Judged blind once (craft 5, style 6, appeal 7), then reworked where it said: tufts, ruff and cap, leaf ears, a lamb's muzzle. Not judged again.
+
 ## Faces (parked by the director's order)
 Last blind round: appeal 6 to 7.5, nobody mad; owl a little sad, cat and mouse slightly eerie. Open: smoother eye outlines, real paws, one treatment of fur, faces that differ in lid and brow, a "happy" that is a performance, arms that swing past the body.
 
