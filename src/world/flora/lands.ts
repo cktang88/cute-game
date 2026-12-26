@@ -137,20 +137,23 @@ function sowLand(land: LandId, gl: THREE.WebGLRenderer, scene: THREE.Scene, coll
     if (!done.has(key)) { for (const c of own) colliders.delete(c); return } // walked away meanwhile
     if (own.length) bodies.set(key, own); if (b.n) { const p = pools.get(R.id)!; p.tiles.set(key, new Float32Array(b.a)); dirty.add(p); if (f.n) { const q = afar[R.giant ? 1 : 0]; q.tiles.set(key, new Float32Array(f.a)); dirty.add(q) } } }
   const drop = (key: string) => { done.delete(key); const R = RULES[+key.split(',')[0]], q = R.far ? afar[R.giant ? 1 : 0] : null; for (const c of bodies.get(key) ?? []) colliders.delete(c); bodies.delete(key); const p = pools.get(R.id)!; if (p.tiles.delete(key)) dirty.add(p); if (q?.tiles.delete(key)) dirty.add(q) }
+  /** What makes the place comes first: giants count as five times nearer than they are, other trees as twice. */
+  const RANK = RULES.map(q => q.giant ? 0.2 : q.far ? 0.5 : 1), FIRST = Math.min(...RANK)
   /** Nearest thing still to do, or null. */
   const next = (x: number, z: number): [number, number, number] | null => { let best: [number, number, number] | null = null, bd = 1e9; const I = Math.floor(x / TILE), J = Math.floor(z / TILE), n = Math.ceil(REACH.big / TILE)
-    for (let j = J - n; j <= J + n; j++) for (let i = I - n; i <= I + n; i++) { const d = Math.hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z); if (d > REACH.big || d >= bd) continue; for (let ri = 0; ri < RULES.length; ri++) if ((RULES[ri].far || RULES[ri].reach || d < REACH.small) && !done.has(ri + ',' + i + ',' + j)) { best = [ri, i, j]; bd = d; break } } return best }
+    for (let j = J - n; j <= J + n; j++) for (let i = I - n; i <= I + n; i++) { const d = Math.hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z); if (d > REACH.big || d * FIRST >= bd) continue; for (let ri = 0; ri < RULES.length; ri++) if (d * RANK[ri] < bd && (RULES[ri].far || RULES[ri].reach || d < REACH.small) && !done.has(ri + ',' + i + ',' + j)) { best = [ri, i, j]; bd = d * RANK[ri] } } return best }
   const near = (x: number, z: number, far = 180) => { for (let a = 0; a < 25; a++) { const R = a ? far * (a % 3 + 1) / 3 : 0; if (lands(x + Math.cos(a * 0.262) * R, z + Math.sin(a * 0.262) * R, w)[land] > 0) return true } return false }
   /** Far from this land: its plants leave the graphics card too. */
   const leave = () => { for (const key of done) drop(key); job = null; for (const p of [...pools.values(), ...afar]) p.dispose(); for (const s of sheets) s.dispose(); sheets = []; pools.clear(); dirty.clear(); afar = []; state = 'idle'; idle = 60 }
   /** the ground close by is still empty, as after a journey: then sowing may take a larger share of a frame */ let bare = false
-  let idle = 0, lx = 1e9, lz = 1e9, job: Generator<void, void, void> | null = null, seen = -1
+  let idle = 0, lx = 1e9, lz = 1e9, clock = 0, job: Generator<void, void, void> | null = null, seen = -1
   return {
     step(x, z, cleared = 0) {
       if (state !== 'ready') { if (state === 'idle' && --idle < 0) { idle = 60; if (near(x, z)) grow() } return }
       if (Math.hypot(x - lx, z - lz) > 8) { lx = x; lz = z; idle = 0; if (!near(x, z, 330)) { leave(); return } for (const key of done) { const [ri, i, j] = key.split(',').map(Number); if (Math.hypot((i + 0.5) * TILE - x, (j + 0.5) * TILE - z) > (RULES[ri].far || RULES[ri].reach ? REACH.big : REACH.small) + 24) drop(key) } }
       if (seen !== cleared) { if (seen >= 0) { for (const key of done) drop(key); idle = 0 } seen = cleared }
-      if (idle >= 0) { const t0 = performance.now(); while (performance.now() - t0 < (bare ? 4.5 : 1.2)) { if (!job) { const q = next(x, z); if (!q) { idle = -1; bare = false; break } bare = Math.hypot((q[1] + 0.5) * TILE - x, (q[2] + 0.5) * TILE - z) < 70; job = sow(RULES[q[0]], ...q) } if (job.next().done) job = null } }
+      const now = performance.now(), slow = Math.min(120, now - clock); clock = now // a slow machine has few frames, so each does more
+      if (idle >= 0) { const t0 = performance.now(), most = bare ? Math.max(4.5, slow * 0.3) : 1.2; while (performance.now() - t0 < most) { if (!job) { const q = next(x, z); if (!q) { idle = -1; bare = false; break } bare = Math.hypot((q[1] + 0.5) * TILE - x, (q[2] + 0.5) * TILE - z) < (RULES[q[0]].far ? 170 : 70); job = sow(RULES[q[0]], ...q) } if (job.next().done) job = null } }
       for (const p of dirty) { p.settle(); dirty.delete(p); break } },
     async all(x, z) { if (!near(x, z, 330)) { if (state === 'ready') leave(); return } if (state === 'idle') grow(); if (state !== 'ready') await new Promise<void>(f => wake.push(f)); for (let q = next(x, z); q; q = next(x, z)) for (const _ of sow(RULES[q[0]], ...q)); for (const p of dirty) p.settle(); dirty.clear() },
     count: () => Object.fromEntries([...pools].map(([k, p]) => [k, p.count2()])),
