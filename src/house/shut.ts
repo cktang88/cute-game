@@ -8,7 +8,7 @@ import { WIDE, land } from '../world/lands.ts'
 import { poi } from '../world/layout.ts'
 import { FURN } from './items/index.ts'
 /** Where the things builders ask for lie about, and how petals are come by. */
-export const WAYS: Record<string, string> = { petals: 'Petals come from selling at your stall on the green, from requests on the notice board there, and from Nettle, who buys most things.', driftwood: 'Driftwood lies along the water.', riverstone: 'River stones lie on the banks.', feather: 'Feathers lie in the meadows, more of them near the woods.', silver: 'Silver is sold from Nettle\'s cart, and shows in the rock at the seams.' }
+export const WAYS: Record<string, string> = { petals: 'Petals come from your stall on the green, from orders on the notice board there, from looking after guests in the tearoom, and from Nettle, who buys most things.', driftwood: 'Driftwood lies along the water.', riverstone: 'River stones lie on the banks.', feather: 'Feathers lie in the meadows, more of them near the woods.', silver: 'Silver is sold from Nettle\'s cart, and shows in the rock at the seams.' }
 /** Is it in the catalogue? 'no' while its land is still being built, 'shut' until somebody has been there. What is owned already is asked nothing. */
 export const offered = (id: string): 'yes' | 'shut' | 'no' => FURN.get(id)!.col !== 'Saltings' || settings.dev || found.has('saltings') ? 'yes' : WIDE ? 'shut' : 'no'
 /** The bench's card in the house's hands: the words, and the place on the map. `leave` puts away what is open first. */
