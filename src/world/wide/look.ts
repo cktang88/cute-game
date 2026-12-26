@@ -2,22 +2,11 @@
 import * as THREE from 'three'
 import { clamp, fbm, lerp, noise, smooth } from '../maths.ts'
 import { landAt, WIDE_HALF, WIDE_SIZE, type LandId } from '../lands.ts'
-import { cliffAt, shoreZ, SITES } from './plan.ts'
+import { cliffAt, shoreZ } from './plan.ts'
+import { duneAt, wideForest, wideSlope } from './soil.ts'
 import { roadDist, STEP, streamLevel, WGRID, wideGrid, wideHeight } from './ground.ts'
 
-const N = WIDE_SIZE / STEP, w = landAt(0, 0)
-const slope = (x: number, z: number) => { const a = wideHeight(x - 2, z) - wideHeight(x + 2, z), b = wideHeight(x, z - 2) - wideHeight(x, z + 2); return 1 - 4 / Math.hypot(a, 4, b) }
-/** 0..1: dune sand, blown up behind the beach. */
-export const duneAt = (x: number, z: number) => smooth(250, 282, x) * (1 - smooth(372, 412, x)) * smooth(330, 352, z) * smooth(20, -4, z - shoreZ(x))
-/** 0..1 how thickly trees should stand in the outer lands. Flora sows by it; ground, light and map read it. */
-export function wideForest(x: number, z: number) {
-  const h = wideHeight(x, z), l = streamLevel(x, z); if (h < (l > 0 ? l + 0.3 : 0.5)) return 0
-  landAt(x, z, w); const n = fbm(x * 0.016 + 40, z * 0.016 + 11, 3), stand = smooth(0.44, 0.62, n)
-  let f = w.elderwood * (0.55 + 0.45 * stand) + w.drowned * 0.5 * stand + w.whitecap * 0.75 * smooth(0.48, 0.62, n) * smooth(104, 78, h) + w.heath * 0.12 * smooth(0.6, 0.7, n) + w.valley * 0.8 * stand
-  f *= smooth(0.42, 0.25, slope(x, z)) * smooth(2.5, 6.5, roadDist(x, z))
-  for (const s of SITES) { const d = Math.hypot(x - s.x, z - s.z), r = Math.max(s.flat, 7); if (d < r * 1.5) f *= smooth(r * 0.85, r * 1.5, d) }
-  return clamp(f, 0, 1)
-}
+const N = WIDE_SIZE / STEP, w = landAt(0, 0), slope = wideSlope
 let F: Float32Array | null = null
 /** wideForest on an 8 m grid. */
 function forests() { if (F) return F; const n = N / 4 + 1; F = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) F[j * n + i] = wideForest(i * 8 - WIDE_HALF, j * 8 - WIDE_HALF); return F }

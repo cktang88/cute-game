@@ -12,7 +12,8 @@ import { CONTACT_GLSL, contactUniforms } from './contact.ts'
 import { growForest } from './gorge.ts'
 import { landAt, WIDE, WIDE_SIZE } from './lands.ts'
 import { STEP, streamLevel, WGRID, wideGrid } from './wide/ground.ts'
-import { duneAt, wideColour, wideNormals } from './wide/look.ts'
+import { wideColour, wideNormals } from './wide/look.ts'
+import { duneAt } from './wide/soil.ts'
 import { cliffAt, shoreZ } from './wide/plan.ts'
 
 const CH = 64
@@ -123,7 +124,7 @@ vec3 terrainAlbedo(){
     #ifdef WIDE
     { // red beds in the Amberlands, one colour lying on another; white chalk with lines of flint by the sea
       float ly = vW.y * .42 + (tF(p * .035) - .5) * 5., la = fract(ly * .23), lb = tN(vec2(ly * 1.7, 3.)); vec3 red = mix(vec3(.46, .17, .085), vec3(.66, .34, .17), smoothstep(.2, .7, lb)); red = mix(red, vec3(.76, .58, .40), smoothstep(.72, .80, la) * smoothstep(1., .92, la)); red = mix(red, vec3(.34, .10, .07), smoothstep(.36, .42, la) * smoothstep(.56, .50, la) * .7);
-      rc = mix(rc, red * (.8 + .4 * st), vLb.y); float fl = smoothstep(.86, .95, fract(vW.y * .36 + (m1 - .5) * .7)) * smoothstep(.42, .6, m3); vec3 chalk = mix(vec3(.80, .79, .74), vec3(.90, .885, .84), st) * mix(vec3(1.), vec3(.93, .95, .84), smoothstep(.5, .8, m2) * .6); rc = mix(rc, mix(chalk, vec3(.20, .20, .21), fl * .75), vLb.w); }
+      rc = mix(rc, red * (.8 + .4 * st), vLb.y); float fl = smoothstep(.86, .95, fract(vW.y * .36 + (m1 - .5) * .7)) * smoothstep(.42, .6, m3); vec3 chalk = mix(vec3(.55, .545, .52), vec3(.66, .65, .62), st) * mix(vec3(1.), vec3(.93, .95, .84), smoothstep(.5, .8, m2) * .6); rc = mix(rc, mix(chalk, vec3(.20, .20, .21), fl * .75), vLb.w); }
     #endif
     float pz = smoothstep(.16, .74, r.z), bz = smoothstep(.2, .7, big.z); rc *= mix(.9, mix(.86, .34 + .92 * pz, .18 + .82 * mid) * mix(.42 + .92 * bz, .80 + .32 * bz, mid), CALM); rc = mix(rc, rc * vec3(1.16, .98, .80), smoothstep(.45, .7, r.w)); rc = mix(rc, rc * vec3(.74, .88, 1.12), smoothstep(.55, .3, big.w) * .7);
     #ifdef CLIFF
@@ -170,7 +171,7 @@ vec3 terrainAlbedo(){
   #ifdef WIDE
   sn *= vLa.w; sn = max(sn, smoothstep(.36, .60, vLa.w + (m1 - .5) * .34 + (m2 - .5) * .24) * smoothstep(.56, .80, N.y + (m2 - .5) * .10) * (1. - .55 * (1. - smoothstep(.8, 2.2, path + (m2 - .5)))));
   #endif
-  if (sn > .01){ col = mix(col, vec3(.80, .85, .93) * (.93 + .1 * m3), sn); Nw = normalize(mix(Nw, N, sn * .7)); tRough = mix(tRough, .62, sn); tAO = mix(tAO, 1., sn); n2 *= 1. - sn; }
+  if (sn > .01){ col = mix(col, SNOW * (.93 + .1 * m3), sn); Nw = normalize(mix(Nw, N, sn * .7)); tRough = mix(tRough, .62, sn); tAO = mix(tAO, 1., sn); n2 *= 1. - sn; }
   tAO *= 1. - .55 * ct.x * ct.x;
   tNrm = normalize(Nw + vec3(n2.x, 0., n2.y) * smoothstep(.1, .5, Nw.y)); tAO *= mix(1., .62 + .5 * smoothstep(.05, .6, h), near * (1. - rockW) * .8);
   return col;
@@ -183,7 +184,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
     Object.assign(s.uniforms, groundUniforms, contactUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms }, wide ? { uNrm: { value: wideNormals() }, uGroundTex: { value: wideColour() } } : {})
     s.defines = { ...(s as any).defines }
     const D = backdrop ? '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define BIGN 1.1\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : '#define BSC .125\n#define BIGN .45\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
-    const LAND = wide ? '#define WIDE\n#define ALP (vLa.w + vLb.x * .4)\n#define MOSSY (1. - max(vLb.y, vLb.w))\nvarying vec4 vLa, vLb; varying vec2 vLv;\n' : '#define ALP 1.\n#define MOSSY 1.\n', colour = wide ? COLOR.replaceAll(`/ ${WORLD_SIZE}.0`, `/ ${WIDE_SIZE}.0`) : COLOR
+    const LAND = wide ? '#define WIDE\n#define SNOW mix(vec3(.80, .85, .93), mix(vec3(.50, .58, .72), vec3(.64, .69, .76), smoothstep(.3, .7, m1 * .6 + m2 * .4)), vLa.w)\n#define ALP (vLa.w + vLb.x * .4)\n#define MOSSY (1. - max(vLb.y, vLb.w))\nvarying vec4 vLa, vLb; varying vec2 vLv;\n' : '#define SNOW vec3(.80, .85, .93)\n#define ALP 1.\n#define MOSSY 1.\n', colour = wide ? COLOR.replaceAll(`/ ${WORLD_SIZE}.0`, `/ ${WIDE_SIZE}.0`) : COLOR
     s.vertexShader = (wide ? 'attribute vec4 aLa, aLb; attribute float aLv; varying vec4 vLa, vLb; varying vec2 vLv;\n' : '') + (cliff ? 'attribute vec2 aRock; varying vec2 vRock;\n' : '') + 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (wide ? 'vLa = aLa; vLb = aLb; vLv = vec2(aLv);\n' : '') + (cliff ? 'vRock = aRock;\n' : '') + 'vW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')
     s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + LAND + (prop ? '#define PROP\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + colour)
       .replace('#include <map_fragment>', 'diffuseColor.rgb = terrainAlbedo();')
