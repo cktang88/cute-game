@@ -17,7 +17,7 @@ import { bit, open, pellSays, type Tell } from './pell.ts'
 import { AT_STONE, HALF, LETTER, SITTING, STILL, STONES } from './people/cottage.ts'
 import { PLACES } from './places.ts'
 import { did, h, person, S, warm } from './state.ts'
-import { arrivals, registerMet, reward, speak, specials } from './talk.ts'
+import { easy, arrivals, registerMet, reward, speak, specials } from './talk.ts'
 
 const has = (k: string) => S.did.includes(k), BOTTLE = { x: 364, z: 600 }, HOUSE = { x: 183.4, z: 544.4, yaw: -0.5 }, WALK = 4.4, RUN = 8.8
 /** The road from the crossing to the lighthouse, as wide/plan.ts lays it. */
@@ -94,10 +94,10 @@ export function setupCottage(ctx: Ctx) {
   use(WINDOW, 1.9, () => has('mi-letter') ? null : stuck ? 'Try the window again' : 'Open the window', () => { c.audio.play('place', { pitch: stuck ? 1 : 0.6 }); if (!stuck) { stuck = true; c.ui.toast('It sticks a little. There is an envelope behind the glass.'); return } did('mi-letter'); show(); leads.refresh(); c.save.write(); c.ui.toast('And then it does not. On the envelope: "Miss Dorrit, who is going to live here."', { kind: 'good', title: 'An envelope' }) }, 1.2, 1.2)
   AT.forEach((q, i) => use(q, 1.7, () => 'Read the stone', () => c.ui.toast(`"${MINUTES[i]}. ${runs(MINUTES[i])} if you run." ${has('mi-whole') ? 'It is where her map says it is.' : AT_STONE.first}`), 0.6, -0.5))
   use(BESIDE, 1.6, () => c.player.state === 'sit' ? null : 'Sit by the red door', () => c.player.sit(V(BESIDE, 0.44), HOUSE.yaw), 0.44, -0.6)
-  arrivals.push(b => b.v.id === 'dorrit' && (has('mi-half') && !has('mi-whole') || has('mi-letter') && !has('mi-done')) ? () => meet(b) : null)
+  arrivals.push(b => b.v.id === 'dorrit' && (has('mi-half') && !has('mi-whole') || has('mi-letter') && !has('mi-done')) ? easy(() => meet(b)) : null)
   // on the bench she speaks of nothing else: one of three a Friday, and otherwise a word
   specials.unshift((x, b) => { if (b.v.id !== 'dorrit' || b.stop?.at !== 'cottage' || !has('mi-done')) return null; const i = SITTING.findIndex((_, i) => !has('mi-f' + i)), today = 'mi-day' + Math.floor(x.clock.day)
-    return async () => { if (i < 0 || has(today)) { await speak(x, b, [STILL[Math.floor(x.clock.day + x.clock.hour * 4) % STILL.length]]); return } const q = SITTING[i], a = q.ask[await speak(x, b, q.say, q.ask.map(a => a[0]))]; S.did = S.did.filter(k => !k.startsWith('mi-day')); did('mi-f' + i); did(today); warm('dorrit', a[2] ?? 3); await speak(x, b, a[1]) } })
+    return easy(async () => { if (i < 0 || has(today)) { await speak(x, b, [STILL[Math.floor(x.clock.day + x.clock.hour * 4) % STILL.length]]); return } const q = SITTING[i], a = q.ask[await speak(x, b, q.say, q.ask.map(a => a[0]))]; S.did = S.did.filter(k => !k.startsWith('mi-day')); did('mi-f' + i); did(today); warm('dorrit', a[2] ?? 3); await speak(x, b, a[1]) }) })
   pellSays.push(() => has('mi-letter') && !has('mi-pell') ? async (say: Tell) => { await bit(say, STONES); did('mi-pell') } : null)
 }
 let slow = 0

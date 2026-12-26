@@ -158,3 +158,7 @@ Fixed since: H16 to H18. A drag looks round unless it starts on the chosen piece
 Not ours: wheels of the flower cart by the hammock, Dorrit says Bramble House to everybody.
 All four starting houses, and Bramble House fully built, were walked by `src/house/dev/pockets.mjs [house|all] [full]`: every pocket, seat and bed can be left, each floor is one walkable area. tools/player.mjs keeps real photographs now.
 Next: a small step on the gamepad, with ui.
+
+**Third fresh player** (real keys and mouse, low setting, before these fixes): hanging a picture 9, moving furniture 8, walking 7, looking round 6, photographs 5.
+- Fixed: H23 to H25; E gets up from a seat; arrows move the chosen piece (WASD still looks round); the card goes to the left when the piece is on the right; a turn that skips a direction says so; the key help follows the room.
+- Open: the indoor maple (H26); the panels take about half the height; Lens and Tilt bars do not fill; the camera bar lies over the bottom of the frame; long catalogue names are cut.

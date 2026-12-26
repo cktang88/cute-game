@@ -19,7 +19,7 @@ export const DOWNS_DEFS: [string, ItemDef['category'], string, number, number, s
   ['shepherds-crown', 'material', 'Shepherd\'s crown', 38, 2, '#c9b28e', 'A sea urchin that turned to stone and was found by sheep. On a windowsill it is said to keep the milk sweet. The stall pays well for it.'],
   ['lark-feather', 'material', 'Lark feather', 12, 1, '#b98f62', 'It fell a long way, singing. For a shelf, or the stall.'],
 ]
-const RIND = C('#efe7d6'), DARK = C('#23282e')
+const RIND = C('#d3ccbd'), DARK = C('#23282e')
 function cap(s: Sculpt, m: THREE.Matrix4, r: number, k: number, open: number) {
   s.with(m, () => {
     s.tube([[0, -0.03, 0], [0.01, r * 0.55, 0], [0, r * 1.05, 0]], t => r * (0.3 - 0.06 * Math.sin(t * 3)), (_u, v) => mix(C('#d9c9ae'), C('#fbf4e6'), v), { nu: 10, nv: 5, s: [0.15, 0.3, 0, 0] })
@@ -31,13 +31,18 @@ function cap(s: Sculpt, m: THREE.Matrix4, r: number, k: number, open: number) {
 }
 /** A lump of flint with its chalk rind, or one half of it: the glassy dark inside, and what was waiting there. */
 function nodule(s: Sculpt, v: number, half: 0 | 1 | -1 = 0, inside = 0) {
-  const knob = (x: number, y: number, z: number) => 0.8 + 0.42 * n3(x * 1.8 + v * 3, y * 1.8, z * 1.8) + 0.05 * n3(x * 6, y * 6, z * 6 + v), hue = (_u: number, _v: number, p: P3): RGB => mix(RIND, mix(C('#5a6068'), C('#a28c6e'), n3(p[0] * 5, 7, p[2] * 5)), ss(0.55, 0.66, n3(p[0] * 7 + v, p[1] * 7, p[2] * 7)) * 0.9)
+  const knob = (x: number, y: number, z: number) => 0.66 + 0.62 * n3(x * 2 + v * 3, y * 2, z * 2) + 0.13 * n3(x * 5.5, y * 5.5, z * 5.5 + v), hue = (_u: number, _v: number, p: P3): RGB => mix(RIND, mix(C('#5a6068'), C('#a28c6e'), n3(p[0] * 5, 7, p[2] * 5)), ss(0.5, 0.62, n3(p[0] * 7 + v, p[1] * 7, p[2] * 7)) * 0.9)
   if (!half) { s.ball(0.34, hue, { nu: 34, nv: 22, m: at(0, 0.17, 0, 0, v * 2, 0.1, [1.25, 0.82, 0.95]), s: [0.4, 0, 0, 0], f: knob }); if (v) s.ball(0.15, hue, { nu: 20, nv: 14, m: at(0.36, 0.08, 0.16, 0, v, 0), s: [0.4, 0, 0, 0], f: knob }); return }
   s.with(at(half * 0.26, 0.15, half * 0.05, -0.5, half * 0.35, half * -0.1), () => { // opened towards you, like a book
     s.ball(0.32, hue, { nu: 30, nv: 20, m: at(0, 0, 0, 0, 0, 0, [0.8, 0.85, 1]), s: [0.4, 0, 0, 0], f: (x, y, z) => Math.min(knob(x, y, z), z > 0 ? 0.08 / z : 9) })
     s.surface({ nu: s.seg(34, 8), nv: s.seg(12, 4), close: true, s: (_u, t) => [0.9 - 0.4 * ss(0.85, 1, t), 0, 0.02, 0], p: (u, t) => { const a = u * TAU, r = 0.32 * t * 0.985 * knob(Math.sin(a), Math.cos(a), 0); return [Math.sin(a) * r * 0.8, Math.cos(a) * r * 0.85, 0.034 + 0.012 * Math.sin(t * Math.PI) + 0.018 * Math.sin(t * 16 + a) * t] }, c: (_u, t, p) => mix(mix(DARK, C('#6d7a86'), 0.5 + 0.5 * Math.sin(Math.hypot(p[0] + 0.2, p[1]) * 55)), RIND, ss(0.86, 0.95, t)) })
     if (inside === 1) for (let i = 0; i < 17; i++) { const k = hash1(i + v), a = i * 2.4, r = 0.16 * Math.sqrt(i / 17), w = 0.02 + k * 0.016, l = 0.09 + k * 0.1; s.with(at(Math.sin(a) * r, Math.cos(a) * r, 0.03, Math.PI / 2 - Math.cos(a) * r * 3.4, 0, -Math.sin(a) * r * 3.4), () => s.lathe([[w * 0.9, 0], [w, l * 0.62], [w * 0.92, l * 0.66], [0, l]], (_u, t, p) => mix(C('#6f86a8'), C('#ffffff'), ss(0, l * 0.9, p[1]) * 0.9 + 0 * t), { nu: 6, nv: 6, s: [1, 0.7, 0.04, 0] })) }
   })
+}
+/** As the plough or the rain turns them up: several together, sunk by a third, lichen on the rind, one already broken so that the black shows. */
+function bed(s: Sculpt, v: number) {
+  s.with(at(0, -0.09, -0.12, 0, 0, 0, 0.8), () => nodule(s, v)); s.with(at(-0.5, -0.05, 0.22, 0.2, v + 1, 0, 0.6), () => nodule(s, 0)); s.with(at(0.46, -0.04, -0.3, 0, v + 4, 0.2, 0.46), () => nodule(s, 0))
+  s.with(at(-0.12, -0.02, 0.36, -0.35, 0.1, 0, 1.05), () => nodule(s, v + 5, 1)); s.with(at(0.42, -0.03, 0.3, -0.5, -0.5, 0, 0.7), () => nodule(s, v + 7, -1)); for (let i = 0; i < 7; i++) { const k = hash1(i + v * 9), a = i * 2.4 + v, r = 0.55 + k * 0.4; s.ball(0.035 + k * 0.04, (_u, _v, p) => mix(RIND, DARK, ss(0.4, 0.6, n3(p[0] * 20 + i, p[1] * 20, p[2] * 20))), { nu: 8, nv: 6, m: at(Math.sin(a) * r, 0.01, Math.cos(a) * r, 0, k * 6, 0, [1.3, 0.6, 1]), s: [0.4, 0, 0, 0], f: (x, y, z) => 0.8 + 0.4 * n3(x * 2 + i, y * 2, z * 2) }) }
 }
 /** The urchin in stone: a dome with five double rows of dots. */
 const crown = (s: Sculpt) => s.ball(0.46, (_u, h, p) => {
@@ -59,7 +64,7 @@ function berries(s: Sculpt, v: number) {
 export function sculptDowns(s: Sculpt, id: string, v: number): THREE.Material | null {
   if (id === 'field-mushroom') { cap(s, at(-0.06, 0, 0, 0.1, 0, 0.1), 0.36, 1, 0.8); cap(s, at(0.4, 0, 0.18, 0.1, 0, -0.2), 0.2, 4, 0) }
   else if (id === 'clump') { const n = 3 + v % 2; for (let i = 0; i < n; i++) { const k = hash1(i + v * 7), t = (i / (n - 1) - 0.5) * 1.1; cap(s, at(t, 0, 0.16 * Math.sin(i * 2.6 + v), (k - 0.5) * 0.3, 0, (hash1(i + 3) - 0.5) * 0.3), 0.115 + k * 0.085, i + v * 5, k) } }
-  else if (id === 'flint') s.with(at(0, 0.12, 0, 0, 0.3, 0, 1.4), () => nodule(s, 1, 1)); else if (id === 'nodule') nodule(s, v)
+  else if (id === 'flint') s.with(at(0, 0.12, 0, 0, 0.3, 0, 1.4), () => nodule(s, 1, 1)); else if (id === 'nodule') bed(s, v)
   else if (id.startsWith('split')) for (const h of [-1, 1] as const) nodule(s, v, h, +id[5] === 1 ? 1 : 0)
   else if (id === 'shepherds-crown') crown(s); else if (id === 'lark-feather') s.with(at(0, 0.05, 0, 0, 0, -0.35), () => plume(s, 0.95))
   else if (id === 'plume') { /* leaning low in the turf, quills together: upright they look like something floating */ s.with(at(0, -0.12, 0, 0.68, 0, 0.16), () => plume(s, 1.15)); s.with(at(0.1, -0.09, 0.03, 0.95, 0, -0.5), () => plume(s, 0.7)); return plantWindMat }

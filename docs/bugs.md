@@ -168,7 +168,12 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H19 | The bed does not answer at its foot: a stool or a chair beside one is nearer than its middle | Hollow Oak, foot of the bed | 2 | house | fixed: it answers from its nearest edge |
 | H20 | Stuck between the floor cushion and the chair, bedroom; the fireside of Bramble House shut off by a cushion | Walk there | 2 | house | fixed: floor cushions are walked over; test `src/house/dev/pockets.mjs` |
 | H21 | From a few metres off thin things collapse: wheels lose their spokes, books and cushions run into each other (core/lod.ts) | Shop cart, wagon wheel, trug from 5 to 15 m, worst on low | 1 | house | fixed in the rule: parts never share corners, and each part is checked and kept finer if it breaks |
-| H22 | Barrels, stools and the flower cart turn to noise and lose hoops and wheels a few metres off (explore's own lodbuild.ts) | Village barrel from 10 m | 1 | explore | open: cause sent to explore |
+| H22 | Our house and its garden from outside (windows, fence, letterbox) and the village barrel fall apart a few metres off (explore's own lodbuild.ts) | Low setting, from about 10 m, also in photographs | 1 | explore | open: likely cause sent to explore |
+| H23 | Space presses "Soft focus" again instead of taking the photograph | Camera, click Soft focus or a slider, Space | 1 | house | fixed |
+| H24 | The arch to a new library stays blocked by bookcase and fig (doors kept only 28 cm clear) | Fernery, Stillwater or Hollow Oak, build the library | 1 | house | fixed for new rooms: 80 cm clear, and what stood against a wall goes to a wall. A save already blocked is not touched |
+| H25 | Drum table and cider barrel without a top; black slab over the tiled fireplace | Place them | 2 | house | fixed |
+| H26 | An indoor tree between camera and player fills the picture with leaves | Stillwater, living room by the maple | 2 | house | open |
+| H22 | Barrels, stools and the flower cart turn to noise and lose hoops and wheels a few metres off (explore's own lodbuild.ts) | Village barrel from 10 m | 1 | explore | mended in lodbuild.ts (pieces(), coarser()); house, fence, barrel, stall looked at from 10 m on low |
 
 Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
 

@@ -10,7 +10,7 @@ const setup = () => {
     free() { const o = []; if (c.ui.openPanel) o.push('panel ' + c.ui.openPanel); if (H.decor.on) o.push('still decorating'); if (c.input.locked) o.push('locked'); if (!c.player.object.visible) o.push('player not to be seen'); if (home.lifted.size) o.push(home.lifted.size + ' still lifted'); const P = c.player.position; if (!Number.isFinite(c.space.groundAt(P.x, P.z))) o.push('player outside the walls'); return o.join(', ') },
     /** Go and stand by it: things only offer themselves to somebody in the same room. */
     by(p) { for (const [a, b] of [[0, 0], [.4, 0], [-.4, 0], [0, .4], [0, -.4], [.5, .5], [-.5, .5], [.5, -.5], [-.5, -.5]]) if (Number.isFinite(c.space.groundAt(p.x + a, p.z + b))) { c.player.teleport(p.x + a, p.z + b, 0); return true } return false },
-    use(q, re) { const p = home.items.find(q); if (!p || !T.by(p)) throw new Error('there is none'); const i = T.acts(re).filter(i => Math.hypot(i.position.x - p.x, i.position.z - p.z) < .5)[0]; if (!i) throw new Error('it offers nothing'); i.interact() },
+    use(q, re) { const p = home.items.find(q); if (!p || !T.by(p)) throw new Error('there is none'); __game.step(0.05, 0.05); const i = T.acts(re).filter(i => Math.hypot(i.position.x - p.x, i.position.z - p.z) < .5)[0]; if (!i) throw new Error('it offers nothing'); i.interact() },
     acts: re => [...c.interactables].filter(i => i.space === 'house' && re.test(i.prompt?.() ?? '')) }
 }
 const ready = async () => { await P.waitForFunction('window.__ready===true', null, { timeout: 240000 }); await E(setup) }, reload = async () => { await P.goto(P.url().replace('&fresh=1', '')); await ready(); await E(async () => { await T.c.enter('house', -6, 3, 0); await T.run(.3) }) }
