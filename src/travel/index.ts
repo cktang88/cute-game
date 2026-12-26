@@ -21,7 +21,7 @@ function posts(ctx: Ctx) {
     const y = heightAt(s.px, s.pz) - 0.04, yaw = Math.atan2(s.x - s.px, s.z - s.pz) - Math.PI / 2 // the arm reaches towards the road
     e.set(0, yaw, 0); q.setFromEuler(e); stand.push(new THREE.Matrix4().compose(p.set(s.px, y, s.pz), q, one)); hinges.push({ x: s.px + Math.cos(yaw) * arm[0], y: y + arm[1], z: s.pz - Math.sin(yaw) * arm[0], yaw }); swing.push(0)
     S.colliders.add({ kind: 'circle', x: s.px, z: s.pz, r: 0.16, y0: y - 1, y1: y + 2.3, noClimb: true })
-    ctx.interactables.add({ space: 'world', position: new THREE.Vector3(s.px, y + 1, s.pz), radius: 2.1, priority: 1, prompt: () => w.aboard || w.mode === 'wait' && w.at === s || w.mode === 'come' && w.to === s ? null : 'Ring for the wagon', interact: () => ring(ctx, s, i) })
+    ctx.interactables.add({ space: 'world', position: new THREE.Vector3(s.px, y + 1, s.pz), radius: 2.1, priority: 1, prompt: () => w.aboard || w.mode === 'wait' && w.at === s || w.mode === 'come' && w.to === s ? null : 'Ring for the wagon', interact: () => { w.rang = true; ring(ctx, s, i) } })
   })
   for (const o of [post, bells]) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; S.scene.add(o) } posts0 = post; hang(0, ctx)
 }
@@ -50,8 +50,8 @@ export const travelSystems: System[] = [{
     { const e = document.createElement('style'); e.textContent = '.carried .hint{display:none!important}'; document.head.append(e) } // no walking lessons while somebody else does the walking
     buildRoad(ctx); posts(ctx); setupWagon(ctx); (window as unknown as { __travel?: unknown }).__travel = wagonTest
     ctx.save.slice<{ n: number; m: boolean; w?: number }>('travel', { save: () => ({ n: w.rides, m: w.met, w: wrote }), load: d => { wrote = d.w ?? -1; w.rides = d.n ?? 0; w.met = !!d.m } })
-    const home = stops[0]; leads.add({ id: 'wagon', title: 'The bell at your gate', who: NAME, letter: LETTER, status: () => w.rides ? 'done' : wrote >= 0 ? w.met || w.mode === 'come' ? 'open' : 'new' : 'hidden', at: () => ({ x: home.px, z: home.pz }), steps: () => [
-      { text: 'Ring the bell by the road', done: w.met || w.mode === 'come' || w.mode === 'wait' && !!w.at }, { text: 'Climb in and say where to', done: w.rides > 0, at: { x: w.x, z: w.z } }] })
+    const home = stops[0]; leads.add({ id: 'wagon', title: 'The bell at your gate', who: NAME, letter: LETTER, status: () => w.rides ? 'done' : wrote >= 0 ? w.met || w.rang ? 'open' : 'new' : 'hidden', at: () => ({ x: home.px, z: home.pz }), steps: () => [
+      { text: 'Ring the bell by the road', done: w.met || w.rang }, { text: 'Climb in and say where to', done: w.rides > 0, at: { x: w.x, z: w.z } }] })
     dev({ group: 'Travel', label: 'The wagon', find: 'bell post ride fast travel cart capybara', state: () => `${w.mode}${w.at ? ' at ' + w.at.name : ''}, ${w.rides} rides`, actions: {
       'To the nearest bell': c => { const P = c.player.position, s = [...stops].sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; c.player.teleport(s.px + (s.px - s.x) * 0.4, s.pz + (s.pz - s.z) * 0.4, Math.atan2(s.x - s.px, s.z - s.pz)) },
       'Know every place': () => { for (const s of stops) state.places.add(s.id) }, 'Bell at home': c => { const s = stops[0]; c.player.teleport(s.px + 1, s.pz + 0.8, 0); call(s) } } })

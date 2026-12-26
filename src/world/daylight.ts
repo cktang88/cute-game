@@ -4,7 +4,7 @@ import type { Ctx } from '../core/types.ts'
 import { clamp, smooth } from './layout.ts'
 import { atmos } from './atmos.ts'
 import { landAt, WIDE, type LandWeights } from './lands.ts'
-const lw = {} as LandWeights
+const lw = {} as LandWeights; let bright = 0
 
 type Key = [h: number, key: string, keyI: number, zenith: string, horizon: string, glow: string, ground: string, fog: string, dist: number, low: number, exposure: number, sat: number]
 /*        hour  key light        zenith     horizon    glow       ground     fog       dist  low   exp  sat */
@@ -88,6 +88,7 @@ export function updateDaylight(ctx: Ctx, dt: number) {
   }
    A[28] = P ? P.x : 0; A[29] = P ? P.y + 0.7 : 0; A[30] = P ? P.z : 0; A[26] = ctx.space?.id === 'world' && !(globalThis as any).__noTint ? 1 : 0; A[27] = A[26] * (1 - night) * (1 - 0.85 * golden); A[31] = P && ctx.space?.id === 'world' ? night : 0
   A[39] = smooth(8.3, 9.6, h) * smooth(16.6, 15, h) // open, clear shade in the middle of the day
+  bright += ((WIDE && P && A[26] ? landAt(P.x, P.z, lw).whitecap : 0) - bright) * (day.jumped ? 1 : Math.min(1, dt * 0.8)); day.exposure *= 1 - bright * (0.45 - 0.20 * night - 0.12 * golden) // the eye narrows on snow
   if (WIDE && P && A[26]) { landAt(P.x, P.z, lw); A[97] = lw.elderwood * Math.max(0.45 * golden, smooth(18.7, 19.6, h), smooth(6.4, 5.2, h)) * (1 - 0.35 * night) } else A[97] = 0
   A[16] = 0.075; A[17] = 2; A[18] = 1; A[19] = night
   A[20] -= u.uWind.value.x * dt * 0.022; A[21] -= u.uWind.value.y * dt * 0.022; A[22] = 0.0082; A[23] = 0.49 - 0.015 * smooth(9.8, 11.5, h) * smooth(16, 14, h)
