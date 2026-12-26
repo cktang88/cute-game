@@ -57,7 +57,7 @@ export const lighthouseRoom = { get inside() { return ctx?.space.id === 'house' 
 function jobs() {
   const add = (x: number, y: number, z: number, radius: number, prompt: () => string | null, interact: () => void, priority = 0.3) => { const i: Interactable = { space: 'house', position: new THREE.Vector3(x, y, z), radius, priority, prompt, interact }; bits.push(i); ctx.interactables.add(i) }
   add(TX, 0, 2.95, 1.15, () => 'Out to the headland', () => void leaveLighthouse(ctx), 0.6)
-  const f = stepAt(0), [x, z] = [TX + Math.sin(f.a - 0.16) * (TR - 0.7), Math.cos(f.a - 0.16) * (TR - 0.7)]; add(x, 0, z, 0.95, () => at?.gallery ? 'Up to the lamp' : 'Look up the stair', () => { if (at?.gallery) void leaveLighthouse(ctx, true); else ctx.ui.toast(`${STEPS} steps here, and about sixty after that.`) }, 0.5)
+  const f = stepAt(0), [x, z] = [TX + Math.sin(f.a - 0.16) * (TR - 0.7), Math.cos(f.a - 0.16) * (TR - 0.7)]; add(x, 0, z, 1.3, () => at?.gallery ? 'Up to the lamp' : 'Look up the stair', () => { if (at?.gallery) void leaveLighthouse(ctx, true); else ctx.ui.toast(`${STEPS} steps here, and about sixty after that.`) }, 0.6)
   { const [cx, cz] = spot(334, 0.7); add(cx, 0.9, cz, 1.0, () => W.up > 0.93 || W.to > W.up ? null : 'Wind the clockwork', () => { W.to = Math.min(1, W.up + 0.36); void ctx.player.act('crank', new THREE.Vector3(...[cx, 1, cz] as [number, number, number])) }, 0.45) }
   { const [x, z] = spot(216, 0.5); add(x, 1.5, z, 1.0, () => 'Look at the keepers', () => ctx.ui.toast(FACES[face++ % FACES.length]), 0.2) }
   { const [x, z] = spot(276, 1.3); add(x, 1.6, z, 0.8, () => 'Read the flags', () => ctx.ui.toast('S, O, U, P. It can be read from two miles out to sea.'), 0.1) }
