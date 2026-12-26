@@ -20,7 +20,7 @@ export const swingTest = { S, board, pivot, get guest() { return guest }, call: 
 const on = (o: THREE.Vector3, up: number, side = 0, fwd = 0) => { const r = L - up, h = Math.sin(S.a) * r + Math.cos(S.a) * fwd; return o.set(pivot.x + s0 * h + c0 * side, pivot.y - Math.cos(S.a) * r + Math.sin(S.a) * fwd, pivot.z + c0 * h - s0 * side) }
 function pose(c: Pick<Carry, 'hands' | 'kick' | 'tilt'>, p: THREE.Vector3) { on(p, 0.06, 0, 0.02); c.hands = [on(hl, 0.72, 0.35), on(hr, 0.72, -0.35)]; const go = cl(S.v / 2.2 / Math.max(0.15, S.amp), -1, 1) * sm(S.amp, 0.04, 0.2); c.kick = go; c.tilt = S.a + go * 0.22 }
 function off(ctx: Ctx) {
-  const P = ctx.player, sp = S.v * L, fast = S.amp > 0.2, x = Math.cos(S.a) * sp, y = Math.sin(S.a) * sp
+  const P = ctx.player, sp = S.v * L, fast = S.amp > 0.35, x = Math.cos(S.a) * sp, y = Math.sin(S.a) * sp
   if (fast) { on(P.position, 0.35, 0, 0.35); P.carry(null, v.set(s0 * (x + 1.4), Math.max(0, y) + 3.2, c0 * (x + 1.4))); ctx.audio.play('jump', { at: P.position }) }
   else { const k = 0.75, X = board.x + s0 * k, Z = board.z + c0 * k; P.position.set(X, ctx.spaces.world.groundAt(X, Z, board.y), Z); P.carry(null) }
 }
@@ -32,15 +32,15 @@ function sit(ctx: Ctx) {
   const c: Carry = { sit: true, air: true, eye: { at: new THREE.Vector3(pivot.x - s0 * 0.3, pivot.y - L + 0.9, pivot.z - c0 * 0.3), dist: 5.4, pitch: 0.05, yaw: SWING.yaw + Math.PI - 1.3 }, off() { S.on = false; S.t = 0; bar(ctx, null); quiet.hides = null; ctx.cam.distance = cam0[0]; ctx.cam.pitch = cam0[1] }, at(dt, p) {
     move(ctx, dt); { const w = sm(S.amp + 0.05, 0.1, MAX); wide += cl((w - wide) * 0.6, -0.12, 0.12) * dt; c.eye!.dist = 5.4 + (5.6 * Math.max(1, Math.min(1.7, 1.5 * innerHeight / innerWidth))) * wide; c.eye!.at.set(pivot.x + s0 * (-1.7 * wide - 0.3), eye0 + 0.9 + 0.9 * wide, pivot.z + c0 * (-1.7 * wide - 0.3)) }
     const I = ctx.input, free = !I.locked && !ctx.ui.openPanel; pose(c, p); if (free && S.t > 0.3 && I.pressed('interact')) { off(ctx); return SWING.yaw }
-    bar(ctx, [{ a: 'jump', label: 'Swing', hold: true }, { a: 'interact', label: S.amp > 0.2 ? 'Let go, and fly' : 'Get down' }]); return SWING.yaw
+    bar(ctx, [{ a: 'jump', label: 'Swing', hold: true }, { a: 'interact', label: S.amp > 0.35 ? 'Let go, and fly' : 'Get down' }]); return SWING.yaw
   } }
   ctx.player.carry(c)
 }
 export function swing(ctx: Ctx) {
   const m = part.is; if (!m) return; m.updateWorldMatrix(true, false); pivot.setFromMatrixPosition(m.matrixWorld); on(board, 0)
-  ctx.interactables.add({ space: 'world', position: board, radius: 2.4, priority: 2, prompt: () => S.on || S.t < 0.6 ? null : guest?.on ? 'Ask for a turn' : 'Sit on the swing', interact: () => sit(ctx) })
-  const go = (c: Ctx, d: number) => c.player.teleport(board.x - s0 * d + c0 * 0.6, board.z - c0 * d - s0 * 0.6, SWING.yaw)
-  dev({ group: 'Activities', label: 'The swing', find: 'swing old mother tree rope', state: () => `${Math.round(S.amp * 57.3)}°`, actions: { Go: c => go(c, 2), 'Up high': c => { go(c, 1); if (!S.on) sit(c); S.v = Math.sqrt(W2) * 0.7 }, 'A neighbour': () => { next = 0 } } })
+  ctx.interactables.add({ space: 'world', position: new THREE.Vector3(pivot.x, pivot.y - L, pivot.z), /* where it hangs at rest: the words do not come and go with the board */ radius: 2.6, priority: 2, prompt: () => S.on || S.t < 0.6 ? null : guest?.on ? 'Ask for a turn' : 'Sit on the swing', interact: () => sit(ctx) })
+  const go = (c: Ctx, d: number) => c.player.teleport(pivot.x - s0 * d + c0 * 0.6, pivot.z - c0 * d - s0 * 0.6, SWING.yaw)
+  dev({ group: 'Activities', label: 'The swing', find: 'swing old mother tree rope', state: () => `${Math.round(S.amp * 57.3)}°`, actions: { Go: c => go(c, 1.5), 'Up high': c => { go(c, 1); if (!S.on) sit(c); S.v = Math.sqrt(W2) * 0.7 }, 'A neighbour': () => { next = 0 } } })
 }
 /** Now and then somebody else is on it. */
 function visit(ctx: Ctx, dt: number, d: number) {

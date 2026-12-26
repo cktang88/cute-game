@@ -112,6 +112,16 @@ const FACES: Record<string, Face> = {
     top: fill('M48 64C46 30 72 16 100 16S154 30 152 64Q100 46 48 64z', '#3f6488') + line('M70 27L64 51M86 20L82 45M100 18V44M114 20L118 45M130 27L136 51', '#6f96b8', 3) + fill('M44 67Q100 43 156 67L155 53Q100 30 45 53z', CREAM) + line('M60 52l1 8M75 47l1 9M91 44v9M109 44v9M125 47l-1 9M140 52l-1 8', TAN, 2.2) + dot(100, 13, 8.500, CREAM),
     front: both(fill('M98 152Q78 142 64 146Q60 160 72 172Q88 172 98 160z', GOLD, `stroke="#c98a22" stroke-width="2.6"`)), prop: '<g transform="translate(-2 -24)">' + fill('M128 184H158L155 208Q153 214 143 214T131 208z', P, `stroke="${K}" stroke-width="2.2"`) + line('M158 189q11 0 9 9t-12 8', K, 6.500) + line('M158 189q11 0 9 9t-12 8', P, 2.6) + line('M130 193H156', TEAL, 3.4) + line('M137 178q-4-5 0-9t0-9M148 178q-4-5 0-9t0-9', P, 2.8) + fill('M112 206Q116 190 132 192Q138 200 130 208Q120 214 112 206z', '#33363f', `stroke="${P}" stroke-width="1.6"`) + '</g>',
   },
+  /** The Elderwood's maker of maps: pale gold, in no hurry, and very pleased to have been found. */
+  Hobday: {
+    lift: -16,    eyes: [27, 92, 8.5], lid: '#6b4a34', dark: true, rest: 0.18, brow: '#a97c45', browY: 66, browW: 5, mouth: [121, 13],
+    body: fill('M38 236Q36 164 64 146H136Q164 164 162 236z', '#e3c48c') + fill('M66 236Q64 170 100 162Q136 170 134 236z', CREAM) + line('M50 176l-3 12M56 190l-3 12M150 176l3 12M144 190l3 12', '#c79f62', 3),
+    head: fill('M100 40C138 40 160 64 160 94C160 124 134 142 100 142S40 124 40 94C40 64 62 40 100 40z', '#e3c48c') + fill('M68 46Q74 30 84 40Q90 24 102 38Q114 26 118 41Q130 34 131 47Q100 34 68 46z', '#e3c48c'),
+    over: fill('M100 58C130 54 146 74 146 96C146 122 124 134 100 134S54 122 54 96C54 74 70 54 100 58z', '#fbeed0') + both(fill('M88 82C76 74 58 80 54 94C52 104 51 114 54 122C64 122 78 114 86 104C91 98 92 87 88 82z', '#6b4a34')) + line('M80 41l4 9M99 36v10M118 41l-4 9', '#c79f62', 3),
+    nose: fill('M87 104Q100 96 113 104Q112 115 100 117Q88 115 87 104z', K) + line('M94 104q4-2 8-1', P, 2),
+    specs: both(`<circle cx="73" cy="92" r="17" fill="${SKY}" fill-opacity=".22" stroke="${K}" stroke-width="5"/>` + line('M56 90L44 86', K, 4)) + line('M90 90Q100 84 110 90', K, 5),
+    front: line('M70 150Q82 168 100 172Q118 168 130 150', RUST, 4) + `<circle cx="100" cy="185" r="15" fill="${GOLD}" stroke="${K}" stroke-width="2.6"/>` + dot(100, 185, 10, P) + fill('M100 176L103.500 185H96.500z', RASP) + fill('M100 194L103.500 185H96.500z', NAVY),
+  },
   Osric: {
     eyes: [25, 88, 13.5], iris: GOLD, lid: BROWN, brow: '#5c3320', browY: 66, browW: 7, mouth: [104, 9], beak: true, rest: 0.1,
     body: fill('M38 236Q34 160 64 142H136Q166 160 162 236z', BROWN) + fill('M66 236Q64 164 100 158Q136 164 134 236z', CREAM) + line('M82 184q4 5 8 0M96 184q4 5 8 0M110 184q4 5 8 0M46 176q5 6 10 0M144 176q5 6 10 0', '#5c3320', 2.8),
@@ -145,11 +155,11 @@ const FACES: Record<string, Face> = {
   },
   Marlow: {
     raise: 2,    eyes: [27, 86, 9.5], lid: '#7a4a32', brow: '#4a2a1c', browY: 74, browW: 5.6, mouth: [119, 12], rest: 0.06,
-    body: fill('M34 236Q32 164 62 146H138Q168 164 166 236z', GOLD) + line('M100 170V236M58 176Q54 200 56 236M142 176Q146 200 144 236', '#c98a22', 3) + fill('M94 184h12v5h-12zM94 200h12v5h-12z', K),
+    body: fill('M38 236Q36 164 64 146H136Q164 164 162 236z', '#7a4a32') + fill('M64 236Q62 168 100 160Q138 168 136 236z', CREAM) + line('M88 206l4 5M108 214l4-5', TAN, 2.4),
     ear: dot(50, 76, 10, '#7a4a32') + dot(50, 77, 5, '#4a2a1c'), earAt: [56, 80], head: fill('M100 42C134 42 154 62 154 92C156 122 130 140 100 140S44 122 46 92C46 62 66 42 100 42z', '#7a4a32'),
     over: fill('M100 98C116 84 146 92 146 112C140 130 122 140 100 140S60 130 54 112C54 92 84 84 100 98z', CREAM) + both(line('M80 110h.1M73 114h.1M80 119h.1', '#7a4a32', 3.4) + line('M64 108l-24-5M64 114l-25 2M65 120l-22 8', K, 1.8)), nose: fill('M88 98Q100 91 112 98Q110 109 100 111Q90 109 88 98z', K) + line('M95 99q4-2 7-1', P, 2),
     top: fill('M50 66C48 32 72 18 100 18S152 32 150 66Q100 48 50 66z', NAVY) + line('M72 28L66 52M88 22L84 46M112 22L116 46M128 28L134 52', '#3b5596', 3) + fill('M46 68Q100 44 154 68L153 54Q100 32 47 54z', RASP) + line('M62 53l1 8M76 48l1 9M92 45v9M108 45v9M124 48l-1 9M138 53l-1 8', PINK, 2.2) + dot(100, 14, 9, P),
-    front: fill('M60 138Q100 164 140 138Q150 148 146 160Q100 182 54 160Q50 148 60 138z', SPRUCE) + line('M64 150Q100 172 136 150', MOSS, 3), prop: arm('M140 218Q164 216 171 190', GOLD) + line('M176 236L170 122', TAN, 7) + fill('M160 132Q154 98 166 76Q182 84 181 130z', TAN, `stroke="${P}" stroke-width="2"`) + line('M168 92l3 32', '#a8743a', 2.4) + paw(172, 180, '#7a4a32', CREAM),
+    front: scarf(NAVY) + line('M66 146l3 17M80 153l2 17M94 156v18M108 156l-1 18M122 153l-3 17M135 146l-4 17M116 182h21M116 194h22M115 206h22', '#e6d5ad', 5), prop: arm('M140 218Q164 216 171 190', '#7a4a32') + line('M176 236L170 122', TAN, 7) + fill('M160 132Q154 98 166 76Q182 84 181 130z', TAN, `stroke="${P}" stroke-width="2"`) + line('M168 92l3 32', '#a8743a', 2.4) + paw(172, 180, '#7a4a32', CREAM),
   },
   Isolde: {
     lift: -10,    raise: 3,    scale: 0.9,    eyes: [28, 84, 11.5], lid: TAN, lashes: true, brow: BROWN, browY: 66, browW: 3.8, mouth: [123, 9], blush: PINK, rest: 0.08,
@@ -165,7 +175,7 @@ const FACES: Record<string, Face> = {
     back: () => line('M136 226C190 226 186 180 172 160C164 146 172 134 184 142', K, 13), body: fill('M54 236Q54 170 78 144H122Q146 170 146 236z', K),
     ear: fill('M54 84L46 18L92 58z', K) + fill('M56 60L54 34L74 49z', PLUM), earAt: [68, 60], head: fill('M100 44C130 42 150 58 152 86C156 96 160 104 150 108C140 128 122 138 100 138S60 128 50 108C40 104 44 96 48 86C50 58 70 42 100 44z', K),
     over: both(line('M62 106l-24-4M62 112l-24 4', GREY, 2)) + line('M92 54v8M100 51v11M108 54v8', GREY, 2.4), nose: fill('M93 102Q100 98 107 102Q105 109 100 111Q95 109 93 102z', PINK),
-    specs: `<circle cx="127" cy="86" r="18.500" fill="none" stroke="${GOLD}" stroke-width="3.6"/>` + line('M141 98Q156 122 146 142', GOLD, 2), front: fill('M62 142Q70 134 78 142Q88 136 96 146Q104 136 114 142Q126 134 138 142Q152 152 142 162Q136 174 124 168Q114 180 102 170Q90 180 80 168Q64 174 60 162Q48 152 62 142z', P) + line('M72 148l4 12M88 150l2 14M102 150v14M116 150l-3 13M130 147l-4 13', GREY, 2.2) + dot(101, 172, 5.500, RASP),
+    specs: `<circle cx="127" cy="86" r="18.500" fill="none" stroke="${GOLD}" stroke-width="3.6"/>` + line('M141 98Q156 122 146 142', GOLD, 2), front: scarf(P) + line('M66 148l3 14M78 154l3 14M92 157l1 15M107 157l-1 15M121 154l-3 14M134 147l-4 14M118 184h17M117 196h18M117 208h18', GREY, 2.4),
   },
   Wick: {
     own: { act: { tilt: 9, dx: -4, dy: 5, lid: 0.12, look: [0.62, 0.6], brow: [8, 4], turn: [7, 7], ear: 12 }, mouth: 'sleepy',

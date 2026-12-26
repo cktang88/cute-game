@@ -67,6 +67,9 @@ const M = new Float32Array(NN); each((x, z, k) => { landAt(x, z, W); M[k] = smoo
   for (let k = 0; k < NN; k++) H[k] = B[k] + clamp(H[k] - B[k], -14, 9) * M[k]
 }
 say('weather')
+{ // the giant's slope: one even face, so that the hare is not crumpled
+  const g = P.GIANT, c = Math.cos(g.yaw), d = Math.sin(g.yaw); each((x, z, k) => { const a = x - g.x, b = z - g.z; if (hyp(a, b) > 75) return; const u = a * c + b * d, v = a * d - b * c, face = g.low + g.rise * clamp(v + 25, 0, 48) + 0.05 * Math.max(0, v - 23) + (noise(x * 0.04, z * 0.04) - 0.5) * 1.1
+    H[k] = lerp(H[k], face, smooth(44, 31, Math.abs(u)) * smooth(-38, -23, v) * smooth(48, 24, v)) }) }
 
 // ---- 3. running and standing water. LV: the surface where it is above the sea, metres; NaN elsewhere
 const LV = new Float32Array(NN).fill(NaN), near = (c, reach, f) => { // nearest point of a curve for all cells within reach

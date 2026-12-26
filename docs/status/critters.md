@@ -118,3 +118,15 @@ Fixed: hair poked through hats on main from `e345ba5` until this commit.
 - `player.act(kind, at)` turns and steps to `at`. `player.sit(at, yaw)`: `at` is the seat surface; moving or jumping stands up.
 
 **Step 3, bodies and light:** arms stand clear of the belly and end in paws with fingers and pads; a wave when somebody first notices you; front teeth on rabbit, squirrel and mouse, as in their portraits; new squirrel tail, frog body, badger tummy, pale muzzle, bib and mittens on the black cat; gold eyes on frog, owl and cat; hops now leave the ground. Fixed a real fault: the fur and eye shaders read the sun from `directionalLights`, which has been empty since the sun became a `SunLight`, so light through the fur had been zero. Blind judges, average of twelve: 6.7, 6.8, 7.2 (lowest 5.5). The goal is 8 on every one, so this is not finished.
+
+## Bug pass: movement and camera
+
+List: `docs/bugs.md`, "Movement and camera". All of it with simulated keys, mouse, gamepad and fingers; no real player, device or graphics card.
+
+- `tools/wander.mjs` plays at random at 20, 30 and 60 frames from every place: the valley twice over, the four parts of the wide country once, the house six times.
+- `tools/pockets.mjs`: every spot of the house (1,181) and 6,400 round the village: nobody is held. The rest of the valley is not swept.
+- `tools/getup.mjs`: all 48 seats offered in the valley and the house can be left with the keys.
+- `tools/hands.mjs`: keys, mouse, gamepad, fingers; nothing stays pressed after the hand has gone.
+- `tools/treelens.mjs`: pictures of walking away from a tree of each kind; trunks dissolve before the lens (a small addition in `src/world/flora/material.ts`).
+- Open: whipping the view round in a doorway cuts by up to 2.7 m; being eased off furniture; bald patches on the paws and gaps under the belly.
+- Not tried: the inside of each shop, gliding in and out of buildings, the wagon and boat views, small screens.

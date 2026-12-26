@@ -97,7 +97,7 @@ function float(ctx: Ctx) {
 }
 export function boat(ctx: Ctx) {
   if (!rowing.group) return; S.x = rowing.x; S.z = rowing.z; S.yaw = rowing.r + Math.PI / 2; ctx.spaces.world.colliders.add(wall); for (const o of rowing.oars) o.frustumCulled = false
-  ctx.save.slice<typeof SAVE>('boat', { save: () => SAVE, load: d => { Object.assign(SAVE, d); first.known = SAVE.read >= NOTES.length; while (bottles.length) bottles.pop()!.m.removeFromParent() } })
+  ctx.save.slice<typeof SAVE>('boat', { save: () => SAVE, load: d => { Object.assign(SAVE, Object.fromEntries(Object.entries(d).filter(e => e[1] != null))); first.known = SAVE.read >= NOTES.length; while (bottles.length) bottles.pop()!.m.removeFromParent() } })
   ctx.interactables.add({ space: 'world', position: at, radius: 4.2, priority: 2, prompt: () => S.on || S.t < 0.6 ? null : 'Take the oars', interact: () => take(ctx) })
   dev({ group: 'Activities', label: 'The rowing boat', find: 'row lake pier bottle second best', state: () => `${SAVE.read} of ${NOTES.length} bottles`, actions: { Go: c => { const a = shore(c) ?? new THREE.Vector3(rowing.x, 1, rowing.z); c.player.teleport(a.x, a.z, Math.atan2(S.x - a.x, S.z - a.z)) }, 'On the water': c => { if (!S.on) take(c); S.x = 96; S.z = -56 }, 'New bottles': () => { SAVE.took = 0; if (SAVE.read >= NOTES.length) SAVE.read = 0 } } })
 }

@@ -130,6 +130,8 @@ export function createFalls(ctx: Ctx) {
   for (const [s, o, y, size] of [[-5.6, -2.2, 29.5, 1.7], [1.3, -3.2, 29.2, .8], [5.9, -2.4, 29.6, 1.9], [-1.9, -4.6, 29.4, 0.9]]) spots.push([LIP.x + SIDE.x * s + OUT.x * o, LIP.y + SIDE.y * s + OUT.y * o, size, y, 0.85])
   // fallen blocks along the foot of the wall
   { const Q = rng(909); for (let i = 0; i < (low ? 12 : 30); i++) { const s = (i % 2 ? 1 : -1) * (8.5 + 28 * Q()), size = .45 + 1.1 * Q() * Q() + .25 * Q(), [x, z] = face(s, heightAt(LIP.x + SIDE.x * s + OUT.x * 14, LIP.y + SIDE.y * s + OUT.y * 14) + 2.2), o = 2.2 + 2.6 * Q(), X = x + OUT.x * o, Z = z + OUT.y * o; if (pathDist(X, Z) > 3) spots.push([X, Z, size, -.1 * size]) } }
+  // three that came down whole
+  for (const [s, size, off] of [[-25, 2.1, 4.6], [21, 2.5, 5.2], [34, 1.7, 4]]) { const [x, z] = face(s, heightAt(LIP.x + SIDE.x * s + OUT.x * 14, LIP.y + SIDE.y * s + OUT.y * 14) + 2.2), X = x + OUT.x * off, Z = z + OUT.y * off; if (pathDist(X, Z) > size + 2.5) spots.push([X, Z, size, .1 * size]) }
   createCliffs(ctx, grp, LIP, OUT, SIDE); createThread(ctx)
   const rocks = (spots: number[][], tallN: number, looseN: number, solid: boolean) => {
   const R = rng(441), merged: { p: number[]; n: number[]; i: number[] } = { p: [], n: [], i: [] }, v = new THREE.Vector3()

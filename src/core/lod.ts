@@ -7,6 +7,8 @@
  */
 import * as THREE from 'three'
 import type { Ctx } from './types.ts'
+import { join, Many, type Piece } from './many.ts'
+import type { Shape } from './fuse.ts'
 
 /** Cluster sizes in metres. Each is used once it is about five pixels wide, so the error stays near two. */
 const CELLS = [0.04, 0.12, 0.35, 0.9], MIN = 300
@@ -45,7 +47,7 @@ function levels(g: THREE.BufferGeometry, scale: number, full: number): Lods | nu
 }
 /** Regions merged into one mesh are always partly near, so they never get coarser. Cut them into tiles that share the same vertices. */
 const TILE = 20
-function split(m: THREE.Mesh, scale: number): THREE.Mesh[] | null {
+function split(m: THREE.Mesh, scale: number, main: THREE.Camera): THREE.Mesh | null {
   const g = m.geometry, p = g.attributes.position, full = g.index ? g.index.count : p.count; if (full < 12000 || g.groups.length > 1 || g.drawRange.count !== Infinity || m.children.length) return null
   if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!, w = (b.max.x - b.min.x) * scale, d = (b.max.z - b.min.z) * scale; if (Math.max(w, d) < TILE * 1.4) return null
   const nx = Math.max(1, Math.round(w / TILE)), nz = Math.max(1, Math.round(d / TILE)), pos = flat(p), src: ArrayLike<number> = g.index ? g.index.array : Uint32Array.from({ length: full }, (_, i) => i), bins = new Map<number, number[]>()
@@ -53,15 +55,24 @@ function split(m: THREE.Mesh, scale: number): THREE.Mesh[] | null {
   for (let i = 0; i < full; i += 3) { const x = (pos[src[i] * 3] + pos[src[i + 1] * 3] + pos[src[i + 2] * 3]) / 3, z = (pos[src[i] * 3 + 2] + pos[src[i + 1] * 3 + 2] + pos[src[i + 2] * 3 + 2]) / 3
     const k = Math.min(nx - 1, Math.floor((x - b.min.x) / (b.max.x - b.min.x) * nx)) + nx * Math.min(nz - 1, Math.floor((z - b.min.z) / (b.max.z - b.min.z) * nz)); let l = bins.get(k); if (!l) bins.set(k, l = []); l.push(src[i], src[i + 1], src[i + 2]) }
   if (bins.size < 2) return null
-  const v = new THREE.Vector3(), out: THREE.Mesh[] = []
+  const v = new THREE.Vector3(), out: THREE.BufferGeometry[] = []
   for (const l of bins.values()) {
     // Own compact vertices per tile, so clustering and upload cost what the tile holds and no more.
     const map = new Map<number, number>(), order: number[] = [], ix = l.map(i => { let t = map.get(i); if (t === undefined) { map.set(i, t = order.length); order.push(i) } return t }), t = new THREE.BufferGeometry()
     for (const [name, a] of Object.entries(g.attributes)) { const n = a.itemSize, A = (a as any).isInterleavedBufferAttribute ? null : a.array as any, arr = A ? new A.constructor(order.length * n) : new Float32Array(order.length * n); order.forEach((o, i) => { for (let k = 0; k < n; k++) arr[i * n + k] = A ? A[o * n + k] : a.getComponent(o, k) }); t.setAttribute(name, new THREE.BufferAttribute(arr, n, A ? a.normalized : false)) }
     t.setIndex(order.length > 65535 ? new THREE.BufferAttribute(new Uint32Array(ix), 1) : new THREE.BufferAttribute(new Uint16Array(ix), 1)); t.boundingBox = new THREE.Box3(); const q = t.attributes.position; for (let i = 0; i < q.count; i++) t.boundingBox.expandByPoint(v.fromBufferAttribute(q, i)); t.computeBoundingSphere()
-    const c = new THREE.Mesh(t, m.material); c.name = 'tile'; c.layers.mask = m.layers.mask; c.userData = { ...m.userData, tiled: true }; c.visible = true; c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.renderOrder = m.renderOrder; c.customDepthMaterial = m.customDepthMaterial; c.matrixAutoUpdate = false; c.matrixWorld.copy(m.matrixWorld); out.push(c)
+    out.push(t)
   }
-  return out
+  // each tile gets its levels, then all of them go into one buffer: one call a pass, every tile still culled and coarsened by itself
+  const L = out.map(t => build(t, scale)), { g: all, from } = join(out), inv = new THREE.Matrix4(), e = new THREE.Vector3(), q = new THREE.Vector3(), size = new THREE.Vector3(), reach = out.map(t => t.boundingBox!.getSize(size).length() * scale / 2)
+  const pieces: Piece[] = out.map((t, i) => ({ sph: t.boundingSphere!, box: t.boundingBox!, lv: [[from[i], L[i]?.full ?? t.index!.count], ...(L[i]?.start.map((s, k): [number, number] => [from[i] + s, L[i]!.count[k]]) ?? [])] }))
+  const c = new Many(all, m.material as THREE.Material, pieces, (i, pass, cam) => {
+    if (!on || !L[i]) return 0
+    if (pass === 'shadow') { const o = cam as THREE.OrthographicCamera, texel = (o.right - o.left) / shadowPx; if (!(texel > 0)) return 0; if (reach[i] < texel * 4) return -1; let k = 0; while (k < 3 && CELLS[k + 1] < texel * 3.6) k++; return k + 1 }
+    e.setFromMatrixPosition(main.matrixWorld).applyMatrix4(inv.copy(c.matrixWorld).invert()); const d = pieces[i].box!.clampPoint(e, q).distanceTo(e) * scale * bias * (pass === 'main' ? 1 : 2.5); let k = -1; while (k < 3 && d > CELLS[k + 1] * 250) k++; return k + 1
+  }, () => main)
+  lodStats.meshes += pieces.length; c.name = 'tile'; c.layers.mask = m.layers.mask; c.userData = { ...m.userData, tiled: true, lod: false }; c.castShadow = m.castShadow; c.receiveShadow = m.receiveShadow; c.renderOrder = m.renderOrder; c.customDepthMaterial = m.customDepthMaterial; c.matrixAutoUpdate = false; c.matrixWorld.copy(m.matrixWorld)
+  return c
 }
 const eye = new THREE.Vector3(), inv = new THREE.Matrix4(), near = new THREE.Vector3(), size = new THREE.Vector3()
 export let lodStats = { meshes: 0, ms: 0 }
@@ -74,7 +85,7 @@ function attach(m: THREE.Mesh, main: THREE.Camera) {
   m.updateWorldMatrix(true, false) // something just added has never been placed: read as it is, a ring is a metre wide and thirty metres off
   const e = m.matrixWorld.elements; let scale = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])) || 1
   const many = (m as THREE.InstancedMesh).isInstancedMesh; if (many) { const a = (m as THREE.InstancedMesh).instanceMatrix.array; scale *= Math.hypot(a[0], a[1], a[2]) || 1 }
-  if (!skinned && !many && !m.userData.tiled) { const t = split(m, scale); if (t) { m.userData.tiled = true; m.layers.disableAll(); m.add(...t); for (const c of t) attach(c, main); return } }
+  if (!skinned && !many && !m.userData.tiled) { const t = split(m, scale, main); if (t) { m.userData.tiled = true; m.layers.disableAll(); m.add(t); seen.add(t); return } }
   if (!made.has(g)) made.set(g, build(g, scale)); const L = made.get(g); if (!L) return; lodStats.meshes++
   const reach = L.box.getSize(size).length() * scale / 2, pick = (i: number) => i < 0 ? g.setDrawRange(0, L.full) : g.setDrawRange(L.start[i], L.count[i]), full = () => { g.setDrawRange(0, L.full) }
   if (!skinned && !many) {
@@ -91,4 +102,14 @@ export function sweepLod(ctx: Ctx, budget: number) {
   const list: THREE.Mesh[] = []; for (const s of Object.values(ctx.spaces)) { if (budget === Infinity) s.scene.updateMatrixWorld(); s.scene.traverse(o => { if ((o as THREE.Mesh).isMesh && !seen.has(o)) list.push(o as THREE.Mesh) }) }
   for (const m of list) { attach(m, ctx.cam.camera); if (performance.now() - t > budget) break }
   lodStats.ms += performance.now() - t
+}
+
+/** The levels of a mesh that has been given some, for whoever draws it in its stead (core/fuse.ts); null if it has none. */
+export function shapeOf(m: THREE.Mesh, main: THREE.Camera): Shape | null {
+  const g = m.geometry, L = made.get(g), I = g.index?.array; if (!L || !I) return null; if (!g.boundingSphere) g.computeBoundingSphere()
+  const e = m.matrixWorld.elements, scale = Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10])) || 1, reach = L.box.getSize(size).length() * scale / 2
+  return { cells: [{ sph: g.boundingSphere!, lv: [I.subarray(0, L.full), ...L.start.map((s, k) => I.subarray(s, s + L.count[k]))] }], level(_i, pass, cam) {
+    if (!on) return 0
+    if (pass === 'shadow') { const o = cam as THREE.OrthographicCamera, texel = (o.right - o.left) / shadowPx; if (!(texel > 0)) return 0; if (reach < texel * 4) return -1; let k = 0; while (k < 3 && CELLS[k + 1] < texel * 3.6) k++; return k + 1 }
+    eye.setFromMatrixPosition(main.matrixWorld).applyMatrix4(inv.copy(m.matrixWorld).invert()); const d = L.box.clampPoint(eye, near).distanceTo(eye) * scale * bias * (pass === 'main' ? 1 : 2.5); let k = -1; while (k < 3 && d > CELLS[k + 1] * 250) k++; return k + 1 } }
 }

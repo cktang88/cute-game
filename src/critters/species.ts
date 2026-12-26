@@ -365,7 +365,7 @@ const keepers: Record<Keeper, () => Def> = {
   }),
 }
 /** Body builds being tried out, shown only with ?bodies=1. */
-const trial = typeof location !== 'undefined' && new URLSearchParams(location.search).has('bodies')
+export const trial = typeof location !== 'undefined' && new URLSearchParams(location.search).has('bodies')
 const builds: Partial<Record<Species, () => Def>> = {
   otter: () => {
     const o = defs.otter(), b = build({ head: [0.262, 0.196, 0.235], hc: [0, 0.8, 0.02], cheek: 1.14, cheekY: 0.735, ruff: 0.9, muz: { y: 0.735, z: 0.215, r: [0.122, 0.07, 0.07] }, hip: [0.178, 0.175, 0.172], chest: [0.13, 0.16, 0.122], arm: 0.94, leg: 0.96, foot: [0.082, 0.034, 0.105], furBody: 0.022, furHead: 0.018, furTail: 0.02, furLimb: 0.014, tail: chain([0, 0.23, -0.09, 0.125], [0, 0.13, -0.25, 0.1], [0, 0.085, -0.42, 0.078], [0, 0.075, -0.58, 0.058], [0, 0.085, -0.73, 0.04], [0, 0.11, -0.85, 0.022]) },

@@ -10,6 +10,8 @@
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { draw, pass, rt } from './gpu.ts'
+import { heightAt, slopeAt, WATER_LEVEL } from './layout.ts'
+import { smooth } from './maths.ts'
 import { WIDE, WIDE_SIZE } from './lands.ts'
 import { wideReady } from './wide/ground.ts'
 import { wideHeights } from './wide/look.ts'
@@ -60,7 +62,11 @@ let map: THREE.WebGLRenderTarget | null = null, mesh: THREE.Mesh | null = null, 
 const A = new Float32Array(CAP * 4), B = new Float32Array(CAP * 4), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); let count = 0, any = false, cx = 1e9, cz = 1e9, seed = 0
 const S = soil(), mod = (v: number) => ((v % SIZE) + SIZE) % SIZE
 /** 0..1: how soft the ground is here. */
-export function softAt(x: number, z: number) { if (!WIDE || !wideReady() || (Math.abs(x) < 256 && Math.abs(z) < 256)) return 0; soilAt(x, z, S); return S.above < 0 && S.sand + S.mud < 0.2 ? 0 : Math.min(1, S.sand + S.snow + S.mud + S.shingle * 0.8) }
+export function softAt(x: number, z: number) {
+  if (!WIDE || !wideReady()) return 0
+  if (Math.abs(x) < 256 && Math.abs(z) < 256) { const up = heightAt(x, z) - WATER_LEVEL; return up < 0 || up > 0.8 ? 0 : smooth(0.8, 0.45, up) * smooth(0.5, 0.3, slopeAt(x, z)) } // the shore of the lake and the river
+  soilAt(x, z, S); return S.above < 0 && S.sand + S.mud < 0.2 ? 0 : Math.min(1, S.sand + S.snow + S.mud + S.shingle * 0.8)
+}
 function put(k: number, tx: number, tz: number, yaw: number, size: number, depth: number, len: number) { if (count >= CAP) return; const i = count++ * 4; A[i] = tx; A[i + 1] = tz; A[i + 2] = yaw; A[i + 3] = size; B[i] = k; B[i + 1] = depth; B[i + 2] = seed; B[i + 3] = len }
 let mine = true
 /** Something presses the ground. See the top of the file. */

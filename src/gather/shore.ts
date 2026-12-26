@@ -2,8 +2,9 @@
 import * as THREE from 'three'
 import type { Interactable, ItemDef, System, Ctx } from '../core/types.ts'
 import { heightAt, rng } from '../world/layout.ts'
-import { WIDE } from '../world/lands.ts'
+import { land, WIDE } from '../world/lands.ts'
 import { tide, wideReady } from '../world/wide/ground.ts'
+import { shoreZ } from '../world/wide/plan.ts'
 import { landHere, soil, soilAt } from '../world/wide/soil.ts'
 import { isClear } from '../world/flora/api.ts'
 import { Batch } from './batch.ts'
@@ -78,9 +79,9 @@ let ctx: Ctx, batch: Batch, last = new THREE.Vector3(1e9, 0, 0), dirty = true, w
 const full = (f: Find) => hash1(f.v * 131 + ctx.clock.day * 17 + Math.round(f.x * 7)) < 0.36, dry = (f: Find) => f.y > tide.level - 0.04, out = (f: Find) => ctx.clock.day >= f.back
 function place() {
   const r = rng(9241), g = soil(), w = {} as ReturnType<typeof landHere>, beds: [number, number][] = [], want: Record<Kind, number> = { oyster: 26, glass: 44, shell: 0, salt: 16, samphire: 26 }, n: Record<Kind, number> = { oyster: 0, glass: 0, shell: 0, salt: 0, samphire: 0 }, gap: Record<Kind, number> = { oyster: 2.2, glass: 3, shell: 4, salt: 7, samphire: 5 }
-  for (let i = 0; i < 26000; i++) {
-    const x = -170 + r() * 400, z = 285 + r() * 215, roll = r(), h = heightAt(x, z); if (h < -1.2 || h > 1.7 || isClear(x, z)) continue; soilAt(x, z, g); if (g.road < 2.4 || g.slope > 0.16 || (landHere(x, z, w), w.saltings < 0.6)) continue
-    const soft = g.sand + g.shingle + g.mud, k: Kind | '' = soft < 0.4 ? '' : h < -0.45 && (n.oyster < 5 && beds.length < 5 || beds.some(b => Math.hypot(b[0] - x, b[1] - z) < 9)) ? 'oyster' : h > -0.05 && h < 0.42 && g.sand + g.shingle > 0.4 ? roll < 0.6 ? 'glass' : 'shell' : h > -0.9 && h < 0 && g.sand > 0.3 && roll < 0.12 ? 'shell' : g.mud > 0.25 && h > 0 && h < 0.7 ? 'samphire' : h > 0.5 && h < 1.6 && roll < 0.1 ? 'salt' : ''
+  const L = land('saltings'), all = (Object.keys(want) as Kind[]); for (let i = 0; i < 60000 && !all.every(k => n[k] >= want[k]); i++) {
+    const x = L.x + (r() - 0.5) * 620, z = shoreZ(x) - 100 + r() * 240 /* along the coast, wherever the country puts it */, roll = r(), h = heightAt(x, z); if (h < -1.2 || h > 1.7 || isClear(x, z)) continue; soilAt(x, z, g); if (g.road < 2.4 || g.slope > 0.16 || (landHere(x, z, w), w.saltings < 0.6) || g.site > 0.3) continue
+    const soft = g.sand + g.shingle + g.mud, k: Kind | '' = soft < 0.4 ? '' : h < -0.45 && (n.oyster < 5 && beds.length < 5 || beds.some(b => Math.hypot(b[0] - x, b[1] - z) < 9)) ? 'oyster' : h > -0.05 && h < 0.42 && g.sand + g.shingle > 0.4 ? roll < 0.6 ? 'glass' : 'shell' : h > -0.9 && h < 0 && g.sand > 0.3 && roll < 0.12 ? 'shell' : g.mud > 0.25 && h > 0 && h < 0.7 ? 'samphire' : h > 0.5 && h < 1.6 && g.grass < 0.12 && roll < 0.1 ? 'salt' : ''
     if (!k || n[k] >= want[k] || finds.some(f => Math.hypot(f.x - x, f.z - z) < (f.kind === k ? gap[k] : 1.6))) continue; if (k === 'oyster' && !beds.some(b => Math.hypot(b[0] - x, b[1] - z) < 9)) { if (beds.some(b => Math.hypot(b[0] - x, b[1] - z) < 40)) continue; beds.push([x, z]) }
     n[k]++; finds.push({ kind: k, key: `${k}${n[k]}`, x, y: h, z, yaw: r() * TAU, s: 0.85 + r() * 0.4, v: Math.floor(r() * 3), back: 0, pop: 1, q: new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(heightAt(x - 0.6, z) - heightAt(x + 0.6, z), 1.2, heightAt(x, z - 0.6) - heightAt(x, z + 0.6)).normalize()) }); finds[finds.length - 1].q.multiply(new THREE.Quaternion().setFromAxisAngle(UP, finds[finds.length - 1].yaw))
   }
@@ -97,6 +98,11 @@ function use(f: Find) {
   ctx.player.act(f.kind === 'salt' ? 'dig' : f.kind === 'oyster' ? 'pull' : 'pick', p); if (f.kind === 'oyster') tween(0.62, t => { f.pop = 1 + 0.07 * Math.sin(t * 40) * t; dirty = true }, () => { f.pop = 1; pay() }); else after(0.32, pay)
 }
 const M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3()
+/** Once everything stands: nothing lies under what others have built. */
+let looked = false
+function clearOfWalls() {
+  looked = true; const W = ctx.spaces.world, near = [...W.colliders].filter(c => c.z > 250); for (let i = finds.length; i--;) { const f = finds[i]; if (isClear(f.x, f.z) || Math.abs(W.groundAt(f.x, f.z, f.y + 8) - f.y) > 0.25 || near.some(c => c.kind === 'circle' ? Math.hypot(c.x - f.x, c.z - f.z) < c.r + 0.8 : Math.hypot(c.x - f.x, c.z - f.z) < Math.hypot(c.hx, c.hz) + 0.5)) finds.splice(i, 1) }
+}
 function refresh() {
   const p = ctx.player.position, q = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1, R = REACH * q; batch.begin()
   for (const f of finds) {
@@ -117,5 +123,5 @@ export const shoreSystem: System = {
     extraGlints.add(() => { const p = c.player.position; for (const f of finds) if (f.kind === 'oyster' && Math.hypot(f.x - p.x, f.z - p.z) < 30 && out(f) && dry(f) && full(f)) haloAdd(f.x, f.y + 0.24, f.z, 0.5, '#ffeef4', 0.55) })
     c.save.slice<[string, number][]>('shore', { save: () => finds.filter(f => f.back > c.clock.day).map(f => [f.key, f.back]), load: l => { for (const f of finds) f.back = 0; for (const [k, b] of l) { const f = finds.find(q => q.key === k); if (f) f.back = b } dirty = true } })
   },
-  update(c) { if (!finds.length || c.space.id !== 'world') return; const p = c.player.position; if (p.z < 180) return; if (dirty || Math.abs(wet - tide.level) > 0.06 || Math.hypot(p.x - last.x, p.z - last.z) > 1.5) refresh() },
+  update(c) { if (!finds.length || c.space.id !== 'world') return; if (!looked) clearOfWalls(); const p = c.player.position; if (p.z < 180) return; if (dirty || Math.abs(wet - tide.level) > 0.06 || Math.hypot(p.x - last.x, p.z - last.z) > 1.5) refresh() },
 }
