@@ -57,7 +57,7 @@ export const underMassif = (x: number, z: number) => massifTop(x, z) > heightAt(
 /** Solid as seen: nobody walks into the stone, and whoever comes down on top stands on it. */
 function harden(ctx: Ctx, blocks: Block[]) {
   for (const b of blocks) for (const piece of b.solids) { const m = big(piece), R = .6; for (let i = Math.floor((m.lo[0] - R) * UNIT / C); i <= Math.floor((m.hi[0] + R) * UNIT / C); i++) for (let j = Math.floor((m.lo[2] - R) * UNIT / C); j <= Math.floor((m.hi[2] + R) * UNIT / C); j++) { const k = i + ',' + j, l = cells.get(k); if (!l) cells.set(k, [b]); else if (!l.includes(b)) l.push(b) } }
-  const W = ctx.spaces.world, was = W.clamp, safe = new THREE.Vector3()
+  const W = ctx.spaces.world, was = W.clamp, safe = new THREE.Vector3(), perch = new THREE.Vector3(1e6, 0, 0)
   // the body must be clear of the stone; the feet may sink in a little, as on any rough top. Gives how deep, and which way is out along the level
   let gx = 0, gz = 0
   const inside = (x: number, y: number, z: number) => { const l = at(x, z); let worst = 0; if (l) for (const b of l) for (const k of b.solids) { const m = big(k), X = x / UNIT, Z = z / UNIT; if (X < m.lo[0] - .6 || X > m.hi[0] + .6 || Z < m.lo[2] - .6 || Z > m.hi[2] + .6 || y / UNIT > m.hi[1] + .6) continue
@@ -66,10 +66,12 @@ function harden(ctx: Ctx, blocks: Block[]) {
   const q = new THREE.Vector3()
   W.clamp = p => { was.call(W, p); let d = inside(p.x, p.y, p.z), way = 0; for (let n = 0; n < 7 && d > 0 && way < .8; n++) { const s = Math.min(d + .02, .3); p.x += gx * s; p.z += gz * s; way += s; d = inside(p.x, p.y, p.z) }
     if (way && d <= 0) { q.copy(p); was.call(W, q); if (Math.hypot(q.x - p.x, q.z - p.z) > .01) d = 1 }
-    if (d <= 0) { if (way) { const g = heightAt(p.x, p.z); if (g > p.y && g < p.y + .7) p.y = g } /* put out uphill: on the ground, not in it */ safe.copy(p); return }
-    if (safe.distanceTo(p) < 4) { p.x = safe.x; p.z = safe.z; if (inside(p.x, p.y, p.z) > 0) { const g = W.groundAt(p.x, p.z, safe.y); p.y = g < safe.y && safe.y - g < .7 ? g : safe.y } } } // whoever fell between two stones comes to stand on what is just below, and does not hang over it for ever
+    if (d <= 0) { if (way) { const g = heightAt(p.x, p.z); if (g > p.y && g < p.y + .7) p.y = g } /* put out uphill: on the ground, not in it */ safe.copy(p); if (Math.hypot(p.x - perch.x, p.z - perch.z) > 1) perch.x = 1e6; return }
+    if (safe.distanceTo(p) < 4) { p.x = safe.x; p.z = safe.z; if (inside(p.x, p.y, p.z) > 0) { const g = W.groundAt(p.x, p.z, safe.y); if (g < safe.y && safe.y - g < .7) p.y = g; else { p.y = safe.y; perch.set(p.x, safe.y, p.z) } } } }
   W.shut = (x, y, z) => !canGo(x, z) || inside(x, y, z) > .1
   W.platforms.add(massifTop)
+  // whoever is caught between two leaning stones stands on them, and can walk or jump out: nobody hangs in the air
+  W.platforms.add((x, z) => Math.abs(x - perch.x) < .35 && Math.abs(z - perch.z) < .35 ? perch.y : -Infinity)
   // trees that would stand in the stone are gone before the forest is drawn; what is sown later still reads the forest as it grew
   const st = theStand(); for (const l of [st.trees, st.saplings, st.logs, st.stumps] as { x: number; z: number }[][]) { let n = 0; for (const t of l) if (!underMassif(t.x, t.z) && !nearWay(t.x, t.z)) l[n++] = t; l.length = n }
 }
