@@ -20,6 +20,7 @@ export const PALETTES = {
 export const STONE_GLSL = /* glsl */`
 float sH(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float sN(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(mix(sH(i), sH(i+vec3(1,0,0)), f.x), mix(sH(i+vec3(0,1,0)), sH(i+vec3(1,1,0)), f.x), f.y), mix(mix(sH(i+vec3(0,0,1)), sH(i+vec3(1,0,1)), f.x), mix(sH(i+vec3(0,1,1)), sH(i+vec3(1,1,1)), f.x), f.y), f.z); }
+/* where the mountains stand in snow; near.ts says the same (snowLand) */ float snowLand(vec2 q){ return smoothstep(262., 300., length(q)) * smoothstep(.72, .56, abs(q.x + 15.) / max(1., -q.y)) * step(q.y, 0.); }
 uniform vec3 uTop, uSide, uUnder, uWarm, uMoss; uniform float uMossy; uniform vec3 uWet; uniform float uUnit;
 ${TILE_GLSL}
 vec3 sNrm; float sOpen, sRough;
@@ -27,6 +28,7 @@ vec3 sNrm; float sOpen, sRough;
 vec3 stonePaint(vec3 p, vec3 N, vec4 s, float tone){
   float own = step(1., s.z), water = s.z - 1.; tone = mix(tone, .5, own); // loose stones with a shape of their own bring along where water stands (rock/loose.ts)
   float dist = length(cameraPosition - p) / uUnit, arm = uUnit > 1. ? 1. - smoothstep(16., 46., dist * uUnit) : 0.; vec3 P = p; /* real metres: near by a mountain is painted in these, not in its own fifths */ p /= uUnit; float near = smoothstep(46., 14., dist), close = smoothstep(16., 5., dist), wob = sN(p * .16) * 2.6 + sN(p * .55 + 9.) * .5;
+  float white = snowLand(P.xz + (sN(P * .12) - .5) * 26.); vec3 green = mix(uMoss, vec3(.86, .91, .98) / (.55 + .65 * .5), white); // in the land of snow nothing green lies on a ledge
   // weathered relief: broad dents, then a grain that lies along the beds
   float Y = p.y + wob + p.x * .10 - p.z * .06, e = .16; vec3 a = p * vec3(.62, 1.05, .62) + wob * .3;
   N = normalize(mix(N, normalize(cross(dFdx(vSP), dFdy(vSP))), uUnit > 1. ? max(.30 * smoothstep(6., 22., dist), .10 * arm) : .26 * (1. - own))); // mountains keep their planes
@@ -45,15 +47,15 @@ vec3 stonePaint(vec3 p, vec3 N, vec4 s, float tone){
   c *= mix(.95, 1.08, smoothstep(.45, 1., s.y)); c = mix(c * mix(vec3(.68, .68, .84), vec3(.50, .68, .42), smoothstep(.20, .0, s.y + (h0 - .5) * .16) * .85), c, smoothstep(-.02, .46, s.y)); // light above, cool below, green thrown up from the grass at the very foot
   if (uAtmos[0].y > 0.) c *= mix(vec3(.70, .74, .98), vec3(1.13, 1.07, .96), smoothstep(-.25, .45, dot(sNrm, uAtmos[0].xyz))); // a painter's shade side
   c = mix(c, uTop * 1.04, s.x * .55 * smoothstep(-.5, .4, N.y) * smoothstep(.30, .60, h1 * .6 + h0 * .4)); // rubbed shoulders
-  { vec3 q = arm > .5 ? P : p; float l = abs(arm * 2. - 1.) * smoothstep(.56, .64, sN(q * .42 + 90.) * .7 + sN(q * 2.7 + 11.) * .3 + (h1 - .5) * .22) * smoothstep(-.35, .15, N.y); c = mix(c, mix(vec3(.55, .56, .36), uTop, .35) * (.8 + .35 * h1), l * .50 * uMossy); } // a soft bloom of lichen
+  { vec3 q = arm > .5 ? P : p; float l = abs(arm * 2. - 1.) * smoothstep(.56, .64, sN(q * .42 + 90.) * .7 + sN(q * 2.7 + 11.) * .3 + (h1 - .5) * .22) * smoothstep(-.35, .15, N.y); c = mix(c, mix(vec3(.55, .56, .36), uTop, .35) * (.8 + .35 * h1), l * .50 * uMossy * (1. - white)); } // a soft bloom of lichen
   if (uUnit > 1.) { // mountains: beds that run through the whole range, meadow where a ledge can hold it, a little snow high up on what lies flat
     float run = sN(vec3(p.x * .035, (p.y + p.x * .05 - p.z * .03 + sN(p * .05) * 1.6) * .85, p.z * .035)); c *= mix(.84, 1.10, smoothstep(.36, .60, run));
     float rag = (sN(p * 1.6) - .5) * .5 + (sN(p * 5.) - .5) * .25; if (arm > 0.) rag = mix(rag, (sN(P * .8) - .5) * .45 + (sN(P * 4.) - .5) * .30 + (sN(P * 17.) - .5) * .22, arm); float lie = sNrm.y + rag, high = p.y * uUnit + rag * 30.;
-    c = mix(c, uMoss * mix(vec3(.62 + .5 * sN(p * 3.)), (.42 + .34 * sN(P * 2.3) + .52 * sN(P * vec3(21., 9., 21.))) * mix(vec3(1.), vec3(1.12, .98, .72), sN(P * .35 + 5.)), arm), smoothstep(.52, .68, lie) * smoothstep(118., 88., high)); c = mix(c, vec3(.86, .91, .98), smoothstep(.50, .62, lie) * smoothstep(96., 112., high)); }
+    c = mix(c, uMoss * mix(vec3(.62 + .5 * sN(p * 3.)), (.42 + .34 * sN(P * 2.3) + .52 * sN(P * vec3(21., 9., 21.))) * mix(vec3(1.), vec3(1.12, .98, .72), sN(P * .35 + 5.)), arm), smoothstep(.52, .68, lie) * smoothstep(118., 88., high) * (1. - white)); c = mix(c, vec3(.86, .91, .98), smoothstep(.50, .62, lie) * max(white, smoothstep(96., 112., high))); }
   if (arm > 0. && uAtmos[0].y > 0.) { float lit = smoothstep(-.15, .45, dot(sNrm, uAtmos[0].xyz)); c *= mix(1., mix(mix(1.45, .85, uAtmos[4].w), mix(.64, .85, uAtmos[4].w), lit), arm); } // close by the sunny side must not burn out nor the other be a hole
   sOpen = mix(.34, 1., s.w); c *= mix(vec3(.56, .52, .66), vec3(1.), s.w);
   float soak = uWet.z > 0. ? smoothstep(uWet.z, uWet.z * .45, distance(p.xz, uWet.xy) + (sN(p * .5) - .5) * 9.) : 0.; c *= mix(vec3(1.), vec3(.42, .47, .58), soak); sRough = mix(1., .46, soak);
-  float mo = smoothstep(.50, .74, sNrm.y + ((arm > .5 ? sN(P * 2.1) : sN(p * .9)) - .5) * .55 + (h1 - .5) * .35) * uMossy; mo = max(mo, smoothstep(.50, .66, sN(p * 1.3 + 7.)) * smoothstep(.80, 1.02, s.y + (h0 - .5) * .3) * smoothstep(-.3, .2, N.y) * uMossy * .8); if (own > .5) mo = smoothstep(.50, .74, water * .85 + (sN(p * 1.1) - .5) * .75 + (h1 - .5) * .45) * smoothstep(.15, .45, sNrm.y) * min(1., uMossy * 1.1); c = mix(c, uMoss * (.55 + .65 * h1), mo);
+  float mo = smoothstep(.50, .74, sNrm.y + ((arm > .5 ? sN(P * 2.1) : sN(p * .9)) - .5) * .55 + (h1 - .5) * .35) * uMossy; mo = max(mo, smoothstep(.50, .66, sN(p * 1.3 + 7.)) * smoothstep(.80, 1.02, s.y + (h0 - .5) * .3) * smoothstep(-.3, .2, N.y) * uMossy * .8); if (own > .5) mo = smoothstep(.50, .74, water * .85 + (sN(p * 1.1) - .5) * .75 + (h1 - .5) * .45) * smoothstep(.15, .45, sNrm.y) * min(1., uMossy * 1.1); c = mix(c, green * (.55 + .65 * mix(h1, .5, white)), mo);
   return c;
 }`
 export function stoneMaterial(pal: Palette = PALETTES.valley, mossy = 0, wet: readonly number[] = [0, 0, 0], /** real metres to one metre of the stone's pattern: more for mountains */ unit = 1) {

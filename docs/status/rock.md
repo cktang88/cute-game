@@ -95,4 +95,5 @@ Measured: no open edge in the patch; about 0.2 s in the worker, 0.5 at worst; me
 In deep shade the near stone gets more of the scattered light by day, none at night (material.ts, `nigh`).
 The goat's path (first way over) looked at along its length, docs/media/goat-path-rock.jpg: the steps stay clear.
 Still weak: the fourth place sits in a deep notch and stays dark; blades on that ledge are too big before the lens.
-Not done: the second way over (not built yet); grass tufts also grow under water where a mountain stands in a pool; without a worker the old stone stays; no judge; no real laptop; low looked at, high not.
+Not done: the second way over (not built yet); grass tufts also grow under water where a mountain stands in a pool; without a worker the old stone stays; no judge; no real laptop; low and high looked at in two and one places.
+In the snow of Whitecap mountains and loose stones carry snow, not moss, and no grass (`snowLand`, once in material.ts and once in near.ts: keep both the same).

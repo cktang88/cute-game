@@ -124,20 +124,27 @@ export function glows(): Glow[] { const out: Glow[] = []; for (const p of [...ho
   // a rare find with a light of its own
   for (const p of home.items) { const h = furn(p).hold; if (h && !p.q && room(p.room).zone === zoneNow()) for (const [id, s] of p.fill ?? []) { const l = rare(id)?.halo, at = h.spots[s]; if (l && at) { const [x, z] = toWorld(p, at[0], at[2]); out.push({ x, y: p.y + at[1] + 0.22, z, c: new THREE.Color(l[0]), e: 0.4, r: 1.2 + l[1] * 0.8, fire: false }) } } } return out }
 // ---------------------------------------------------------------- colliders
-const mine = new Set<Collider>()
+const mine = new Map<Collider, number>()
+/** Which piece of furniture a solid belongs to. */
+export const solidOf = (c: Collider) => mine.get(c)
 /** Cushions on the floor stop nobody: one walks over them, and they give a little. */
-const soft: Placed[] = [], low = (f: Furn) => f.size[1] < 0.3
+const soft: Placed[] = [], low = (f: Furn) => f.size[1] < 0.3 && !SOLID[f.id]
 export function overCushions(x: number, z: number) { let h = 0; for (const p of soft) { const e = ext(p), [u, v] = local(p, x, z), d = Math.min(e.hx + 0.08 - Math.abs(u), e.hz + 0.08 - Math.abs(v)); if (d > 0) h = Math.max(h, Math.min(1, d / 0.12) * (furn(p).size[1] - 0.07)) } return h }
 export function colliders() {
-  const C = home.ctx.spaces.house.colliders; mine.forEach(c => C.delete(c)); mine.clear(); const add = (c: Collider) => { mine.add(c); C.add(c) }, ps = passages()
-  for (const r of ROOMS) if (owned.has(r.id)) { if (r.round) { ringWall(r).forEach(add); continue } for (const s of ['n', 's', 'e', 'w'] as Side[]) { const len = sideLen(r, s), [ox, oz] = sideOrigin(r, s), a = SIDES[s].yaw, cuts = openingsOn(r, s).filter(o => o.b && ps.some(p => p.id === o.id)).map(o => [o.u - (o.gap ?? o.w) / 2, o.u + (o.gap ?? o.w) / 2]).sort((x, y) => x[0] - y[0]); let c = 0; for (const [q, e] of [...cuts, [len, 0]]) { if (q > c) { const [x, z] = toWorld({ x: ox, z: oz, r: a }, (c + q) / 2, -WALL / 2); add({ kind: 'box', x, z, hx: (q - c) / 2, hz: WALL / 2, yaw: a, y0: -1, y1: r.h }) } c = e } } for (const f of fixtures(r).filter(f => f.hx > 0.5 && (f.hx === (STAIR.x1 - STAIR.x0) / 2 || f.hz === 0.27 || f.hx === f.hz))) add({ kind: 'box', x: f.x, z: f.z, hx: f.hx, hz: f.hz, yaw: f.r, y0: -1, y1: f.hz === 0.27 ? 0.5 : 3.4 }) }
+  const C = home.ctx.spaces.house.colliders; mine.forEach((_, c) => C.delete(c)); mine.clear(); const add = (c: Collider, u = -1) => { mine.set(c, u); C.add(c) }, ps = passages()
+  for (const r of ROOMS) if (owned.has(r.id)) { if (r.round) { ringWall(r).forEach(c => add(c)); continue } for (const s of ['n', 's', 'e', 'w'] as Side[]) { const len = sideLen(r, s), [ox, oz] = sideOrigin(r, s), a = SIDES[s].yaw, cuts = openingsOn(r, s).filter(o => o.b && ps.some(p => p.id === o.id)).map(o => [o.u - (o.gap ?? o.w) / 2, o.u + (o.gap ?? o.w) / 2]).sort((x, y) => x[0] - y[0]); let c = 0; for (const [q, e] of [...cuts, [len, 0]]) { if (q > c) { const [x, z] = toWorld({ x: ox, z: oz, r: a }, (c + q) / 2, -WALL / 2); add({ kind: 'box', x, z, hx: (q - c) / 2, hz: WALL / 2, yaw: a, y0: -1, y1: r.h }) } c = e } } for (const f of fixtures(r).filter(f => f.hx > 0.5 && (f.hx === (STAIR.x1 - STAIR.x0) / 2 || f.hz === 0.27 || f.hx === f.hz))) add({ kind: 'box', x: f.x, z: f.z, hx: f.hx, hz: f.hz, yaw: f.r, y0: -1, y1: f.hz === 0.27 ? 0.5 : 3.4 }) }
   if (owned.has('living') && room('living').ceil === 'bower') add({ kind: 'circle', x: TRUNK.x, z: TRUNK.z, r: TRUNK.r, y0: -1, y1: 3.4 })
-  soft.length = 0; for (const p of home.items) { const f = furn(p); if (f.kind !== 'floor' || p.p || home.lifted.has(p.u)) continue; const e = ext(p), h = f.fire && f.size[1] > 3 ? 3 : f.size[1]; if (low(f)) { soft.push(p); continue } if (f.gap) { const g = f.gap / 2, w = (e.hx - g) / 2; for (const q of [-1, 1]) { const [x, z] = toWorld(p, q * (g + w), 0); add({ kind: 'box', x, z, hx: w, hz: Math.max(0.05, e.hz - 0.05), yaw: p.r, y0: -1, y1: h }) } continue }
-    add({ kind: 'box', x: p.x, z: p.z, hx: Math.max(0.05, e.hx - 0.05), hz: Math.max(0.05, e.hz - 0.05), yaw: p.r, y0: -1, y1: h }) }
+  for (const l of standing(null)) add({ kind: 'box', x: (l.ax + l.bx) / 2, z: (l.az + l.bz) / 2, hx: Math.hypot(l.bx - l.ax, l.bz - l.az) / 2, hz: 0.025, yaw: Math.atan2(-(l.bz - l.az), l.bx - l.ax), y0: -1, y1: l.h }) // open doors are there too
+  soft.length = 0; for (const p of [...home.items, ...work]) { const f = furn(p); if (f.kind === 'small' && !p.p && p.y < 0.05 && f.size[1] > 0.12 && !home.lifted.has(p.u)) { add({ kind: 'circle', x: p.x, z: p.z, r: Math.min(f.size[0], f.size[2]) / 2, y0: -1, y1: f.size[1] }, p.u); continue } if (f.kind !== 'floor' || p.p || home.lifted.has(p.u)) continue; const e = ext(p), h = f.fire && f.size[1] > 3 ? 3 : f.size[1]; if (low(f)) { soft.push(p); continue }
+    const k = SOLID[f.id] ?? [[0, 0, e.hx - 0.05, e.hz - 0.05]], part = k.length > 1 ? { part: true as const } : {}; for (const q of k) { const [x, z] = toWorld(p, q[0], q[1]); add(q.length === 3 ? { kind: 'circle', x, z, r: q[2], y0: -1, y1: h, ...part } : { kind: 'box', x, z, hx: q[2], hz: q[3], yaw: p.r, y0: -1, y1: h, ...part }, p.u) } }
+  // whoever stands there keeps a list of what is near, and takes a new one only after a few steps: a chair just moved must not stay behind unseen
+  const near = (home.ctx.player as { near?: Collider[] } | undefined)?.near; if (near && home.ctx.space.id === 'house') { near.length = 0; for (const c of C) near.push(c) }
 }
 // ---------------------------------------------------------------- keeping it all in step
 export function refresh(all = false) { if (home.dirty.size) { const ids = [...home.dirty]; for (const id of all ? ids : ids.slice(0, 1)) { rebuild(id); home.dirty.delete(id) } } if (home.relight && !home.dirty.size) { home.relight = false; home.rev++; const { tContact } = HUref; bakeLamps(glows()); tContact.value = contacts(); colliders() } }
 import { HU as HUref } from './mats.ts'
+import { SOLID } from './solids.ts'
+import { standing } from './leaves.ts'
 export function openZone(z: ZoneId) { setZone(z); buildAir(); for (const [id, g] of home.shells) g.visible = room(id).zone === z; for (const [k, b] of batches) b.g.visible = room(k.split('|')[0] as RoomId).zone === z; home.relight = true }
 export function own(id: RoomId) { owned.add(id); planChanged(); const near = new Set<RoomId>([id]); for (const o of OPENINGS) if (o.b === id) near.add(o.a); else if (o.a === id && o.b && owned.has(o.b)) near.add(o.b); if (home.ready) { near.forEach(shell); openZone(zoneNow()) } }
 // ---------------------------------------------------------------- arranging
