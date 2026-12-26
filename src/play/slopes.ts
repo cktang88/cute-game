@@ -18,7 +18,11 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 export const RACK = { x: -62, z: -412, yaw: 0.6 }
 export const DID = { /** best slalom, seconds */ best: 0, runs: 0, /** lanterns, the evening they burn: day number */ lit: 0, evenings: 0, figures: [] as string[] }
 /** Nettle's time, on the post in very large figures. It can be beaten, and Nettle knows it. */
-const NETTLE = 17, NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
+const POST = [ // the times on the post at the bottom, slowest first
+  { name: 'Barnaby', t: 34, beaten: 'Quicker than Barnaby, who has 34, and beside it in small writing: "Stopped. There was a hare."' },
+  { name: 'Dorrit', t: 25, beaten: 'Quicker than Dorrit, who has 25 and says that she had letters with her.' },
+  { name: 'Nettle', t: 17, beaten: 'Quicker than Nettle, who has 17, in very large figures. They will have to be written smaller.' },
+], NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
 const secs = (t: number) => `${Math.floor(t)} and ${['', 'a bit', 'a quarter', 'a half', 'three quarters'][Math.min(4, Math.floor((t % 1) * 5))] || 'nothing'}`
 
 // ---------------------------------------------------------------- along a run
@@ -43,7 +47,8 @@ function slalomStep(ctx: Ctx, ox: number, oz: number) {
 function finish(ctx: Ctx) {
   slalom.on = false; const t = slalom.t, n = slalom.n, N = gates.length; DID.runs++; ctx.audio.play('wagon-bell', { volume: 0.7 })
   if (n < N) { ctx.ui.toast(`Down, and ${NUM[n]} of ${NUM[N]} gates. The others will be there next time as well.`, { kind: 'info' }); return }
-  const was = DID.best, better = !was || t < was; if (better) DID.best = t; ctx.ui.toast(`All ${NUM[N]} gates, in ${secs(t)}. ${better ? was ? `Your best so far was ${secs(was)}.` : t < NETTLE ? `The post says NETTLE 17, in very large figures.` : 'Nettle has 17, and has written it on the post in very large figures.' : `Your best is ${secs(was)}.`}${better && t < NETTLE && !(was && was < NETTLE) ? ' It will have to be written smaller.' : ''}`, { kind: 'good' }); ctx.save.write()
+  const was = DID.best, better = !was || t < was; if (better) DID.best = t; const now = POST.filter(p => t < p.t && !(was && was < p.t)), first = now[now.length - 1], ahead = [...POST].reverse().find(p => t >= p.t)
+  const say = !better ? `Your best is ${secs(was)}.` : first ? first.beaten : was ? `Your best so far was ${secs(was)}.` : ''; ctx.ui.toast(`All ${NUM[N]} gates, in ${secs(t)}. ${say}${better && ahead ? ` Next on the post: ${ahead.name}, ${ahead.t}.` : ''}`.trim(), { kind: 'good' }); ctx.save.write()
 }
 
 // ---------------------------------------------------------------- lanterns, on the blue run, after dusk
