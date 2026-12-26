@@ -33,7 +33,9 @@ export type Size = typeof SIZES[number]
 export interface Piece { /** which build of its form; none is the first one ever made, and older pieces */ design?: string; size?: Size; /** what a necklace hangs on; none is cable */ chain?: Chain; form: Form; metal: Metal; stones: Gem[]; detail: Detail; quality: 0 | 1 | 2; cuts?: Cut[]; setting?: Setting; finish?: Finish; /** white lavender woven round a circlet */ sprig?: boolean }
 /** How each stone is cut when nobody says otherwise. */
 export const USUAL: Record<Gem, Cut> = { quartz: 'round', amber: 'dome', amethyst: 'oval', aquamarine: 'step', emerald: 'step', moonstone: 'dome', sunopal: 'dome', jade: 'dome', pearl: 'bead', seaglass: 'dome', carnelian: 'dome', malachite: 'dome' }
-export const cutOf = (p: Piece, i: number): Cut => p.cuts?.[i] ?? USUAL[p.stones[i]]
+/** designs that are one shape of stone and no other */
+export const ONE_CUT: Record<string, Cut> = { 'pendant.pingan': 'peace' }
+export const cutOf = (p: Piece, i: number): Cut => ONE_CUT[`${p.form}.${p.design}`] ?? p.cuts?.[i] ?? USUAL[p.stones[i]]
 
 export const FORM_INFO: Record<Form, { label: string; note: string; base: number }> = {
   ring: { label: 'Ring', note: 'A small circle with ideas above its station.', base: 12 },
@@ -109,7 +111,7 @@ export const CHAIN_INFO: Record<Chain, { label: string; note: string }> = {
 /** forms that have a chain to choose */
 export const CHAINED = new Set<string>(['pendant', 'bracelet', 'lock', 'anklet'])
 /** designs with no chain in them, or only one that suits */
-export const UNCHAINED = new Set<string>(['pendant.torc', ...['bangle', 'beads', 'cuff', 'line', 'panel', 'spring', 'ends', 'hinged'].map(d => 'bracelet.' + d), 'anklet.beads', 'anklet.knobs'])
+export const UNCHAINED = new Set<string>(['pendant.torc', 'pendant.pingan', ...['bangle', 'beads', 'cuff', 'line', 'panel', 'spring', 'ends', 'hinged'].map(d => 'bracelet.' + d), 'anklet.beads', 'anklet.knobs'])
 export const chained = (f: string, d?: string) => !!d && CHAINED.has(f) && !UNCHAINED.has(`${f}.${d}`)
 export function decode(id: string): Piece | null {
   const own = /^(.*)_d-([a-z]+)_(s|m|l|xl)(?:_([a-z]+))?$/.exec(id); if (own) { if (own[4] && (!has(CHAINS, own[4]) || own[4] === 'cable' || !chained(own[1].split('_')[1], own[2]))) return null; const f = id.split('_')[1] as Form, d = designOf(f, own[2]), p = d && read(own[1], d.stones[1]); return p && p.cuts && p.stones.length >= d.stones[0] ? { ...p, design: d.id, size: own[3] as Size, ...(own[4] ? { chain: own[4] as Chain } : {}) } : null }

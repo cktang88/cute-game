@@ -196,6 +196,13 @@ export class Smith {
     for (let i = 0; i < 34; i++) { const a = i * 2.39996, q = Math.sqrt((i + 0.5) / 34), x = Math.cos(a) * q * r, z = Math.sin(a) * q * r, l = L * (0.97 + 0.06 * Math.sin(i * 7.1)); this.cord([V(p.x + x * 0.85, p.y - r * 0.9, p.z + z * 0.85), V(p.x + x * 0.8, p.y - L * 0.35, p.z + z * 0.8), V(p.x + x * 1.0, p.y - L * 0.7, p.z + z * 1.0), V(p.x + x * 1.25, p.y - l, p.z + z * 1.25)], r * 0.15, false, undefined, 8) }
     this.wire(circle(16, t => V(p.x + Math.cos(t) * r * 0.86, p.y - r * 1.5, p.z + Math.sin(t) * r * 0.86)), r * 0.13, { closed: true })
   }
+  /** A stone that only cord holds: `y` is the way its face looks. */
+  bare({ g, cut }: Stone, at: THREE.Vector3, size: number, y = V(0, 0, 1), z = V(0, 1, 0)) { const st = stoneMesh(g, cut); st.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z).setPosition(at).multiply(new THREE.Matrix4().makeScale(size, size, size))); st.updateMatrix(); this.note(st.geometry.clone().applyMatrix4(st.matrix), 'stone', { cut, m: st.matrix.clone(), mesh: st }) }
+  /** A vajra knot (jingang jie) round cords that run through it from `a` to `b`: one turn leaning left over one leaning right, drawn tight. `face` is the side it shows, `w` the cord. */
+  vajra(a: THREE.Vector3, b: THREE.Vector3, face: THREE.Vector3, w: number) {
+    const y = b.clone().sub(a), L = y.length(); y.normalize(); const z = face.clone().addScaledVector(y, -face.dot(y)).normalize(), x = new THREE.Vector3().crossVectors(y, z), n = Math.max(2, Math.round(L / (w * 1.3))), R = w * 1.75
+    for (let i = 0; i < n; i++) { const c = a.clone().addScaledVector(y, L * (i + 0.5) / n), k = i % 2 ? 1 : -1; this.cord(circle(14, t => { const u = Math.cos(t), v = Math.sin(t); return c.clone().addScaledVector(x, u * R).addScaledVector(z, v * R * 0.8).addScaledVector(y, k * u * w * 0.6) }), w, true, undefined, this.far ? 14 : 30) }
+  }
   /** Endless flat knot in silk, radius R, in the xy plane. */
   knot(R: number, m: THREE.Matrix4) { this.cord(Array.from({ length: 96 }, (_, i) => { const t = i / 96 * Math.PI * 6, q = R * (0.62 + 0.38 * Math.cos(t * 4 / 3)); return V(Math.cos(t) * q, Math.sin(t) * q, Math.sin(t * 8 / 3) * R * 0.09) }), R * 0.1, true, m) }
   /** A domed plate whose outline is a union of circles (clouds, ruyi heads, locks), with a wire around it. Faces +z. */
