@@ -84,11 +84,19 @@ export function greatTree(ctx: Ctx) {
   // offerings at the foot: candles, coins, small cairns
   for (let i = 0; i < 16; i++) { const a = .95 + p.r() * .75, r = 5.6 + p.r() * 1.2, x = Math.cos(a) * r, z = Math.sin(a) * r, y = gy(x, z); if (i % 3) { b.use('plain', '#f2e8cf', { rough: .5 }); const h = .1 + p.r() * .2; b.cyl(.045, .042, h, x, y, z, 8, .01); b.use('glow', '#ffc46a', { em: -2.2 }); b.ball(.025, x, y + h + .035, z, 1.8, 1); p.lamp(x, y + h + .04, z, '#ffb050', .35, 0) } else for (let k = 0, yy = y; k < 4; k++) { const s = .16 - k * .03; b.use('stone', A.GREYSTONE[k], { moss: .2 }); b.blob(s, s * .5, s, x, yy + s * .45, z, { d: 2, cuts: 3 }); yy += s * .85 } }
   b.pop()
-  for (let i = 0; i < 120; i++) { const a = p.r() * 6.283, r = 5 + p.r() * 11, x = X + Math.cos(a) * r, z = Z + Math.sin(a) * r; if (Math.hypot(x, z) < 4 || pd(ctx, p.ox + x, p.oz + z) < 2.4) continue; const y = p.h(x, z) - .05, s = .9 + p.r() * .9, c = mix3([.1, .27, .08], [.32, .54, .13], p.r()); for (let k = 0; k < 3; k++) lf.card(x + (p.r() - .5) * .3, y, z + (p.r() - .5) * .3, s, 0, 1, 0, L.fern, c, .16, true) }
+  for (let i = 0; i < 120; i++) { const a = p.r() * 6.283, r = 5 + p.r() * 11, x = X + Math.cos(a) * r, z = Z + Math.sin(a) * r; if (Math.hypot(x, z) < 4 || pd(ctx, p.ox + x, p.oz + z) < 2.4 || toDoor(x, z) < 2) continue; const y = p.h(x, z) - .05, s = .9 + p.r() * .9, c = mix3([.1, .27, .08], [.32, .54, .13], p.r()); for (let k = 0; k < 3; k++) lf.card(x + (p.r() - .5) * .3, y, z + (p.r() - .5) * .3, s, 0, 1, 0, L.fern, c, .16, true) }
+  // flat stones from the road to the round door, a lantern at either end of them, and a board with a cup on it
+  A.flags(p, -8.6, 4, 4.6, 10.6, .5, (x, z) => { const d = toDoor(x, z); return d < .62 + .12 * Math.sin(x * 3 + z * 2) }, { moss: .2, up: .035, gap: .06 })
+  for (const [x, z] of WAY) for (let k = 0; k < 2; k++) { const w = WAY[Math.min(WAY.length - 1, WAY.findIndex(q => q[0] === x) + 1)], X1 = p.ox + (k ? (x + w[0]) / 2 : x), Z1 = p.oz + (k ? (z + w[1]) / 2 : z); removeShrubs(X1, Z1, 2.1); clearGround(X1, Z1, 1.15) }
+  { const x = 3.1, z = 8.5, y = p.h(x, z); b.use('wood', '#7a6650', { moss: .2 }); b.box(.11, 1.75, .11, x, y + .75, z, .2, .04, 0, .02); b.beam([x, y + 1.5, z], [x - .5, y + 1.56, z + .1], .06, .06); A.lantern(p, x + .02, y + 1.68, z, .62); b.push(x - .27, y + 1.22, z + .06, .75); b.use('cloth', '#c4b48e'); for (const e of [-.16, .16]) b.beam([e, .18, 0], [e, .32, 0], .014, .014); b.use('wood', '#e8d9b4', { v: .03 }); b.box(.52, .4, .045, 0, 0, 0, 0, 0, 0, .02)
+    for (const e of [1, -1]) { b.use('plain', '#3f6f5c', { v: 0 }); b.box(.2, .13, .012, -.02, -.01, e * .026); b.box(.27, .02, .012, -.02, -.1, e * .026); b.box(.05, .02, .012, .1, .03, e * .026); b.box(.05, .02, .012, .1, -.04, e * .026); b.box(.02, .08, .012, .125, -.005, e * .026); b.use('plain', '#c9574a', { v: 0 }); for (const q of [-.07, 0, .06]) b.box(.012, .05, .012, q - .02, .1, e * .026, 0, 0, .25) } b.pop(); p.solo(x, z, .1) }
   petals.push([p.ox + X, G + .1, p.oz + Z, 17, 16, 90, '#b9cf52']); shafts.push([p.ox + X + 1, G, p.oz + Z + 4, 9, 6, 26])
   void am; for (let d = -8; d <= 9; d += 1.6) { const x = p.ox + X + SWING.x + Math.sin(SWING.yaw) * d, z = p.oz + Z + SWING.z + Math.cos(SWING.yaw) * d; if (Math.abs(d) < 5) clearGround(x, z, 1.3); removeShrubs(x, z, 2.2) }
   p.finish(); p.attach(swing.is!); return p
 }
+/** From the round door to the road, in the tree's own metres. */
+const WAY: [number, number][] = [[-8.1, 4.7], [-5.4, 6.4], [-2.2, 8.5], [1.4, 9.6], [4.3, 9.7]]
+const toDoor = (x: number, z: number) => { let d = 99; for (let i = 0; i < WAY.length - 1; i++) { const [a, c] = WAY[i], [e, f] = WAY[i + 1], t = Math.max(0, Math.min(1, ((x - a) * (e - a) + (z - c) * (f - c)) / ((e - a) ** 2 + (f - c) ** 2))); d = Math.min(d, Math.hypot(x - a - t * (e - a), z - c - t * (f - c))) } return d }
 const pd = (ctx: Ctx, x: number, z: number) => { void ctx; return pathDist(x, z) }
 import { pathDist } from '../../world/layout.ts'
 

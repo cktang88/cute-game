@@ -52,7 +52,7 @@ async function boot() {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   document.getElementById('game')!.appendChild(renderer.domElement)
-  if (!TEST || q.has('lost')) watchPicture(quality, renderer.domElement)
+  if (!TEST || q.has('lost')) watchPicture(renderer.domElement, quality)
   const loader = document.getElementById('loading')!, bar = loader.querySelector<HTMLElement>('.bar i')!
 
   const events = new Emitter()

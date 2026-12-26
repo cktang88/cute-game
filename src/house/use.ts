@@ -83,7 +83,7 @@ function rise() {
   if (!sitting) ctx.interactables.add(sitting = { space: 'house', position: V(0, -99, 0), radius: 1, priority: 5, turn: false, prompt: () => chair && sat && !atPiano ? 'Get up' : null, interact: () => { for (const t of ['keydown', 'keyup']) setTimeout(() => dispatchEvent(new KeyboardEvent(t, { code: 'Space' })), t === 'keyup' ? 90 : 0) } }); if (chair) sitting.position.copy(P.position); else sitting.position.y = -99
 }
 let chair = false
-function bedside() { const P = ctx.player.position; for (const [i, p] of beds) { const f = furn(p), hx = f.size[0] / 2 - 0.1, hz = f.size[2] / 2 - 0.1, [u, v] = local(p, P.x, P.z), [x, z] = toWorld(p, Math.max(-hx, Math.min(hx, u)), Math.max(-hz, Math.min(hz, v))); i.position.set(x, p.y, z); i.radius = 1 } }
+function bedside() { const P = ctx.player.position; for (const [i, p] of beds) { const f = furn(p), hx = f.size[0] / 2 - 0.1, hz = f.size[2] / 2 - 0.1, [u, v] = local(p, P.x, P.z), [x, z] = toWorld(p, Math.max(-hx, Math.min(hx, u)), Math.max(-hz, Math.min(hz, v))); i.position.set(x, p.y, z); i.radius = 1; i.priority = ctx.clock.hour > 20 || ctx.clock.hour < 6 ? 0.6 : 0.1 /* at night nobody walks up to a bed for the flowers */ } }
 function sync() {
   beds.length = 0
   mine.forEach(i => ctx.interactables.delete(i)); mine = []; const cap = (s: string) => s[0].toLowerCase() + s.slice(1)
