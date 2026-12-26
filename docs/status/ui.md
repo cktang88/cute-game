@@ -81,4 +81,6 @@ Round 6 judged the pen-drawn shelves and had one automatic fail (moonstone). The
 
 **Small maps** (`miniMap` in `labels.ts`): the valley print spans the valley, not the world (`onPrint`); for a spot over the rim there is a wide print with only that land coloured.
 
-**Lands** (`src/ui/landpage.ts`): a tab from the first of the six lands stood in (`landAt`, well inside, not on the border); the first time, a sign with the land's own label (`land-<id>` in `labels.ts`). `registerLandNote(id => ({ title, text }) | null)` lets any stream add a line to a land's page. Nothing is promised there about lands not yet seen. To come: the six signs, only once learnt.
+**Lands** (`src/ui/landpage.ts`): a tab from the first of the six lands stood in (`landAt`, well inside, not on the border); the first time, a sign with the land's own label (`land-<id>` in `labels.ts`). `registerLandNote(id => ({ title, text }) | null)` lets any stream add a line to a land's page. Nothing is promised there about lands not yet seen. A land's old mark (`signPath`) stands on its page only once learnt, with its name and no word on how it is read.
+
+**Trays** (shop's `trayPage`, fetched after start because the shop imports the journal): a tab from the first piece made. `giveBack()` returns the jewelry stage before any redraw and on closing; `.traypage` in ui.css fits it to phones.
