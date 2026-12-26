@@ -25,7 +25,7 @@ const said = (id: string) => S.did.includes('w-' + id), step = (w: Work) => vall
 /** The next thing this one has to say about what is broken, or about what no longer is. One a day each, so that it stays news. */
 const word = (b: Body) => { const w = seen(c, b.v, b.stop?.at ?? ''), D = Math.floor(c.clock.day), p = person(b.v.id); return !p.met ? null : WORDS.find(q => q.who === b.v.id && (q.now || !p.flags.includes('w' + D)) && !said(q.id) && (q.on === 'after') === valley.has(q.work) && (!q.if || q.if(w, step(q.work)))) ?? null }
 async function tell(b: Body, q: typeof WORDS[number]): Promise<Last> {
-  const p = person(b.v.id), say = typeof q.say === 'function' ? q.say(seen(c, b.v, b.stop?.at ?? '')) : q.say; let rest = say; if (q.ask) { const a = q.ask[await speak(c, b, say, q.ask.map(a => a[0]))]; rest = a[1]; warm(b.v.id, a[2] ?? 2) } else warm(b.v.id, 2)
+  const p = person(b.v.id), say = typeof q.say === 'function' ? q.say(seen(c, b.v, b.stop?.at ?? '')) : q.say; let rest = say; const ask = typeof q.ask === 'function' ? q.ask(seen(c, b.v, b.stop?.at ?? '')) : q.ask; if (ask) { const a = ask[await speak(c, b, say, ask.map(a => a[0]))]; rest = a[1]; warm(b.v.id, a[2] ?? 2) } else warm(b.v.id, 2)
   await speak(c, b, rest.slice(0, -1))
   p.flags = p.flags.filter(f => !/^w\d/.test(f)); p.flags.push('w' + Math.floor(c.clock.day)); did('w-' + q.id); if (q.know) hear.known(q.work);  if (q.gives) for (let i = 0; i < (q.gives.n ?? 1); i++) reward(c, b, q.gives)
   return { line: rest[rest.length - 1], n: rest.length - 1 }
@@ -113,8 +113,8 @@ const FOOT: [Spot, Spot] = [{ x: -48.6, z: -83.8, yaw: 0 }, { x: -46.9, z: -83.4
 const down = () => c.player.position.y < c.spaces.world.groundAt(BELL.x + 5, BELL.z + 9) + 3
 const byBell = () => { if (ringer && ringer.busy === 'shop') { ringer.busy = null; willing.delete(ringer); ringer = null } meet('bell', body('wick'), body('isolde'), [{ x: -36, z: -70, yaw: 0 }, { x: -30, z: -68, yaw: 0 }], FOOT, BELL, async () => { const w = body('wick'), i = body('isolde'), r = await scene([w, i], SCENES.bell1, ['She was on her feet.', 'He let it down for you.']); await scene([w, i], [...SCENES.bell2[r], ...SCENES.bell3]) }, () => c.clock.hour > 6 && c.clock.hour < 22.5) }
 /** Before it is set going Wick comes to stand under it. He is never waited for long. */
-let ringer: Body | null = null, asked = 0
-function callWick() { if (!asked) asked = c.time; const w = body('wick'); if (ringer || held(w) || !quiet()) return; ringer = fetch('wick', { x: -36, z: -70, yaw: 0 }, FOOT[0]); willing.add(ringer) }
+let ringer: Body | null = null
+function callWick() { const w = body('wick'); if (ringer || held(w) || !quiet()) return; ringer = fetch('wick', { x: -36, z: -70, yaw: 0 }, FOOT[0]); willing.add(ringer) }
 
 // ---------------------------------------------------------------- the lamps
 /** The ends of the lanes: whichever you are near when the last one is lit. Osric, Nettle, and where each comes from. */
@@ -150,8 +150,8 @@ export function worksTick(dt: number) {
   if (loaves) loaves.visible = c.clock.hour > 6.6 && c.clock.hour < 13
   if (busy || c.space.id !== 'world' || eveningOn()) return
   if (valley.has('mill') && !said('mill') && c.time - wound > 15 && c.clock.hour > 6 && c.clock.hour < 21 && near(MILL.x, MILL.z) < 30 && quiet()) return byMill()
-  if (!valley.has('bell') && mending.step('bell') === 3 && near(BELL.x, BELL.z) < 30) callWick(); else if (ringer && near(BELL.x, BELL.z) > 60) { if (ringer.busy !== 'talk') { release(c, ringer); ringer = null; asked = 0 } }
-  if (valley.has('bell') && !said('bell') && c.time - rang > 10 && c.clock.hour > 6 && c.clock.hour < 22 && near(BELL.x, BELL.z) < 28 && down() && quiet()) return byBell()
+  if (!valley.has('bell') && mending.step('bell') >= 2 && near(BELL.x, BELL.z) < 30) callWick(); else if (ringer && near(BELL.x, BELL.z) > 60) { if (ringer.busy !== 'talk') { release(c, ringer); ringer = null } }
+  if (valley.has('bell') && !said('bell') && c.time - rang > 10 && c.clock.hour > 6 && c.clock.hour < 22 && near(BELL.x, BELL.z) < 28 && quiet()) return byBell() // they come while you are still up there, and wait at the foot of the stair until you are down
   if (valley.has('lamps') && !said('lamps') && c.time - shone > 9 && (c.clock.hour > 17.5 || c.clock.hour < 5) && quiet()) return byLamps()
   const m = body('marlow')
   // The knot is saved immediately, but Dorrit takes a few seconds to reach it.
@@ -174,9 +174,8 @@ export function setupWorks(ctx: Ctx) {
   valley.watch('footbridge', (on, fresh) => { if (fresh) tied = c.time; link(WAY, on); const was = up.footbridge; up.footbridge = on; if (was && !on) { S.did = S.did.filter(k => !/^w-(fb-|hail|bridge)/.test(k)); knot = null } }); valley.watch('wheel', (on, fresh) => { if (fresh) { turned = c.time; if (!S.known.includes('wheel')) S.known.push('wheel') } const was = up.wheel; up.wheel = on; if (was && !on) { turned = -99; S.did = S.did.filter(k => !/^w-(wh-|follow)/.test(k)) } })
   valley.watch('fountain', (on, fresh) => { if (fresh) { ran = c.time; if (!S.known.includes('fountain')) S.known.push('fountain') } const was = up.fountain; up.fountain = on; if (was && !on) { ran = -99; S.did = S.did.filter(k => !/^w-(fn-|frog)/.test(k)) } })
   valley.watch('mill', (on, fresh) => { if (fresh) { wound = c.time; if (!S.known.includes('mill')) S.known.push('mill') } const was = up.mill; up.mill = on; breadTable(on); if (was && !on) { wound = -99; S.did = S.did.filter(k => !/^w-mi(-|ll$)/.test(k)) } })
-  mending.wait.bell = () => ringer?.there || asked && c.time - asked > 45 ? null : 'Wick is on his way. He would like to be under it'
   mending.wait.lamps = () => said('la-o1') ? null : 'Ask Osric first: these were his'
-  valley.watch('bell', (on, fresh) => { if (fresh) { rang = c.time; if (!S.known.includes('bell')) S.known.push('bell') } const was = up.bell; up.bell = on; if (was && !on) { rang = -99; asked = 0; S.did = S.did.filter(k => !/^w-be(-|ll$)/.test(k)) } })
+  valley.watch('bell', (on, fresh) => { if (fresh) { rang = c.time; if (c.clock.hour > 6 && c.clock.hour < 22 && !said('bell')) setTimeout(() => { if (valley.has('bell') && !said('bell') && near(BELL.x, BELL.z) < 28) c.ui.toast('Somebody has stopped at the foot of the tower, with his head tipped back. It is Wick.', { kind: 'info' }) }, 11000); if (!S.known.includes('bell')) S.known.push('bell') } const was = up.bell; up.bell = on; if (was && !on) { rang = -99; S.did = S.did.filter(k => !/^w-be(-|ll$)/.test(k)) } })
   valley.watch('lamps', (on, fresh) => { if (fresh) { shone = c.time; if (!S.known.includes('lamps')) S.known.push('lamps') } const was = up.lamps; up.lamps = on; if (was && !on) { shone = -99; S.did = S.did.filter(k => !/^w-la(-|mps$)/.test(k)) } })
   sailcloth.ready = () => said('mi-cloth') || valley.has('mill') || step('mill') > 0; sailcloth.none = 'Four bare arms and a few grey rags. It wants forty yards of strong cloth. Tilly will know what became of the last lot.'
   days.marlow = () => valley.has('footbridge') ? MARLOW : null; days.dorrit = () => ROUND[valley.has('footbridge') ? 1 : 0]

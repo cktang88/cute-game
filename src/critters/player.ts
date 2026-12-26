@@ -1,5 +1,6 @@
 import { doorstep } from '../core/doorstep.ts'
 import { drift } from './ways.ts'
+import { liftAt } from '../explore/air.ts'
 import { late } from '../core/interact.ts'
 import { dragger, paw, press, softAt } from './tread.ts'
 import { devMove } from '../core/dev.ts'
@@ -135,6 +136,7 @@ export function createPlayer(ctx: Ctx): Player {
       airT += h; const over = p.y - Math.max(g0, wy), leave = !glide && mag > 0.3 && over > 0.7 && airT > 0.16 && (buffer < 0.1 || jumpDown && vy < -0.6) && railAhead(near, p, mx, mz) // off a lookout, on purpose
       if (buffer < 0.1 && airT > 0.16 && over > 0.7) { if (glide) { glide = false; tap = false } else { glide = true; tap = true; ctx.audio.play('glide', { at: p }) } buffer = 9 }
       else if (!glide && jumpDown && vy < -0.6 && over > 1.2 && airT > 0.25 && over > from - p.y + 0.6 && (leave || from - Math.max(g0, wy) > 0.8 || over > 1.6)) { glide = true; tap = false; ctx.audio.play('glide', { at: p }) }
+      else if (!glide && jumpDown && vy < 0.4 && over > 0.6 && ctx.space.id === 'world' && liftAt(p.x, p.y + 1, p.z) > 1) { glide = true; tap = false; ctx.audio.play('glide', { at: p }) } // in warm air a held jump is enough, from level ground too
       if (leave && glide) vy = 2.6 // a puff to clear the rail
       if (glide && !tap && !jumpDown) glide = false
       // a warm gust under the umbrella: Shift again while hanging from it

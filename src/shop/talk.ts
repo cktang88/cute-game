@@ -77,6 +77,11 @@ function close(ctx: Ctx, b: Body) {
 }
 let fv = 34
 /** A two-shot from whichever side is clear, a little over the player's shoulder. */
+/** How much of the picture from here is only you: 0 none to speak of, 1 your cheek against the glass, or the back of your head in front of their face. */
+function block(ctx: Ctx, x: number, z: number) {
+  const s = ctx.player.look.size, ax = mine.x - x, az = mine.z - z, bx = theirs.x - x, bz = theirs.z - z, l = Math.hypot(bx, bz) || 1, dep = (ax * bx + az * bz) / l, lat = Math.abs(ax * bz - az * bx) / l, near = Math.max(0, Math.min(1, (1.35 * s - Math.hypot(ax, az)) / (0.6 * s)))
+  return Math.max(near, dep > 0 && dep < l ? Math.max(0, Math.min(1, (0.75 * s - lat) / (0.4 * s))) : 0)
+}
 function frame(ctx: Ctx, b: Body) {
   const p = ctx.player.position; mine.set(p.x, p.y + 0.8 * ctx.player.look.size, p.z); theirs.copy(b.pos); theirs.y += (b.rig?.height ?? 1) * 0.72 + (b.seated > 0.1 ? 0.35 : 0)
   const dx = theirs.x - mine.x, dz = theirs.z - mine.z, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L; let best = -1e9
@@ -84,11 +89,13 @@ function frame(ctx: Ctx, b: Body) {
   for (const s of [1, -1]) for (const a of [0.92, 0.7, 1.15, 0.5, 1.5]) for (const near of [1, 0.75, 0.55]) {
     const D = (1.95 + L * 0.42 + Math.max(0, (b.rig?.height ?? 1) - 1.1) * 1.4) * near, x = mine.x + ux * L * 0.5 + (-uz * s * Math.sin(a) - ux * Math.cos(a)) * D, z = mine.z + uz * L * 0.5 + (ux * s * Math.sin(a) - uz * Math.cos(a)) * D, y = Math.max(ctx.space.groundAt(x, z, p.y + 1) + 0.5, Math.max(mine.y, theirs.y) + 0.22)
     let bad = Math.abs(a - 0.92) * 0.6 + (1 - near) * 3 + (hit(x, z, y) ? 6 : 0); for (let k = 0; k <= 5; k++) { const t = k / 5 * 0.85; if (hit(x + (theirs.x - x) * t, z + (theirs.z - z) * t, y)) bad += 2 }
+    bad += block(ctx, x, z) * 5
     if (-bad > best && barred(x, y, z, theirs.x, theirs.y, theirs.z)) bad += 4; if (-bad > best && barred(x, y, z, theirs.x, theirs.y - 0.25, theirs.z)) bad += 1.5; if (-bad > best && barred(x, y, z, mine.x, mine.y, mine.z)) bad += 1
     for (const o of bodies) if (o !== b && !o.inside) for (const e of [theirs, mine]) { const ux2 = e.x - x, uz2 = e.z - z, t = Math.max(0, Math.min(1, ((o.pos.x - x) * ux2 + (o.pos.z - z) * uz2) / (ux2 * ux2 + uz2 * uz2))); if (Math.hypot(o.pos.x - x - ux2 * t, o.pos.z - z - uz2 * t) < 0.75) bad += 1.5 } const now = ctx.cam.camera.position; bad += Math.hypot(now.x - x, now.z - z) * 0.03
     if (-bad > best) { best = -bad; eye.set(x, y, z) }
   }
-  to.copy(theirs).lerp(mine, 0.29); to.y = theirs.y * 0.72 + mine.y * 0.28 - 0.12; ctx.cam.focus({ position: eye, target: to, fov: 33 })
+  on!.hide = block(ctx, eye.x, eye.z) > 0.55
+  to.copy(theirs).lerp(mine, on!.hide ? 0 : 0.29); to.y = theirs.y * 0.72 + mine.y * 0.28 - 0.12; ctx.cam.focus({ position: eye, target: to, fov: 33 })
 }
 /** Hands the view back on the side it was talking from, so the other head is never between you and the lens. */
 function settle(ctx: Ctx) { veil(ctx, false); const p = ctx.player.position, y = Math.atan2(eye.x - p.x, eye.z - p.z), c = ctx.cam; c.yaw += Math.atan2(Math.sin(y - c.yaw), Math.cos(y - c.yaw)); c.focus(null) }
@@ -115,8 +122,8 @@ export function reward(ctx: Ctx, b: Body | null, g?: Step['gives']) {
   if (!g) return; S.due = undefined; const at = b?.pos.clone().setY(b.pos.y + 0.8)
   if (g.item && ctx.items.has(g.item)) ctx.inventory.add(g.item, 1, at)
   if (g.petals) { ctx.inventory.petals += g.petals; ctx.audio.play('coin') }
-  if (g.form && !S.forms.includes(g.form)) { S.forms.push(g.form); learnt(ctx, g.form, FORM_INFO[g.form].label, 'You can make one now, at the jewelry bench in Mosswick.', sample(g.form)) }
-  if (g.detail && !S.details.includes(g.detail)) { S.details.push(g.detail); learnt(ctx, g.detail, DETAIL_INFO[g.detail].label, 'A new pattern for the jewelry bench in Mosswick.', sample(undefined, g.detail)) }
+  if (g.form && !S.forms.includes(g.form)) { S.forms.push(g.form); learnt(ctx, g.form, FORM_INFO[g.form].label, 'You can make one now, at home or at the bench by the stall.', sample(g.form)) }
+  if (g.detail && !S.details.includes(g.detail)) { S.details.push(g.detail); learnt(ctx, g.detail, DETAIL_INFO[g.detail].label, 'A new pattern, for the bench at home or the one by the stall.', sample(undefined, g.detail)) }
   if (g.design) learnDesign(ctx, g.design)
 }
 /** After a loading: what was promised when the page closed, and the forms and patterns of parts of the story that were heard before promises were kept. */
@@ -149,7 +156,7 @@ export async function converse(ctx: Ctx, b: Body) {
     try {
     on.free = true
     if (come) await story(come)
-    else if (!p.met) { p.met = first = true; p.metDay = Math.floor(ctx.clock.day); registerPerson({ name: b.v.name, role: b.v.role, note: b.v.note, look: b.v.look }); void b.rig.act('wave'); const l = b.v.hello, n = l.length - 1; fresh = true; const nw = news.map(f => f(ctx, b)).find(Boolean) /* what is wrong in the valley comes up at once, not the next time */; await speak(ctx, b, nw ? l : l.slice(0, n)); fresh = false; warm(b.v.id, 3); last = nw ? await nw() : { line: l[n], n } }
+    else if (!p.met) { p.met = first = true; p.metDay = Math.floor(ctx.clock.day); registerPerson({ name: b.v.name, role: b.v.role, note: b.v.note, look: b.v.look }); void b.rig.act('wave'); const l = b.v.hallo?.(seen(ctx, b.v, b.stop?.at ?? '')) ?? b.v.hello, n = l.length - 1; fresh = true; const nw = news.map(f => f(ctx, b)).find(Boolean) /* what is wrong in the valley comes up at once, not the next time */; await speak(ctx, b, nw ? l : l.slice(0, n)); fresh = false; warm(b.v.id, 3); last = nw ? await nw() : { line: l[n], n } }
     else {
       const sp = specials.map(f => f(ctx, b)).find(Boolean)
       if (sp) await story(sp)
@@ -208,9 +215,11 @@ const KEPT: Record<string, Say> = {
   tilly: 'I will put my paw down.', osric: 'Quite all right. One was only being hopeful, in passing.', bettony: 'Changed your mind, pet? You keep it, then.', nettle: 'Nothing, then. I\'ll put that down as nothing.',
   fennimore: 'Ah. Show it and put it away again, my dear. I do that myself.', dorrit: 'No? Right. That was nine seconds, I can make that up.', marlow: 'Hm. Hold on to it, then.', barnaby: 'Oh. Um. I forget things as well.',
   isolde: 'Then keep it. And stand up straight.', sable: 'The matter is adjourned.', wick: 'No, that\'s, I wasn\'t holding it out for anything. I was checking for rain.' }
-/** They hold out a paw and wait while you look in the bag. */
+/** Whether this neighbour has asked for such a thing on the board; wants.ts knows. */
+export const sought = { by: (_c: Ctx, _who: string, _id: string): boolean => false }
+/** They hold out a paw and wait while you look in the bag. What they asked for lies on top. */
 async function present(ctx: Ctx, b: Body, ids: string[]) {
-  let got: string | null = null; const e = h('div', 'col'), l = [...ids].sort((a, c) => +c.startsWith('jw_') - +a.startsWith('jw_'))
+  let got: string | null = null; const e = h('div', 'col'), l = [...ids].sort((a, c) => +sought.by(ctx, b.v.id, c) - +sought.by(ctx, b.v.id, a) || +c.startsWith('jw_') - +a.startsWith('jw_'))
   const no = h('button', 'btn small quiet', 'Keep it all') /* first, so that the key that talks on gives nothing away */; no.onclick = () => ctx.ui.close('gift'); no.style.alignSelf = 'start'
   e.append(h('p', 'soft', b.v.note), no, pickGrid(ctx, l, id => { got ??= id; ctx.ui.close('gift') })); b.rig?.talk(false); if (!b.seated) void b.rig?.act('place'); ctx.ui.open({ id: 'gift', title: `For ${b.v.name}`, element: e, width: 'narrow', side: 'right' })
   beside(ctx, b); await shut(ctx); if (on) close(ctx, b); return got
@@ -249,7 +258,7 @@ export function wearIt(b: Body, id: string) { person(b.v.id).wearing = id; b.rig
 let size = 0
 /** You, drawn or not drawn, while somebody else is in the picture; only once the lens has arrived. */
 function veil(ctx: Ctx, yes: boolean) { const o = ctx.player.object.scale; if (yes === size > 0) return; if (yes) { size = o.x; o.setScalar(size * 1e-3) } else { o.setScalar(size); size = 0 } }
-export function talkTick(ctx: Ctx, dt: number) { sway(ctx, dt); veil(ctx, !!on?.near && !!on.hide && !ctx.ui.openPanel && ctx.cam.camera.position.distanceTo(eye) < 0.5); if (!on) return; const { b } = on, p = ctx.player.position; if (on.x !== undefined && !ctx.player.carried && ctx.player.state !== 'sit') { p.x = on.x; p.z = on.z!; ctx.player.velocity.x = ctx.player.velocity.z = 0 } /* nothing moves you while somebody is speaking to you */ if (ctx.time > on.until) b.rig?.talk(false); const turn = on.near ? 0.4 : 0; if (!b.seated) face(b, p.x + (eye.x - p.x) * turn, p.z + (eye.z - p.z) * turn, dt); const T = ctx.time - (on.t0 ?? 0), away = on.shy ? T > 0.25 && T < 2.4 : (on.line ?? 0) % 3 === 1 && T > 0.5 && T < 1.5, s = (on.line ?? 0) % 2 ? 1 : -1; b.rig?.lookAt(away ? mine.set(p.x + (p.z - b.pos.z) * 0.9 * s, p.y + (on.shy ? 0.25 : 1.15), p.z - (p.x - b.pos.x) * 0.9 * s) : on.near ? mine.set(p.x, eye.y, p.z).lerp(eye, 0.6) : mine.set(p.x, p.y + 0.8, p.z).lerp(eye, 0.3)) }
+export function talkTick(ctx: Ctx, dt: number) { sway(ctx, dt); veil(ctx, !!on?.hide && !ctx.ui.openPanel && ctx.cam.camera.position.distanceTo(eye) < 0.5); if (!on) return; const { b } = on, p = ctx.player.position; if (on.x !== undefined && !ctx.player.carried && ctx.player.state !== 'sit') { p.x = on.x; p.z = on.z!; ctx.player.velocity.x = ctx.player.velocity.z = 0 } /* nothing moves you while somebody is speaking to you */ if (ctx.time > on.until) b.rig?.talk(false); const turn = on.near ? 0.4 : 0; if (!b.seated) face(b, p.x + (eye.x - p.x) * turn, p.z + (eye.z - p.z) * turn, dt); const T = ctx.time - (on.t0 ?? 0), away = on.shy ? T > 0.25 && T < 2.4 : (on.line ?? 0) % 3 === 1 && T > 0.5 && T < 1.5, s = (on.line ?? 0) % 2 ? 1 : -1; b.rig?.lookAt(away ? mine.set(p.x + (p.z - b.pos.z) * 0.9 * s, p.y + (on.shy ? 0.25 : 1.15), p.z - (p.x - b.pos.x) * 0.9 * s) : on.near ? mine.set(p.x, eye.y, p.z).lerp(eye, 0.6) : mine.set(p.x, p.y + 0.8, p.z).lerp(eye, 0.3)) }
 /** While they talk, plants shrink out of the way of the speaker as they otherwise do for you. Set just before drawing, after the main loop has set it to the player. */
 export function setupTalk(ctx: Ctx) {
   const w = ctx.spaces.world.scene, was = w.onBeforeRender

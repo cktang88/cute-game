@@ -12,7 +12,7 @@ type Rig = CritterRig & { sit?(on: boolean): void; sleep?(on: boolean): void }
 /** One villager in the world: where they are, where they are going, and what they are doing about it. */
 export interface Body {
   v: Villager; rig: Rig | null; pos: THREE.Vector3; yaw: number; path: V2[]; dest: Spot; stop: Stop | null; there: boolean; inside: boolean
-  /** Set by the stall or a conversation: the routine waits. */ busy: null | 'talk' | 'shop' | /** a guest at the tearoom, see src/cafe/tearoom.ts */ 'cafe'; seated: number; stuck: number; /** already found another way round once */ again?: boolean; near: Collider[]; /** times their usual speed, while they are walked with */ pace?: number; /** a moment on the spot after a talk, still looking at you */ wait?: number; /** how long they have stood because you were about to speak */ heed?: number; nearT: number; speed: number; act: number; stroll: number; look: THREE.Vector3 | null; it: Interactable
+  /** Set by the stall or a conversation: the routine waits. */ busy: null | 'talk' | 'shop' | /** a guest at the tearoom, see src/cafe/tearoom.ts */ 'cafe'; seated: number; /** a step out of their place, for you */ nudged?: boolean; stuck: number; /** already found another way round once */ again?: boolean; near: Collider[]; /** times their usual speed, while they are walked with */ pace?: number; /** a moment on the spot after a talk, still looking at you */ wait?: number; /** how long they have stood because you were about to speak */ heed?: number; nearT: number; speed: number; act: number; stroll: number; look: THREE.Vector3 | null; it: Interactable
 }
 export const bodies: Body[] = []
 /** On an errand of ours, and still glad to be spoken to. Anybody else who is busy at the stall is not. */
@@ -86,10 +86,11 @@ function walk(ctx: Ctx, b: Body, dt: number, d: number, pl: THREE.Vector3) {
   if (b.wait) { /* not yet */ } else if (b.path.length && !b.busy && b.heed! > 0 && b.heed! < 4) face(b, pl.x, pl.z, dt) // you are close enough to speak: they stop for you, though not for ever
   else if (b.path.length && b.busy !== 'talk') {
     const [tx, tz] = b.path[0], dx = tx - b.pos.x, dz = tz - b.pos.z, l = Math.hypot(dx, dz), last = b.path.length === 1
-    if (!last && b.stuck > 0.4 && l < 1.5 || l < (last ? 0.12 : d < 70 ? 0.3 : 0.9)) { b.path.shift(); if (!b.path.length) { b.there = true; b.stuck = 0; if (!b.busy && b.stop?.do === 'home') b.inside = true } }
+    const full = last && !b.dest.seat && l < 1.4 && d < 2 && Math.hypot(pl.x - tx, pl.z - tz) < 0.8 && Math.hypot(pl.x - b.pos.x, pl.z - b.pos.z) < 0.95 /* you stand where they meant to: beside you will do */
+    if (full) b.nudged = true; if (full || !last && b.stuck > 0.4 && l < 1.5 || l < (last ? 0.12 : d < 70 ? 0.3 : 0.9)) { b.path.shift(); if (!b.path.length) { b.there = true; b.stuck = 0; if (!b.busy && b.stop?.do === 'home') b.inside = true } }
     else {
       const block = Math.hypot(pl.x + 0 - b.pos.x, pl.z - b.pos.z) < 0.95 && (pl.x - b.pos.x) * dx + (pl.z - b.pos.z) * dz > 0
-      want = b.v.speed * (b.pace ?? 1) * (last ? Math.min(1, 0.35 + l * 0.8) : 1); const ox = b.pos.x, oz = b.pos.z, st = Math.min(l, want * dt); b.pos.x += dx / l * st; b.pos.z += dz / l * st
+      want = b.v.speed * (b.pace ?? 1) * (last ? Math.min(1, 0.35 + l * 0.8) : 1); const ox = b.pos.x, oz = b.pos.z, st = Math.min(l, want * dt), on = block && Math.hypot(pl.x - ox, pl.z - oz) < 0.72 ? 0 : st; b.pos.x += dx / l * on; b.pos.z += dz / l * on
       if (block) { b.pos.x += dz / l * dt * 1.3; b.pos.z -= dx / l * dt * 1.3 }
       if (d < 70) {
         if ((b.nearT -= dt) < 0) { b.nearT = 1.4; b.near.length = 0; for (const c of ctx.spaces.world.colliders) if (Math.abs(c.x - b.pos.x) < 9 && Math.abs(c.z - b.pos.z) < 9) b.near.push(c) }
@@ -101,7 +102,15 @@ function walk(ctx: Ctx, b: Body, dt: number, d: number, pl: THREE.Vector3) {
       }
       turnTo(b, Math.atan2(dx, dz), dt); b.pos.y = d < 95 ? footing(ctx, b) : heightAt(b.pos.x, b.pos.z)
     }
-  } else { if (d < 95 && b.pos.y < ctx.spaces.world.waterAt(b.pos.x, b.pos.z) - 0.3) b.pos.y = footing(ctx, b); if (b.there && (!b.busy || b.busy === 'cafe')) turnTo(b, b.dest.yaw, dt) }
+  } else { if (d < 95 && b.pos.y < ctx.spaces.world.waterAt(b.pos.x, b.pos.z) - 0.3) b.pos.y = footing(ctx, b); if (b.there && (!b.busy || b.busy === 'cafe')) turnTo(b, b.dest.yaw, dt); want = giveWay(ctx, b, dt, pl) }
   b.speed += (want - b.speed) * Math.min(1, dt * 8)
+}
+/** Standing about, they make room for you by a step, and take it back when you have gone. */
+function giveWay(ctx: Ctx, b: Body, dt: number, pl: THREE.Vector3) {
+  if (!b.there || b.seated || b.busy && b.busy !== 'shop' || ctx.space.id !== 'world' || ctx.input.locked || ctx.player.carried || ctx.player.state === 'sit' || Math.abs(pl.y - b.pos.y) > 1.2) return 0
+  const ex = b.pos.x - pl.x, ez = b.pos.z - pl.z, e = Math.hypot(ex, ez), hx = b.dest.x - b.pos.x, hz = b.dest.z - b.pos.z, h = Math.hypot(hx, hz), step = 1.5 * dt
+  if (e < 0.7 && h < 1.7) { const k = e > 0.05 ? 1 / e : 0, x = k ? ex * k : Math.cos(b.yaw), z = k ? ez * k : -Math.sin(b.yaw); b.pos.x += x * step; b.pos.z += z * step; resolve(b.pos, 0.3, b.near); b.pos.y = footing(ctx, b); b.nudged = true; return 1.5 }
+  if (!b.nudged || Math.hypot(b.dest.x - pl.x, b.dest.z - pl.z) < 1) return 0
+  if (h < 0.06 || h > 2.4) { b.nudged = false; return 0 } const m = Math.min(h, step); b.pos.x += hx / h * m; b.pos.z += hz / h * m; b.pos.y = footing(ctx, b); return 1.2
 }
 export const face = (b: Body, x: number, z: number, dt: number) => turnTo(b, Math.atan2(x - b.pos.x, z - b.pos.z), dt)

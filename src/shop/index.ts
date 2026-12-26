@@ -19,6 +19,7 @@ import { hail, hailTest, hailTick, setupHail } from './hail.ts'
 import { lostTest, lostTick, setupLost } from './lost.ts'
 import { setupFish } from './fish.ts'
 import { setupWearing } from './jewelry/wearing.ts'
+import { wearTick } from './jewelry/worn.ts'
 import { arrive, bodies, club, setupFolk, spot, type Body, updateFolk, willing } from './folk.ts'
 import { registerKeepsakes } from './keepsakes.ts'
 import { pellTest, pellTick, setupPell } from './pell.ts'
@@ -85,5 +86,5 @@ export const shopSystems: System[] = [{
     ctx.events.on('item:remove', d => { if (d.total < 1) unwear(ctx, d.id) }) // given away, sold or put on the stall: it is not on you any more
     ctx.events.on('poi:discover', d => { if (!S.poi.includes(d.id)) S.poi.push(d.id); S.lastPoi = { id: d.id, day: ctx.clock.day } }); ctx.events.on('sale', d => { S.lastSale = { id: d.id, buyer: d.buyer ?? '', day: ctx.clock.day }; if (d.buyer === 'Fennimore') did('fennimore') }); (window as unknown as { __shop?: unknown }).__shop = shopTest
   },
-  update(ctx, dt) { if (loaded && !document.documentElement.classList.contains('at-title')) { loaded = false; makeGood(ctx) } jewelTick(); kitTick(); benchTick(dt); updateFolk(ctx, dt); talkTick(ctx, dt); tradeTick(ctx, dt); costTick(ctx, dt); openingTick(ctx, dt); anselTick(ctx, dt); afterTick(ctx, dt); worksTick(dt); lostTick(dt); hailTick(dt); leadsTick(ctx, dt); pellTick(dt); hobdayTick(dt); hareTick(dt); flockTick(dt); cottageTick(dt); boatsTick(dt); asidesTick(ctx); bubbleTick(ctx, dt); visited(ctx, dt); noticed(ctx, dt) },
+  update(ctx, dt) { if (loaded && !document.documentElement.classList.contains('at-title')) { loaded = false; makeGood(ctx) } jewelTick(); kitTick(); benchTick(dt); wearTick(); updateFolk(ctx, dt); talkTick(ctx, dt); tradeTick(ctx, dt); costTick(ctx, dt); openingTick(ctx, dt); anselTick(ctx, dt); afterTick(ctx, dt); worksTick(dt); lostTick(dt); hailTick(dt); leadsTick(ctx, dt); pellTick(dt); hobdayTick(dt); hareTick(dt); flockTick(dt); cottageTick(dt); boatsTick(dt); asidesTick(ctx); bubbleTick(ctx, dt); visited(ctx, dt); noticed(ctx, dt) },
 }]

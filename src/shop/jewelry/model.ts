@@ -25,7 +25,9 @@ export function buildPiece(p: Piece): THREE.Object3D {
 /** While a piece is built to be worn: 'all', or the one earring. Its own small display chain is left off and it keeps its drawing's size. */
 let body: '' | 'all' | 'L' | 'R' = ''
 /** the neck a necklace is being made for */ let line: Line | undefined
-export function buildWorn(p: Piece, part: 'all' | 'L' | 'R' = 'all', round?: Line) { body = part; line = round; try { const s = forge(p), o = s.done(p.quality, true); if (p.design && p.form === 'earrings') o.userData.lobe = s.lobe.toArray(); return o } finally { line = undefined; body = '' } }
+export function buildWorn(p: Piece, part: 'all' | 'L' | 'R' = 'all', round?: Line) { return partsWorn(p, part, round)() }
+/** The first half of the work; what it gives back does the second. */
+export function partsWorn(p: Piece, part: 'all' | 'L' | 'R' = 'all', round?: Line) { body = part; line = round; try { const s = forge(p); return () => { const o = s.done(p.quality, true); if (p.design && p.form === 'earrings') o.userData.lobe = s.lobe.toArray(); return o } } finally { line = undefined; body = '' } }
 /** Silk that flatters each stone. */
 const THREAD: Record<Gem, string> = { quartz: '#2c7f78', amber: '#8a1f2b', amethyst: '#c79a2c', aquamarine: '#c8382f', emerald: '#c8262d', moonstone: '#28508f', sunopal: '#1f6f73', jade: '#c1272d', pearl: '#2b3a55', seaglass: '#c8382f', carnelian: '#1f6f73', malachite: '#c79a2c' }
 const make = (p: Piece) => forge(p).done(p.quality, !!body)

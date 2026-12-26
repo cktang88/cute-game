@@ -1,4 +1,5 @@
 /** The final image: HDR scene, mirror, ambient occlusion with a colour bounce, bloom, sun shafts, focus blur, grade, antialiasing. */
+import { lakeInSight } from './wide/veil.ts'
 import * as THREE from 'three'
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js'
 import type { Ctx, Pipeline } from '../core/types.ts'
@@ -6,6 +7,7 @@ import { draw, pass, rt } from './gpu.ts'
 import { day } from './daylight.ts'
 import { frame, waterMeshes } from './water.ts'
 import { mirrorSees } from '../core/many.ts'
+import { sift } from './sieve.ts'
 import { reflectedView } from './receivers.ts'
 import { MirrorQuery } from './mirrorQuery.ts'
 import { WaterView } from './waterView.ts'
@@ -121,7 +123,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
   const occlusion = new MirrorQuery(gl)
   let lake: WaterView | undefined
   const reflect = (scene: THREE.Scene, cam: THREE.PerspectiveCamera) => {
-    frame.uMirrorOn.value = 0; if (!mirror || !waterMeshes[0]?.visible) return; v3.setFromMatrixPosition(cam.matrixWorld); if (v3.y < WATER_LEVEL + 0.05) return
+    frame.uMirrorOn.value = 0; if (!mirror || !waterMeshes[0]?.visible || !lakeInSight()) return; v3.setFromMatrixPosition(cam.matrixWorld); if (v3.y < WATER_LEVEL + 0.05) return
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); if (!fr.intersectsBox(waterMeshes[0].geometry.boundingBox!)) return
     if (!lake) {
       const water = waterMeshes[0], before = water.onBeforeRender, after = water.onAfterRender
@@ -159,7 +161,7 @@ export function createPipeline(ctx: Ctx): Pipeline {
       cam.updateMatrixWorld(); NF.set(cam.near, cam.far); inv.copy(cam.projectionMatrixInverse); const uv = mFi.uniforms, tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping
       const shadows = r.shadowMap.autoUpdate; if (world) { r.shadowMap.autoUpdate = false; reflect(scene, cam); r.shadowMap.autoUpdate = shadows }
       reflectedView.camera = world && frame.uMirrorOn.value ? mc : null
-      copied = false; frame.uCopyOn.value = under ? 1 : 0; r.setRenderTarget(main); r.clear(); if (world) warm(scene, cam); inMain = true; r.render(scene, cam); inMain = false
+      copied = false; frame.uCopyOn.value = under ? 1 : 0; r.setRenderTarget(main); r.clear(); if (world) warm(scene, cam); inMain = true; if (world) sift(cam, main.height); r.render(scene, cam); sift(null); inMain = false
       let src = main.texture
       if (!low) { mAO.uniforms.uProj.value = cam.projectionMatrix.elements[5] * 0.5; mAO.uniforms.uRad.value = world ? 0.8 : 0.45; const fa = mAO.uniforms.uFallA.value.set(131, world ? 0 : -1e4, -120), fb = mAO.uniforms.uFallB.value.set(133, world ? 30 : -1e4 + 1, -125); fa.applyMatrix4(cam.matrixWorldInverse); fb.applyMatrix4(cam.matrixWorldInverse); draw(r, mAO, aoA); draw(r, mBl, aoB) }
       { amt += ((photo.focus !== null ? 1 : focus && !low /* there only when somebody asks for it, in the photo camera */ ? focus.soft ?? 1 : 0) - amt) * Math.min(1, Math.max(dt, ctx.time - amtAt) * 5); amtAt = ctx.time // by the game's time: a test page draws seldom, and would stay blurred long after a talk

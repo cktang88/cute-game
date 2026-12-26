@@ -104,14 +104,23 @@ test('a hidden or moved letter does not select an unrelated marker', async () =>
 
 test('what the player begins by hand is followed, unless they have chosen something', async () => {
   for (const chosen of [false, true]) {
-    const { leads } = await import(`../src/core/leads.ts?page=${++page}`); let slice, night, planks = 0, crabs = 'hidden', aboard = false
+    const { leads } = await import(`../src/core/leads.ts?page=${++page}`); let slice, night, planks = 0, crabs = 'hidden', stones = 'hidden', aboard = false
     leads.setup({ emit() {}, on: (n, f) => { if (n === 'day') night = f } }, { slice(_, s) { slice = s } }); leads.led = () => aboard
-    const at = () => ({ x: 1, z: 2 }); leads.add({ id: 'box', title: 'box', main: true, status: () => 'new', letter: 'x', at }); leads.add({ id: 'bridge', title: 'b', status: () => 'open', at, steps: () => [1, 2, 3].map(i => ({ text: 'p' + i, done: planks >= i })) }); leads.add({ id: 'crabs', title: 'c', status: () => crabs, at })
+    const at = () => ({ x: 1, z: 2 }); leads.add({ id: 'box', title: 'box', main: true, status: () => 'new', letter: 'x', at }); leads.add({ id: 'bridge', title: 'b', status: () => 'open', at, steps: () => [1, 2, 3].map(i => ({ text: 'p' + i, done: planks >= i })) }); leads.add({ id: 'crabs', title: 'c', status: () => crabs, at, steps: () => [{ text: 'read it', done: true }, { text: 'more', done: false }] })
+    leads.add({ id: 'stones', title: 's', status: () => stones, at, steps: () => [{ text: 'play', done: false }] })
     leads.tick(0); assert.equal(leads.now.id, 'box'); if (chosen) leads.follow('box'); const want = id => assert.equal(leads.now.id, chosen ? 'box' : id)
     aboard = true; planks = 1; leads.refresh(); assert.equal(leads.now.id, 'box'); aboard = false                // only driven past
     night(); planks = 2; leads.refresh(); assert.equal(leads.now.id, 'box')                                     // the night did it
+    stones = 'open'; leads.refresh(); assert.equal(leads.now.id, 'box')                                         // only walked up to
     crabs = 'open'; leads.refresh(); want('crabs'); leads.refresh(); want('crabs')                             // begun, and it stays so
     planks = 3; leads.refresh(); want('crabs')                                                                 // something else on the way, a moment later
     const again = (await import(`../src/core/leads.ts?page=${++page}`)).leads; let s2; again.setup({ emit() {} }, { slice(_, s) { s2 = s } }); for (const id of ['box', 'crabs']) again.add({ id, title: id, main: id === 'box', status: () => 'open', at }); s2.load(structuredClone(slice.save())); again.tick(0); assert.equal(again.now.id, chosen ? 'box' : 'crabs')
   }
+})
+
+test('one new letter a morning besides the story and what is urgent; what waits is not lost, and a load changes nothing', async () => {
+  const make = async load => { const { leads } = await import(`../src/core/leads.ts?page=${++page}`); let slice; leads.setup({ emit() {} }, { slice(_, s) { slice = s } }); leads.clock = () => ({ day, hour }); for (const id of ['a', 'b', 'c', 'story', 'now']) leads.add({ id, title: id, letter: 'x', main: id === 'story', urgent: id === 'now', status: () => 'new', at: () => ({ x: 1, z: 2 }) }); if (load) slice.load(structuredClone(load)); leads.tick(0); return { leads, save: () => slice.save(), n: () => leads.list('new').map(l => l.id).filter(i => i.length < 2).join('') } }
+  let day = 1, hour = 9; const g = await make(); assert.equal(g.n(), 'a'); assert.ok(g.leads.get('story').state === 'new' && g.leads.get('now').state === 'new')
+  day = 2; hour = 3; g.leads.refresh(); assert.equal(g.n(), 'a'); hour = 7; g.leads.refresh(); assert.equal(g.n(), 'ab'); const again = await make(g.save()); assert.equal(again.n(), 'ab'); day = 3; again.leads.refresh(); assert.equal(again.n(), 'abc')
+  day = 2; const o = g.save(); delete o.u; delete o.p; assert.equal((await make(o)).n(), 'abc') // an old save keeps what it had
 })

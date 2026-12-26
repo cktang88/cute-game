@@ -19,7 +19,7 @@ const KEEP = [/* the Elbow, a run on a tea tray (src/play/sledge.ts) */ [-130, 2
 /** Hollows between the stones that one falls into and cannot leave (tools/ringwalk.mjs finds them): a boulder is wedged in each. x, z, metres across. */
 const WEDGED = [[-169.2, -149.9, 6.5], [184.7, 145.4, 5], [55.5, -223.6, 5]] as const
 /** The peak over Silver Thread: a few great masses with one way of breaking. Metres from the middle of the valley, metres across, width, depth, rise, broken corner. */
-const GREAT = [[258, 5, 50, 46, 27, 0], [241, -37, 38, 46, 15, 0], [244, 41, 44, 48, 19, 1], [224, 29, 20, 24, 7, 1]] as const
+const GREAT = [[258, 2, 52, 44, 49, 0], [241, -37, 38, 46, 10, 0], [244, 41, 44, 48, -3, 1], [224, 29, 20, 24, 5, 1]] as const
 export const UNIT = 5
 /** Both maps stop counting there: beyond it nothing is near. */
 const far = (d: number, cap: number) => d > cap ? 99 : d

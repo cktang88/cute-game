@@ -76,7 +76,7 @@ async function boot() {
     ctx.space.scene.remove(ctx.player.object); ctx.space = spaces[id]; ctx.space.scene.add(ctx.player.object)
     ctx.player.teleport(x, z, yaw); events.emit('space', { id }); fade.classList.remove('on'); un()
   }
-  valley.setup(events, save, () => ctx.clock.day); leads.setup(events, save)
+  valley.setup(events, save, () => ctx.clock.day); leads.setup(events, save); leads.clock = () => ({ day: Math.floor(ctx.clock.day), hour: ctx.clock.hour })
   save.slice('clock', { save: () => ({ h: ctx.clock.hour, d: ctx.clock.day }), load: d => { ctx.clock.hour = d.h; ctx.clock.day = d.d } })
 
   const systems: System[] = [...worldSystems, ...floraSystems, ...critterSystems, trampleSystem, ...exploreSystems, ...gatherSystems, ...houseSystems, ...shopSystems, ...cafeSystems, ...bakeSystems, ...fishSystems, ...playSystems, ...travelSystems, interactSystem, ...uiSystems]
