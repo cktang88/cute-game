@@ -46,6 +46,114 @@ These lines are in the game already. They are the reason to care whether the yea
 
 ---
 
+# At home: six threads through the valley
+*From the owner's words of 26 December (`regions.md`): what there is to do at home should lead on. Nearly every line that these hang on has been in the game since the first week: somebody said that they had always meant to, and now it can be done. None of them has to wait for the main story, and none points out of the valley. On the screen at most 34 letters; each may be begun at any step.*
+
+**What was changed in the draft,** and why:
+| In the draft | Settled | Why |
+|---|---|---|
+| Water ends in the mill pond | It ends at the pier. | The mill is a windmill on a hill. It has no pond, and Act One mends it with sails and wind. |
+| Lavender draws visitors who never come | It draws them **two at a time**. | Ten neighbours come to the pools already, one by one, each with something to say. What nobody has heard is two of them. |
+| A drawing for somebody who can no longer go there | Four people have already said where. | Osric, Isolde, Fennimore and Wick, in their own words, below. |
+| A moth lights the far chamber of the Grotto | Kept, and it is Osric's lantern. | "I have always meant to bring them a lantern, and then I think, perhaps they like it." |
+| Your tune is played in the café | It also goes on the other side of the record. | Nettle's gramophone comes with one record, "with the same waltz on both sides". |
+
+## `boats`, "A boat with something written on it"
+**Trouble, seen:** little bark boats going round in a basin at the Aqueduct, all of them, with nowhere to go. **Who:** the whole village, a line at a time.
+| # | On the screen | What happens |
+|---|---|---|
+| 1 | Set a bark boat on the channel | As now. It joins the others in the basin. |
+| 2 | Write a line on the sail | Three to choose from: *Good morning.* / *Is anybody there?* / *Nothing is the matter.* |
+| 3 | Look in the fountain tomorrow | The oldest boat leaves in the night, as it does now. It is in the fountain, and somebody has turned the sail over. |
+| 4 | See who has answered | See below. The boat goes on by itself, down the rill to the lake. |
+| 5 | Be on the pier when it is dark | It has come out by the ninth lantern, with others. Osric has put a night-light in each. "They were arriving without lamps. I hope that was not presumptuous." |
+
+- *Good morning.* Sable, on the back: "Received at the fountain, nine o'clock. It is a good morning. This has been checked."
+- *Is anybody there?* Wick: "Yes. Sorry. I was going to put more, but it's a small sail."
+- *Nothing is the matter.* Bettony, at your gate, out of breath, with a pie: "Are you all *right*, pet?"
+
+**For good:** they begin to send their own. Two or three boats in the fountain any morning, each in its owner's cloth, and one line on it, never to anybody in particular. Marlow's has nothing on it. "It's a boat."
+
+## `scent`, "The room that smells of nothing"
+**Trouble, seen:** at the Terraces a door with a towel hung ready on either side of it, both dry, and the door locked. **Who:** Barnaby, and Isolde, who has the key.
+| # | On the screen | What happens |
+|---|---|---|
+| 1 | Tie lavender at Lavender Steps | As now: seven stems, two days on the beam, a bag. |
+| 2 | Take a bag to Isolde | "Mm. You cut it before the sun. Good." She has had the key to the steam room on the same nail as her shears. "I closed it. They were slouching." |
+| 3 | Open the steam room | Warm stone, one bench, a grate. It smells of stone. Barnaby, from the door: "I thought if it smelt of, um. Of something. People might think that they'd been expected." |
+| 4 | Hang lavender over the grate | Next evening there are two of them on the bench, with their eyes shut. |
+
+**What one hears** is never said to you. You sit at the end of the bench, and the steam is thick. Six pairs, one an evening:
+- Sable and Nettle. "I have a ruling against your cart." "I know." "It is warm in here." "It is."
+- Osric and Wick. "I do beg your pardon." "No, sorry, that was me." "I had not said what for." "No. Nor me."
+- Tilly and Isolde. Nothing at all, for a long time. Then: "Shoulders." "They are down." "So they are."
+- Fennimore and Bettony. "You've been passing through for six years, my love." "It is a very *long* village."
+- Dorrit and Marlow. "I've got two minutes." "Mm." "I've had them." "Mm." "... I might have two more."
+- And, once each of the others has been, Barnaby, who has been standing in the door every evening with a towel. "Is there, um." They move up.
+
+**For good:** the door is never locked again; two damp towels.
+
+## `feathers`, "What the wood leaves behind"
+**Trouble, seen:** one long grey feather on the stump in Hushwood, laid quite straight. **Who:** Osric, and Fennimore's hat.
+| # | On the screen | What happens |
+|---|---|---|
+| 1 | Sit still in Hushwood | As now. A bird that has come all the way up to you leaves one feather, once. |
+| 2 | Ask Osric about the grey one | "Ah. One had hoped that it might have been a heron. It is mine. I go there to sit. I am told that I am very good at it." |
+| 3 | Sew it to a kite of your own | At the crate at Kite Overlook. With an owl's feather a kite makes no sound at all, and flies after dark. |
+| 4 | Fly it when it is dark | It takes a small lantern up. Osric sees it from the pier: twenty-three. He counts again. |
+
+**Also:** any other feather goes into a hat. Fennimore, of the jay's: "Now *that*, my dear, has never belonged to anybody respectable." Nettle would like the finch's for a paintbrush, and pays, and says that she is robbing herself.
+**From up there,** when the kite is as high as the string: a few lights very far out, beyond the hills, that are not stars. Nobody at home says anything about them. Osric has them on a chart, under *Pending*.
+**For good:** Osric's evening count. "Twenty-two, and one that moves."
+
+## `tune`, "The other side of the record"
+**Trouble, heard:** one waltz. It is the only tune that anybody has. **Who:** Isolde, and in the end everybody, a little wrong.
+| # | On the screen | What happens |
+|---|---|---|
+| 1 | Make a tune at the Stones | As now. The one you leave standing is yours. |
+| 2 | Play it to the Grotto | It listens, and sings it back an octave down, with a bar of its own at the end. It thinks that was missing. |
+| 3 | Bring it to a gramophone | In the café or on the green. The record turned over: it was never the same waltz on both sides. The other side is empty. |
+| 4 | Hear who has got it | For the next days they go about with it. Each has it wrong in their own way. |
+
+How they have it: Dorrit twice as fast, and stops before the end because she has got there. Wick up to the fifth note, every time, and then begins again. Bettony with words, about a saucepan. Osric only when he believes that he is alone, and very well. Marlow one note. It is the right one. Nettle says that she is not humming. Tilly in threes, whatever it was. Isolde conducts whoever is nearest: "It is not a bad tune. It wants its chin up."
+**For good:** the snail race runs to it, and at the next dance the second side is played. Isolde: "Who wrote this?" *I did.* "Then you may stand up straight."
+
+## `moths`, "Something for the dark end"
+**Trouble, seen:** at the back of Glimmer Grotto, past the great crystal, a passage where one sees nothing whatever. **Who:** Osric, and at the big tree, Teasel.
+| # | On the screen | What happens |
+|---|---|---|
+| 1 | Leave the big caps lit | As now, by bouncing: they stay lit until morning. |
+| 2 | Look at them after dark | Lantern moths have come down to them. They bring their own light and sit down next to one, as one brings a chair. |
+| 3 | Hold a jar open among them | The jar from the lamps, or any from the kitchen. One goes in, looks round, and seems to like it. The lid stays off. |
+| 4 | Take it to the end of the Grotto | It goes ahead. The far chamber: a dry floor, a bench for one, a wall of small tools hung in order of size. In the soft stone: *A.F. It is darker in here than I said. Sorry.* Below it, in six other hands, on six other days: *It is not so bad.* |
+
+**Or** hang the jar at the Tuesday door. Teasel: "Now I can see who it is. I always knew who it was. Now I can *see* it." The saucer has moved out into the light.
+Osric, told of the Grotto: "They did *not* mind the dark, then. I am so relieved. I had been minding it for them."
+**For good:** moths at both, every night, without the jar.
+
+## `pictures`, "I have only ever seen it from inside"
+**Trouble:** already said, by four people, in passing. **Who:** the four of them.
+| # | On the screen | What happens |
+|---|---|---|
+| 1 | Draw something at Blossom Walk | As now. From then on the sketchbook is in your bag: it opens wherever there is a bench. |
+| 2 | Draw what somebody cannot go to | Any of the four, below. The field notes keep the words in which they said so. |
+| 3 | Give them the drawing | They look for longer than one expects. Then they tell you what is not in it. |
+| 4 | Read the page in the field notes | The drawing, and under it what they said. It hangs in their house from then on. |
+
+| Who, and what they have said already | Draw | What they tell you |
+|---|---|---|
+| **Isolde:** "Can you see my field from the Overlook? Is it in straight lines? I have only ever seen it from inside." | Lavender Steps from Kite Overlook | "They are not straight." *(a while)* "Third row. That is where I sat down, the day the knee went. I never had it replanted. One sees it from up there. ... It is a very good line." |
+| **Osric:** "I used to walk up to the Stones with a sandwich, when my knees were better." | The Listening Stones, the flat one in it | "You have put the sun on it. Then it is still warm. I left half a sandwich there, for whoever came next. I am sorry, I do not suppose that it kept." |
+| **Fennimore:** "I've never dared to go and look. I sold it twice." | The Aqueduct, with the water going over | "So it *is* there. I told them that it had eleven arches. ... Thirteen *(whatever is true)*. I owe two people two arches, my dear, and I know exactly where they live." |
+| **Wick:** "You went up the Overlook. Could you see the clock?" | The village from Kite Overlook | "It's so small. It's, look, it's that small, and I've been, for *years*. ... Can I keep this where I can see it? No. Can I keep it where I can see it from the ladder?" |
+
+**For good:** four drawings, framed, in four houses. Wick breathes out on the ladder.
+
+## Who needs what, for these six
+**activities:** a line on the sail and boats that go on down the rill; feathers and the silent kite; moths and the open jar; the sketchbook out of doors. **explore:** a steam room with a door, a grate and a bench for three; the far chamber of the Grotto; the Grotto that answers with your tune. **audio:** your tune in five instruments and eleven people's humming; a kite that makes no sound. **café:** the second side of the record. **world:** the rill open to boats as far as the pier. **ui:** the page of a drawing with words under it. **critters:** two asleep on a bench, eyes shut; humming. **shop:** six leads, all the words, who has it how, the letters (none is sent before the first work is mended, and they wait their turn in the post).
+
+---
+
 # 1. The Saltings
 
 **Keeper: Pell.** A puffin in an oilskin and a knitted hat; round, tidy, upright, and a beak much more colourful than anything Pell would say about it. *They* in our notes.
@@ -110,6 +218,129 @@ The second cup is yours from then on. The page: *Thursday. Asked. No answer. Per
 | | Sable | "I have amended the record. Under *Lights, unidentified* I have written *Pell*." |
 
 **Different for good:** each night the light passes over the south of the valley and the ninth lantern answers. A tide in the river, small boats on the lake, shells on the lake shore. Pell comes to market on the first Saturday, stands at your stall, and receives the price.
+
+### Four threads and the downs
+*The main one is above. These are the other three, and the open grass behind them. Each can be begun at any step; what is said first then is only the line of that step. None of them is asked for by anybody. Texts on the screen are at most 34 letters.*
+
+**What joins them.** On the last evening before the flood four ordinary things were put down for one night: a boat on the flats, to wait for the tide; a white stone on the beach, to be washed; seven sheep, lent; an answer on a table, to be posted on Friday. The tide did not come, nor the summer, nor the post. Nobody dropped anything. They are all still waiting, very tidily, and each of them has somebody at home who has been embarrassed about it for seven years.
+
+#### The downs: `hare`, "Something white in the grass"
+**Seen first:** a long green slope with chalk showing through it in seven places that seem to have nothing to do with one another, and in every one of them a sheep. At the foot of it a wooden scraper, a bucket and a folded cloth, set down side by side, with grass grown through the bucket.
+
+**What it is.** A hare, 56 m long, going flat out for the sea. It has to be scoured, and that is done by everybody on the first day of summer. It has not been the first day of summer. So nobody has forgotten it, nobody has been idle, and nobody has liked to mention it.
+
+**The eye** is taken out the evening before: *you do not scrub a thing that is looking at you.* It is left with Pell, who puts it on the beach, so that the morning tide may wash it and bring it up. "I gave it to the sea on a Thursday. The sea has not been back."
+
+**The sheep** are lent by the valley for that one night, to take the long grass off first. They are Pell's guests. Pell goes out at seven each evening and calls them in, and gives them the two replies. "Would you like to come in, or would you rather not? They have always chosen the second." Each has kept its own piece of the hare short, out of habit, and that is why there is anything left to find.
+
+| Name | Keeps | Habit |
+|---|---|---|
+| Not Today | the tail | Stands with its back to you, whichever side you come from. |
+| Perhaps | a front leg | Follows you for ten steps, and then has to think. |
+| After You | the other front leg | Will not be the first through anything. Has been standing at an open gate since March. |
+| In a Minute | the back, where it is warm | Lies down when called. Gets up when you have gone. |
+| Pardon | the long ear | Comes very close, and has to be told twice. |
+| Thank You | the great hind leg | Takes whatever you have in your hand, and leaves. |
+| Yes | the empty eye | The smallest. Sleeps in the socket, and runs away when its name is called. |
+
+Pell named them after the replies. "One likes to hear them, now and then."
+
+| # | On the screen | What happens | Done when |
+|---|---|---|---|
+| 1 | Pull the turf off the chalk | Grass comes away in long rolls, white below. Do any piece; from the knoll across the dip one sees how much of it is what. | seven pieces white |
+| 2 | Find a round white stone | On the beach there are a great many stones, and one very white, very round one that somebody has set upright on a cloth. (Any round white one will do. "Is that the one?" says Pell. "You may say yes, or you may say that it is a stone.") | stone in the bag |
+| 3 | Put the eye in | Yes has to be got out first. Saying its name is enough. | the eye is in |
+| 4 | Go where the hare is looking | The view turns along its nose, over the dunes, to a boat standing on the flats. That is the first step of *Low water*. | at the boat |
+
+**What animal it is.** Nobody at home agrees, and each of them is a little right. Before it is finished they say it as a fact; afterwards every one of them has been proved correct.
+
+| Who | Before | After |
+|---|---|---|
+| Nettle | "It's a dog. I've paid towards that dog. Four petals, every year." | "Good clean dog, that." |
+| Bettony | "It's a horse, pet. Somebody got cross about the legs." | "There. Didn't I say? Look at him go." |
+| Osric | "One has always understood it to be a wave. With, forgive me, ears." | "It does have rather *more* ears than I remembered. For a wave." |
+| Marlow | "Fish." *With legs?* "Old one." | "Mm. Going the right way, for a fish." |
+| Fennimore | "A weasel, my dear. One is never prepared for how long they are." | "I always said that it had been stretched." |
+| Isolde | "It is a dancer. The back leg is correct." | "The back leg is *still* correct. Seven years. That is training." |
+| Sable | "It is entered as *Animal, one.* There was an appeal." | "I have added *white*." |
+| Tilly | "A sack. With ears." | "It is a full sack." |
+| Barnaby | "Is it not a, um, a path? I've walked all the way round it. I thought it was a funny sort of path." | "I went round it again. I waved at the end that turned out to be the front." |
+| Wick | "I thought it was a cloud that had, sorry. I thought somebody ought to help it up." | "It's all right, then. It's *meant* to be lying down." |
+| Dorrit | "I couldn't tell you what it is, I've only seen it from the top road, going past. I thought, whatever that is, it's late." | "It's a *hare*. That's family, on my mother's side. Nobody ever said they'd done one of us that size. I stopped. I was four minutes late and I just stood there." |
+
+> Pell: "It is a hare. I have it in writing. I have never told them. They come down every year to settle it, and I put the kettle on."
+
+**For good:** the hare can be seen white from the lighthouse and from the top road. It takes the light once in every turn. On the first day of summer, when there is one, everybody comes with a scraper, and the argument is opened again.
+
+#### `lowwater`, "The boat that waited"
+**Seen first:** a small stout boat, upright on dry sand, a long way from any water, on an anchor, with her lamp trimmed and a plank down. Nothing is broken. On the lighthouse door the tide table, in one neat hand, a line for every day of seven years, and each line the same: *Low.* "I have kept it up to date," says Pell. "It has not been difficult." At the Salt Pans a pump with a square axle, and no wheel on it.
+
+**What is true.** On the map she is the Wreck, because that is what the map was told. She is *Presently*, Marlow's salt boat. He set her down at low water, as he always did, told her that he would be back with the tide, and walked home for his supper. **He believes** that he left her in the lurch. He has not been down to look. He says that there is a new boat, and that it is some planks.
+
+| # | On the screen | Where, and what happens | Done when |
+|---|---|---|---|
+| 1 | Walk out to the boat on the sand | `salt-wreck`. Any time before the sea is back; afterwards the table on the door is right, and gives the hours. Ring her bell: far off on the downs seven sheep lift their heads. | on her deck |
+| 2 | Take the wheel off the boat | Four turns of a nut. On the boss: *Presently*. | wheel carried |
+| 3 | Fit the wheel to the salt pump | `salt-pans`. It goes on as if it had been made for it. It was: they shared it, boat days and pump days. | wheel on the axle |
+| 4 | Pump the salt pans full | From the one deep pool that the sea left behind. Three pans, one after another, each a different colour of sky. | three pans full |
+| 5 | Rake the salt in the morning | White crust, a long rake, a heap. The panes of the pan house are salt too, and have cleared overnight: the sun comes through them violet and rose. | salt in the bag |
+
+Whoever comes to the pump first sees a square axle, and the step says *Find a wheel for the salt pump*, with the mark on the boat. Whoever has the wheel already is sent straight to the pump.
+
+**What it is for,** and nobody asks for any of it:
+- **The sheep.** Presently used to bring them a block every Saturday. They have been looking at her for seven years, because that is where the salt comes from. Put a block in the fold (*Put salt in the sheepfold*), and at seven Pell comes out, and draws breath to ask, and they walk in past, all of them, in order, After You last. Pell holds the gate a good while after it is needed. "They said yes. I had not got to the question."
+- **The bread.** Tilly: "There is no salt in it. There has not been, for seven years. I thought that it was my hands." With it: "That is bread." Bettony, of the same bread: "I'd been telling everybody it was the oven, pet. I bought a new *oven*."
+- **Marlow,** when you have been aboard. "Presently. That's her name. She's not a wreck. She's waiting on the tide." / "I said I'd be back. Then there wasn't one. Didn't know how to put it to her." *She has kept her lamp trimmed.* "Has she." / "... I'll take a cloth down. Sunday."
+- **Pell,** of Marlow, never by name: "He said, *Presently.* I took it for a time of day."
+
+**For good:** when the Tide Mirror wakes, she floats, twice a day, still on her anchor. Marlow: "She's up. Been up without me. Twice a day, regular." On Sundays he sits in her. He does not go anywhere. Salt can be raked again every third morning.
+
+#### `floats`, "A row of lamps, by size"
+**Seen first:** after dark, along the edge of the flats, a row of small lights in perfect order from the dimmest to the brightest, and, when you come near, all of them moving up by one.
+
+**What is true.** Lantern crabs can carry any light and want only to know where it goes in the row. Marlow had six green glass floats on his net. The net stayed on the boat; the floats went off with the last of the ebb. **He believes** that the sea had had enough of him: "Lent it six floats. Didn't bring them back. Took the hint." The crabs found them, took them for lamps that had gone out, and have kept them in the warm, by the brightest thing they know, in case it helps.
+
+| # | On the screen | What happens | Done when |
+|---|---|---|---|
+| 1 | Put a light down by the crabs | Any light. They make room for it, exactly where it belongs. (If a pane of the mirror is still with them, it stands last, and moves up one.) | placed in the row |
+| 2 | Follow the row after dark | It walks home, brightest last, into the cave under the Needle's Eye. You are in the row now, in your place. | in the cave |
+| 3 | Put your own light out | A black pool. As long as anything shines on it, it is only water. In the dark the jellies come up, violet and sea green, and light the whole roof: sea glass in the walls, five green floats on a ledge, dusted. | dark for a while |
+| 4 | Leave a light for the five floats | One light, not five. All the crabs turn round to look at it, and nobody is minding the ledge. | floats in the bag |
+| 5 | Take the floats to Marlow | "Five." He goes in, and comes out with the sixth. "Had it in the window. So they'd know the house." | |
+
+**For good:** six green lights on Marlow's jetty after dark, in order of size, whatever he does about it. "I put them back how I like them. In the morning they're in order." One small crab has moved.
+**The one who knew:** Pell saw them go by, and wrote it down: "Five lamps, green, going out. I wished them a good evening."
+
+#### Outward: `cottage`, "Eleven minutes to the sea"
+**Seen first:** a bottle upright in the dunes, up to its neck. In it half a map, torn down the middle, with no distances on it, only minutes: *11. 9 if you run.*
+
+**What is true.** It is Dorrit's, from when she was nineteen. She drew the way to a house she had not seen, tore it in two, kept one half so that she would have to go, and gave the river the other, "so that one of us would get there". **She believes** that it is embarrassing. The letter that she wrote to that house came back with the address on it (her own story, step 4). What she has never heard is that Pell also wrote an answer, took great care over it, and had it ready on a Thursday.
+
+| # | On the screen | What happens | Done when |
+|---|---|---|---|
+| 1 | Open the bottle in the dunes | Half a map, in a hand that you know from every envelope. | half map in the bag |
+| 2 | Show Dorrit the half map | *If her drawer has been told:* "Oh, you *didn't*. It got there? ... It got there." *If not:* "Where did you get that? It's nothing. It's a drawing. I've got the other half of it somewhere, I don't know why, here." | whole map |
+| 3 | Follow the minutes to the sea | Six marks by the road, each a true number of minutes from the last. If you run, they are the second number. | at the door |
+| 4 | Read what is on the table | The cottage by the lighthouse. The door is red. The window is open, because it is Friday, or shut, because it is not. One envelope. | letter in the bag |
+| 5 | Take the answer to Dorrit | She reads the envelope. She does not read letters. Then she does. | |
+
+> *To Miss Dorrit, who is going to live here. Yours was received. The room is free. You hoped for a red door; it was green, and it seemed a small thing to ask. The window sticks a little, and then it does not. I air it on Fridays. Please reply, or come. Either will be received. Pell.*
+
+> Dorrit: "He's *painted* it? For a letter?" / "It's seven years late. *I'm* never seven years late." / "Fridays I'm done by four."
+
+(She says *he*, of a hand she has never met. Pell does not mind, and nor do we: in our own notes it is *they*.)
+
+**For good:** on Fridays after four Dorrit is at the cottage, for one hour, sitting down. There are two cups on that wall as well. The rest of the week is as it was, and she is never late. This is the only time in the game that she is seen not moving.
+**In whatever order:** whoever finds the door first reads the envelope through the window; whoever has never met Dorrit takes it to a name on an envelope, and that is an introduction.
+**With the lines already there:** "Has it got a red door? ... I made that up" (`sa2`) comes before step 4 or not at all; "Yes, a red one" is the same story told shortly, and then step 5 begins with "You said it had."
+
+#### Where one notices each
+| Thread | From far | From near | If one asks |
+|---|---|---|---|
+| `hare` | seven white patches with a sheep in each | scraper, bucket, cloth | Pell calling at seven |
+| `lowwater` | a boat upright on dry sand; the hare's nose | a square axle with no wheel; one word for seven years on a door | Marlow, once you have been aboard |
+| `floats` | a row of lights that is too tidy | a crab making room | Marlow's window, one green light in it |
+| `cottage` | the only red thing in the Saltings | a bottle neck in the sand | Dorrit, "as far as where the river stops" |
 
 ---
 

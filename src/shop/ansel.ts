@@ -234,7 +234,7 @@ function view(c: Ctx, you: THREE.Vector3) {
 }
 const LATER: Say[] = ['I am very comfortable. I beg your pardon, I had meant to keep that to myself.', 'Is that the one you do most of your sitting in? Forgive me. One likes to know where people sit.', 'I shall go when the cup is empty. I am drinking it rather slowly.']
 async function chat(c: Ctx) {
-  const g = guest; if (!g) return; const un = c.input.lock('talk'), say = async (l: Say[], ask?: string[]) => { let r = 0; for (let i = 0; i < l.length; i++) { const m = /^(\w+)\|/.exec(l[i]), text = m ? l[i].slice(m[0].length) : l[i], mood = (m?.[1] ?? 'neutral') as 'neutral'; g.rig.mood(mood); g.rig.talk(true); const q = c.ui.dialogue([{ who: 'Osric', text, mood }], i === l.length - 1 ? ask : undefined); setTimeout(() => g.rig.talk(false), text.length * 32); r = await q } return r }
+  const g = guest; if (!g) { c.cam.focus(null); return } const un = c.input.lock('talk'), say = async (l: Say[], ask?: string[]) => { let r = 0; for (let i = 0; i < l.length; i++) { const m = /^(\w+)\|/.exec(l[i]), text = m ? l[i].slice(m[0].length) : l[i], mood = (m?.[1] ?? 'neutral') as 'neutral'; g.rig.mood(mood); g.rig.talk(true); const q = c.ui.dialogue([{ who: 'Osric', text, mood }], i === l.length - 1 ? ask : undefined); setTimeout(() => g.rig.talk(false), text.length * 32); r = await q } return r }
   view(c, c.player.position)
   try {
     if (T_().done.includes('kettle')) { await say([LATER[g.said++ % LATER.length]]); return }

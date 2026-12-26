@@ -14,10 +14,11 @@ import { rng } from '../world/layout.ts'
 import { clearGround } from '../world/flora/api.ts'
 import { ripple } from '../world/water.ts'
 import { roadDist, wideHeight, wideReady } from '../world/wide/ground.ts'
+import { SITES } from '../world/wide/plan.ts'
 import { type Kind, kind, KINDS, shellMesh } from './shellkinds.ts'
 
 /** the arch, and which way it faces */ const ARCH = { x: -49, z: 416, yaw: 0.5, y: 0, w: 3.1, h: 2.5 }
-const AREA = { x0: -118, x1: 6, z0: 402, z1: 462 }, COUNT = 15, id = (k: Kind) => 'shell-' + k
+const AREA = { x0: -118, x1: 6, z0: 402, z1: 462 } /* both are put in their place by settle() */, COUNT = 15, id = (k: Kind) => 'shell-' + k
 interface Lying { i: number; k: Kind; x: number; y: number; z: number; m: THREE.Mesh | null; hill: THREE.Mesh | null; hole: THREE.Mesh | null; spit: number; busy: boolean; gone: boolean }
 const S = { tide: -1, got: [] as number[], hung: [] as Kind[], seen: [] as Kind[], n: 0, busy: false }
 let list: Lying[] = [], hill: THREE.BufferGeometry | null = null, hole: THREE.BufferGeometry | null = null, drops: THREE.InstancedMesh | null = null, strings: THREE.Group[] = [], held: { m: THREE.Mesh; t: number; to: THREE.Vector3 } | null = null, gust = 3, own: Place | null = null
@@ -75,7 +76,13 @@ const along = (i: number) => ((i + 0.5) / KINDS.length - 0.5) * (ARCH.w - 0.7), 
 /** A point on cord i, so many metres above the sand, in the world. */
 const string = (i: number, h: number) => { const x = along(i), c = Math.cos(ARCH.yaw), s = Math.sin(ARCH.yaw); return new THREE.Vector3(ARCH.x + x * c, ARCH.y + h, ARCH.z - x * s) }
 function hang(i: number) { const g = strings[i]; if (!g || g.children.length > 1 || !S.hung.includes(KINDS[i].id)) return; const m = shellMesh(KINDS[i].id); m.scale.setScalar(0.34); m.position.y = -len(i) - 0.24; m.rotation.set(0.9, i * 1.3, 0); g.add(m) }
+/** On the flats wherever the map has them now: firm, level sand a little above the ebb, some steps from the causeway and in sight of it. */
+function settle() {
+  const s = SITES.find(q => q.id === 'salt-flats')!; let best = 1e9; Object.assign(AREA, { x0: s.x - 78, x1: s.x + 66, z0: s.z - 26, z1: s.z + 16 })
+  for (let a = 0; a < 6.28; a += 0.13) for (let d = 9; d < 46; d += 2) { const x = s.x + Math.sin(a) * d, z = s.z + Math.cos(a) * d, h = wideHeight(x, z), e = roadDist(x, z); if (h < -0.5 || h > -0.15 || e < 3.5) continue; let v = Math.abs(e - 8) * 0.15 + d * 0.04; for (let k = 0; k < 8; k++) v += Math.abs(wideHeight(x + Math.sin(k * 0.785) * 3, z + Math.cos(k * 0.785) * 3) - h) * 2; if (v < best) { best = v; ARCH.x = x; ARCH.z = z } }
+}
 function build(ctx: Ctx) {
+  settle()
   ARCH.y = wideHeight(ARCH.x, ARCH.z); const p = own = new Place(ctx, 'shell-arch', ARCH.x, ARCH.z, 8800, 260, 90), b = p.b; clearGround(ARCH.x, ARCH.z, 2.6); b.push(0, ARCH.y, 0, ARCH.yaw); const W = ARCH.w / 2, grey = ['#c3b9a8', '#b5aa99', '#d0c7b7']
   // two limbs that were trees, and a third laid across their forks
   for (const s of [-1, 1]) { b.use('wood', grey[s > 0 ? 0 : 1], { moss: 0.04, v: 0.05 }); const pts = spline([[s * (W + 0.18), -0.7, 0.08 * s], [s * (W + 0.05), 0.5, -0.05], [s * (W - 0.08), 1.4, 0.07 * s], [s * (W + 0.03), ARCH.h + 0.05, 0], [s * (W + 0.32), ARCH.h + 0.6, -0.06]], 26); b.tube(pts, (t, a) => (0.15 - 0.095 * t) * (1 + 0.14 * Math.sin(a * 2 + t * 5) + 0.07 * Math.sin(a * 5 + t * 9)), 11); b.tube(spline([[s * (W - 0.02), ARCH.h - 0.45, 0.02], [s * (W - 0.13), ARCH.h - 0.1, 0.17], [s * (W - 0.2), ARCH.h + 0.35, 0.24]], 9), t => 0.062 - 0.045 * t, 7); b.tube(spline([[s * (W + 0.05), 0.75, 0], [s * (W + 0.32), 1.05, 0.1], [s * (W + 0.42), 1.38, 0.05]], 8), t => 0.05 - 0.036 * t, 7); p.solo(s * (W + 0.05), 0, 0.22, ARCH.y - 1, ARCH.y + 2.2) }

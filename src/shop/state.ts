@@ -18,7 +18,12 @@ export interface ShopState {
 }
 export const fresh = (): ShopState => ({ tier: 0, stock: Array(14).fill(null), till: 0, tillLog: [], prices: {}, shopName: '', forms: ['ring', 'pendant', 'earrings', 'bracelet'], details: ['plain', 'leaf', 'bamboo', 'cloud'], designs: [], untried: [], people: {}, wants: [], done: [], opening: 0, week: {}, lost: { pages: [], found: false, home: false, walked: 0 }, sold: 0, poi: [], worn: '', seller: { day: 0, sold: {} }, market: { day: 0, n: {} }, table: { day: 0, left: 200 }, after: { open: [], done: [], day: 0, lit: [] }, got: {}, bearing: 0, known: [], mail: {}, mailDay: 0, ansel: 0, did: [], lastSale: null, lastPoi: null, made: 0, tale: { done: [], told: [], day: 0, since: -1, lamp: 0, tin: '' }, book: [] })
 export const S: ShopState = fresh()
-export const person = (id: string): PersonState => S.people[id] ??= { f: 0, seen: [], story: 0, storyDay: 0, bought: [], gifts: [], flags: [], lastTalk: -9, met: false }
+const blank = (): PersonState => ({ f: 0, seen: [], story: 0, storyDay: 0, bought: [], gifts: [], flags: [], lastTalk: -9, met: false })
+export const person = (id: string): PersonState => S.people[id] ??= blank()
+type Rec = Record<string, unknown>
+const plain = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v)
+/** An older save: what a part of it did not have yet is as on the first day, and nothing is of the wrong kind. */
+function whole(o: Rec, f: Rec) { for (const k in f) if (plain(f[k])) o[k] = plain(o[k]) ? { ...f[k], ...o[k] } : f[k]; else if (Array.isArray(f[k]) !== Array.isArray(o[k]) || typeof f[k] !== typeof o[k] || Number.isNaN(o[k])) o[k] = f[k] }
 export const warm = (id: string, n: number) => { const p = person(id); p.f = Math.max(0, Math.min(100, p.f + n)) }
 /** Barnaby is out there somewhere: nothing else begins until he is back. */
 export const searching = () => S.mail.lost !== undefined && !S.lost.home
@@ -26,11 +31,13 @@ export const searching = () => S.mail.lost !== undefined && !S.lost.home
 let clock = { day: 1 }
 export const rolling = () => S.opening >= 3 || clock.day >= 2 || Object.values(S.people).some(p => p.met)
 export const did = (what: string) => { if (!S.did.includes(what)) S.did.push(what) }
+/** Money leaves the purse here and nowhere else in the shop: never more than there is, however quickly a button is pressed. */
+export function afford(ctx: Ctx, n: number) { if (ctx.inventory.petals < n) { ctx.audio.play('ui-close'); return false } ctx.inventory.petals -= n; return true }
 /** Days with a fraction, for "since when". */
 export const now = (c: Ctx) => c.clock.day + c.clock.hour / 24
 export function wear(ctx: Ctx, id: string) { S.worn = id; ctx.player.setLook({ ...ctx.player.look, necklace: id || undefined }) }
 export function initState(ctx: Ctx, onLoad: () => void) {
-  clock = ctx.clock; ctx.save.slice<ShopState>('shop', { save: () => S, load: d => { const f = fresh(); for (const k of Object.keys(S)) delete (S as unknown as Record<string, unknown>)[k] /* what this save never had must not stay behind from the last one */; Object.assign(S, f, d); S.forms = [...new Set([...fresh().forms, ...S.forms])]; S.details = [...new Set([...fresh().details, ...S.details])]; while (S.stock.length < 14) S.stock.push(null); onLoad() } })
+  clock = ctx.clock; ctx.save.slice<ShopState>('shop', { save: () => S, load: d => { const f = fresh(); for (const k of Object.keys(S)) delete (S as unknown as Record<string, unknown>)[k] /* what this save never had must not stay behind from the last one */; Object.assign(S, f, d); whole(S as unknown as Rec, f as unknown as Rec); for (const id in S.people) S.people[id] = { ...blank(), ...S.people[id] }; S.forms = [...new Set([...fresh().forms, ...S.forms])]; S.details = [...new Set([...fresh().details, ...S.details])]; while (S.stock.length < 14) S.stock.push(null); onLoad() } })
 }
 /** Tiny element builder. */
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '', kids: (Node | string)[] = []) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; e.append(...kids); return e }
