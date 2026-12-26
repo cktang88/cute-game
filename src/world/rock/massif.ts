@@ -11,7 +11,8 @@ import { type Cut } from './solid.ts'
 import type { Block } from './stack.ts'
 import { crown, mass, past, wear } from './weather.ts'
 import { theStand } from '../flora/place.ts'
-import { PALETTES, stoneMaterial } from './material.ts'
+import type { Near } from './near.ts'
+import { PALETTES, stoneMaterial, turfMaterial } from './material.ts'
 import { uv } from '../../through/way.ts'
 import { seeThrough } from '../../critters/veil.ts'
 
@@ -25,6 +26,8 @@ export const UNIT = 5
 /** Both maps stop counting there: beyond it nothing is near. */
 const far = (d: number, cap: number) => d > cap ? 99 : d
 let coming: Promise<Massif> | null = null
+/** Works out the patch round a place; stays empty without a worker, then the mountains are as coarse near by as far off. */
+let ask: ((p: [number, number, number], got: (n: Near) => void) => void) | null = null
 const LIP = [133.2, -125.4], OUT = [-.33, .944] // the Veil wall
 /** Asks for the mountains; they are worked out in a worker while the rest of the world loads. */
 export function askMassif(ctx: Ctx) {
@@ -36,7 +39,7 @@ export function askMassif(ctx: Ctx) {
   const rim: Rim = { ground, room, side, step, unit: UNIT, inner: 204, low: ctx.quality === 'low', great: GREAT.map(([r, t, w, d, up, b]) => { const [x, z] = GORGE.at(r, t); return [x / UNIT, z / UNIT, w / UNIT, d / UNIT, up / UNIT, b] }), wedged: WEDGED.map(([x, z, s]) => [x / UNIT, z / UNIT, s / UNIT]), yaw: Math.atan2(-GORGE.dir[0], -GORGE.dir[1]), parts: 24 }
   coming = new Promise(done => {
     const here = () => done(carve(rim)); if (typeof Worker === 'undefined') return here()
-    try { const w = new Worker(new URL('./massif.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = e => { w.terminate(); done(e.data) }; w.onerror = e => { e.preventDefault(); w.terminate(); here() }; w.postMessage(rim) } catch { here() } })
+    try { const w = new Worker(new URL('./massif.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = e => { done(e.data); ask = (p, got) => { w.onmessage = q => got(q.data); w.postMessage({ near: p }) } }; w.onerror = e => { e.preventDefault(); w.terminate(); here() }; w.postMessage(rim) } catch { here() } })
 }
 /** Every mountain stone that comes near a place, by cells of 16 m. */
 /** The two ends of the way through (src/through) stand free of trees. */
@@ -70,14 +73,24 @@ function harden(ctx: Ctx, blocks: Block[]) {
   // trees that would stand in the stone are gone before the forest is drawn; what is sown later still reads the forest as it grew
   const st = theStand(); for (const l of [st.trees, st.saplings, st.logs, st.stumps] as { x: number; z: number }[][]) { let n = 0; for (const t of l) if (!underMassif(t.x, t.z) && !nearWay(t.x, t.z)) l[n++] = t; l.length = n }
 }
+let follow: ((p: THREE.Vector3) => void) | null = null
+/** Once a frame. */
+export const updateMassif = (ctx: Ctx) => follow?.(ctx.player.position)
 export async function raiseMassif(ctx: Ctx) {
   if (!coming) return; const { tiles, blocks } = await coming; harden(ctx, blocks); const grp = new THREE.Group(); grp.name = 'Mountains'; ctx.spaces.world.scene.add(grp)
   const mat = seeThrough(stoneMaterial(PALETTES.mountain, .75, [0, 0, 0], UNIT)) /* critters: opens between the lens and the hero */, geo = (p: Packed) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(p.N, 3)); g.setAttribute('aStone', new THREE.BufferAttribute(p.S, 4)); g.setIndex(new THREE.BufferAttribute(p.I, 1)); g.computeBoundingSphere(); return g }
   const count = { stones: blocks.length, near: 0, far: 0 }; (globalThis as any).__massif = count; for (const t of tiles) { count.near += t.near.I.length / 3; count.far += t.far.I.length / 3 }
+  const patches: { mesh: THREE.Mesh; whole: THREE.BufferAttribute; /** its triangles without those under the hero, one buffer used again and again */ holed?: THREE.BufferAttribute }[] = [], whole = (i: number) => { const g = patches[i].mesh.geometry; g.setIndex(patches[i].whole); g.setDrawRange(0, Infinity) }
   tiles.forEach((t, i) => {
     const l = new THREE.LOD(), mid = new THREE.Vector3(); l.name = 'mountain ' + i; const A = geo(t.near), B = geo(t.far); mid.copy(A.boundingSphere!.center)
-    for (const [g, far] of [[A, 0], [B, 130]] as const) { g.translate(-mid.x, -mid.y, -mid.z); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = l.name; m.receiveShadow = true; m.userData.lod = false; l.addLevel(m, far) }
+    for (const [g, far] of [[A, 0], [B, 130]] as const) { g.translate(-mid.x, -mid.y, -mid.z); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = l.name; m.receiveShadow = true; m.userData.lod = false; l.addLevel(m, far); if (!far) patches.push({ mesh: m, whole: g.index! }) }
     l.position.copy(mid); l.updateMatrixWorld(); grp.add(l)
     const cast = shadowProxy(new THREE.Mesh(geo(t.shade), new THREE.MeshBasicMaterial())); cast.name = l.name + ':shadow'; grp.add(cast)
   })
+  // the stone round the hero: asked for whenever they have gone four metres, put in its place in one frame together with the hole it fills
+  const stone = new THREE.Mesh(new THREE.BufferGeometry(), mat), tufts = new THREE.Mesh(new THREE.BufferGeometry(), turfMaterial(true, '#93b04a', '#3d6a36')); stone.name = 'mountain near'; tufts.name = 'mountain tufts'; for (const m of [stone, tufts]) { m.receiveShadow = true; m.visible = false; m.userData.lod = false; grp.add(m) }
+  let busy = false, cut: number[] = []; const last = new THREE.Vector3(1e9, 0, 0)
+  const put = (n: Near) => { busy = false; stone.geometry.dispose(); tufts.geometry.dispose(); stone.geometry = geo(n.stone); tufts.geometry = geo(n.tufts); stone.visible = n.stone.I.length > 0; tufts.visible = n.tufts.I.length > 0
+    for (const i of cut) if (!n.left.some(l => l[0] === i)) whole(i); cut = n.left.map(l => l[0]); for (const [i, I] of n.left) { const p = patches[i], g = p.mesh.geometry; p.holed ??= new THREE.BufferAttribute(new Uint32Array(p.whole.count), 1).setUsage(THREE.DynamicDrawUsage); (p.holed.array as Uint32Array).set(I); p.holed.clearUpdateRanges(); p.holed.addUpdateRange(0, I.length); p.holed.needsUpdate = true; g.setIndex(p.holed); g.setDrawRange(0, I.length) } }
+  follow = p => { if (!ask || busy || last.distanceToSquared(p) < 9) return; last.copy(p); const r = Math.hypot(p.x, p.z); if (r < 165 || r > 385) { if (stone.visible) { stone.visible = tufts.visible = false; for (const i of cut) whole(i); cut = [] } return } busy = true; ask([p.x, p.y + .5, p.z], put) }
 }
