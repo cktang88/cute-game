@@ -202,7 +202,7 @@ export interface AudioApi {
    */
   held(name: HeldName): Held
   /** One held note of glass or stone, f in Hz, for puzzles that sing. The music steps aside for it. */
-  tone?(f: number, len: number, vol: number, kind?: 'glass' | 'stone'): void
+  tone?(f: number, len: number, vol: number, kind?: 'glass' | 'stone' | 'hum' | 'record'): void
   /** Where the music of the Long Evening is: whole bars gone by, with a fraction. null when no dance is playing. A dancer steps when the whole number changes. */
   bar(): number | null
 }
