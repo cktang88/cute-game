@@ -77,6 +77,31 @@ export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
   towels: { say: ['I\'ve had to buy towels.', 'happy|I went into Nettle\'s, and I said, um, I said, *several*.'], ask: [
     ['They moved up for you.', ['I had something ready, for if they didn\'t. I was going to say that I\'d only come about the grate.', 'I didn\'t need it. I\'ve still got it, if you\'d like it.'], 7],
     ['What does it smell of now?', ['Lavender. And wet fur. And somebody\'s supper.', 'I thought that I\'d only like the lavender.'], 6]] },
+  // the other side of the record (play/tune.ts): one waltz, and then yours, and who has it how
+  waltz: { say: ['I own one record, and there is one waltz on it. I have danced this whole valley through that waltz, and by now it goes on without us.', 'It has another side. The other side has the same waltz.'], ask: [
+    ['I could make up a tune.', ['Then make it at the Listening Stones, where it must stand up on its own. And hum it to the Grotto afterwards. The Grotto is an honest teacher.', 'happy|I will leave the lid open.'], 6],
+    ['I like that waltz.', ['I love it. I have worn the middle out of it.', 'But if you should ever find yourself at the Listening Stones with three notes to spare, do not waste them.'], 5]] },
+  pan: { say: ['I\'ve put words to that tune of yours, pet, I hope you don\'t mind. It got into the kitchen, and it wasn\'t doing anything.', 'It\'s about a saucepan. It was going to be about love, only I was holding the saucepan.'], ask: [
+    ['How does it go?', ['"Oh, who\'s had the lid of my second-best pan." And then there\'s a verse where she finds it, and I can\'t get through that one, pet, I have to stop stirring.', 'happy|The whole of Friday\'s caught on the bottom. I ate it anyway. I was still singing.'], 7],
+    ['It was about something else.', ['Was it, pet? What was it about?', 'No, don\'t say. You\'ve gone pink. I\'ll have the pan, and you have the other thing, and we\'ll both sing it.'], 8]] },
+  echo: { say: ['May one ask you something rather delicate? You have not, by any chance, heard anybody out here of an evening? Singing, if one could call it that.', 'There is a good deal of echo under the pier. One would not like it to be put down to a person.'], ask: [
+    ['It was very good.', ['surprised|Was it? Oh. One had thought that the second half was perhaps a little ...', 'happy|I do it low, for the water. I had not supposed that there was anybody else in.'], 9],
+    ['I heard nobody.', ['That is extremely kind of you. I do not think that it is true.', 'happy|I shall go on, then, and I shall stand a little nearer to the shore.'], 9]] },
+  note: { say: ['That tune. I\'ve got the one note.', 'It\'s the last one. Rest of them go all round the houses. I\'m there already.'], ask: [
+    ['How do you know when to start?', ['Don\'t. I just start.', 'happy|They come round to it. You can see them hear me, and slow down.'], 7],
+    ['You could learn the others.', ['Could do.', 'Wouldn\'t want to leave that one on its own, though.'], 7]] },
+  sixth: { say: ['It\'s the sixth note. In your tune. I can hear it coming, and I think, what if I get it, and then it\'s, it\'s gone past.', 'So I go back. I know where everything is, in the first five.'], ask: [
+    ['Let\'s do the sixth together.', ['Now? Sorry. All right. One, two, three, four, five,', 'surprised|...', 'happy|That was it. That was *six*. It isn\'t even, it\'s only the next one.'], 10],
+    ['Five is plenty.', ['Is it? Because I\'ve, there\'s a hinge I do that\'s exactly five long. It swings on the last one.', 'happy|I\'ll stop saying sorry to the sixth, then. I\'ll just wave.'], 8]] },
+  jars: { say: ['Somebody has told Dorrit that I hum. I want to know who.', 'I was counting. That tune comes out even with a shelf of jars.'], ask: [
+    ['It was me.', ['I thought so. You looked at me on the road.', 'Well, you can tell Dorrit it\'s counting. And if she wants to know what I\'m counting, she can come in and hold the lid.'], 7],
+    ['How do the jars come out?', ['One over.', 'happy|So I do it again. I\'ve done that shelf every night this week. They\'re very clean.'], 8]] },
+  slow: { say: ['I\'ve been trying to write the, um. The words for your tune. The first part\'s full, Bettony has a saucepan in it.', 'But there\'s the bit at the end, where it goes slowly. Nobody\'s put anything there.'], ask: [
+    ['What would you put there?', ['"And so to", um. I had "and so to bed", and I had "and so to bread".', 'happy|And then I left it empty, and Tilly breathed in just there, and Marlow did. I think that\'s what it\'s for.'], 9],
+    ['The Grotto made that part.', ['surprised|By itself?', 'Then it may have words already. I\'ll go and, um. I\'ll go and be quiet at it.'], 8]] },
+  heard: { say: ['I have received a complaint. The whole valley is humming, and no two of them agree.', 'I walked every lane, in order to hear the evidence. It took the better part of an afternoon. I did not hurry.'], ask: [
+    ['Who complained?', ['I did. I had the tune as far as the turn, at two in the morning, and it would not turn.', 'happy|The complainant has been advised to go to Isolde\'s, and hear it through to the end. She has been twice.'], 8],
+    ['Will you forbid it?', ['Which one? There are eight. I should have to forbid them one at a time, and I should have to hear each of them first.', 'smug|I am beginning with Osric. He has not been told. I sit behind the third lantern.'], 8]] },
   // the cheese behind the red door (world/wide/reddoor.ts)
   cheese: { say: ['That is cheese.', 'It is older than my yeast.'], ask: [
     ['It would go with the bread.', ['Cut it thick. I will get the bread.', 'happy|...', 'happy|I will be some time.'], 7],
