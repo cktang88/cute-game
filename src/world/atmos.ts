@@ -15,7 +15,7 @@ export const atmosUniform = { value: atmos }
 export const ATMOS_GLSL = /* glsl */`
 #ifndef ATMOS
 #define ATMOS
-uniform vec4 uAtmos[25]; // 24.x: valley mist, weather.ts; 24.y: fill in the Elderwood's shade, daylight.ts
+uniform vec4 uAtmos[25]; // 24.x: valley mist, weather.ts; 24.y: fill in the Elderwood's shade, daylight.ts; 24.z and w: aurora
 float aHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float aNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*f*(f*(f*6.-15.)+10.);
   return mix(mix(aHash(i), aHash(i+vec2(1,0)), f.x), mix(aHash(i+vec2(0,1)), aHash(i+vec2(1,1)), f.x), f.y); }
@@ -111,6 +111,9 @@ if (uAtmos[6].w > .001) { vec3 psP = ((vec4(geometryPosition, 1.) - viewMatrix[3
 // under the Elderwood's crowns, from late afternoon until morning: one sees where one walks (24.y, by where the player stands)
 if (uAtmos[24].y > .001) { float odS = dot(reflectedLight.directDiffuse, vec3(.2126, .7152, .0722)) / max(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722)), .004) * PI, odU = smoothstep(-.1, .8, (vec4(geometryNormal, 0.) * viewMatrix).y);
 	reflectedLight.indirectDiffuse *= 1. + uAtmos[24].y * (1. - smoothstep(.3, 3., odS)) * mix(vec3(.8, .75, 1.), vec3(2.7, 2.6, 2.9), odU); }
+// the aurora lies on the land: slow fields of green and violet from the north and above (24.z strength, 24.w its time)
+if (uAtmos[24].z > .004) { vec3 auP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz, auD = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float auQ = aNoise(auP.xz * .016 + vec2(uAtmos[24].w * .9, 3.)), auV = aNoise(auP.xz * .010 + vec2(7., uAtmos[24].w * .6));
+	RE_IndirectDiffuse(mix(vec3(.10, 1.0, .50), vec3(.52, .34, 1.10), smoothstep(.35, .72, auV)) * uAtmos[24].z * (.12 + 1.3 * auQ * auQ) * .62 * clamp(.45 + .55 * dot(auD, vec3(0., .78, -.62)), 0., 1.), geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }
 // lamplight: warm pools on the ground, on walls and on fur, from the lamps nearest the player
 if (uAtmos[9].z > .5) { vec3 lmP = ((vec4(geometryPosition, 1.) - viewMatrix[3]) * viewMatrix).xyz, lmN = (vec4(geometryNormal, 0.) * viewMatrix).xyz; float lmE = 0., lmR = 0.; vec3 lmV = normalize(cameraPosition - lmP); float lmF = pow(1. - clamp(dot(lmN, lmV), 0., 1.), 3.5); int lmC = int(uAtmos[9].z);
 	for (int i = 0; i < 14; i++) { if (i >= lmC) break; vec4 lm = uAtmos[10 + i]; vec3 lmD = lm.xyz - lmP; float lmQ = dot(lmD, lmD); if (lmQ > 120. || lm.w <= 0.) continue; float lmW = 1. - lmQ / 120.; lmD *= inversesqrt(lmQ + .02); lmW *= lm.w * lmW / (.55 + lmQ * lmQ * .020 + lmQ * .1); lmE += lmW * clamp(dot(lmN, lmD) * .62 + .38, 0., 1.); lmR += lmW * smoothstep(.1, -.7, dot(lmV, lmD)); }

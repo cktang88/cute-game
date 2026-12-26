@@ -1,5 +1,6 @@
 /** Sky dome: gradient, sun, moon, stars, aurora, high cirrus, and ray-marched cumulus kept in a slowly refreshed panorama. */
 import { atmos } from './atmos.ts'
+import { AURORA_GLSL, uAur } from './aurora.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { day } from './daylight.ts'
@@ -7,7 +8,8 @@ import { NOISE_GLSL, draw, pass, rt } from './gpu.ts'
 
 export const skyUniforms = {
   uZenith: { value: day.zenith }, uHorizon: { value: day.horizon }, uGlow: { value: day.glow }, uSunTrue: { value: day.sunTrue }, uMoonDir: { value: day.moonDir },
-  uKey: { value: new THREE.Color() }, uStars: { value: 0 }, uAurora: { value: 0 }, uShower: { value: 0 }, uMistSky: { value: new THREE.Vector4() }, uGoldenSky: { value: 0 }, uMoonKey: { value: 0 }, uSkyTime: { value: 0 },
+  uKey: { value: new THREE.Color() }, uStars: { value: 0 }, uShower: { value: 0 }, uMistSky: { value: new THREE.Vector4() }, uGoldenSky: { value: 0 }, uMoonKey: { value: 0 }, uSkyTime: { value: 0 },
+  uAur,
   uCloudA: { value: null as THREE.Texture | null }, uCloudB: { value: null as THREE.Texture | null }, uCloudMix: { value: 1 }, uKeyDir: { value: day.keyDir },
 }
 /** vec3 skyBase(dir): the clear sky. vec4 skyClouds(dir): premultiplied cloud colour. vec3 skyAll(dir): both, no sun disk (for reflections). */
@@ -37,7 +39,8 @@ vec4 skyClouds(vec3 d){
   c = mix(c, skyBase(d), haze);                               // distance
   return vec4(c, 1.) * smoothstep(0., .97, t.a) * smoothstep(.004, .05, d.y);
 }
-vec3 skyAll(vec3 d){ vec3 c = skyBase(d); vec4 k = skyClouds(d); return c * (1. - k.a) + k.rgb; }
+${AURORA_GLSL}
+vec3 skyAll(vec3 d){ vec3 c = skyBase(d) + auroraSoft(d); vec4 k = skyClouds(d); return c * (1. - k.a) + k.rgb; }
 `
 const VOL = 48
 const noiseFrag = `uniform float uZ; ${NOISE_GLSL}
@@ -98,7 +101,7 @@ void main(){
   o = vec4(lit * k, amb * k, dep * k, al);
 }`
 const domeFrag = /* glsl */`
-precision highp float; varying vec3 vDir; uniform float uStars, uAurora, uShower, uSkyTime; uniform vec4 uMistSky;
+precision highp float; varying vec3 vDir; uniform float uStars, uShower, uSkyTime; uniform vec4 uMistSky;
 ${SKY_GLSL}
 ${NOISE_GLSL}
 float cirrus(vec3 d){ vec2 p = d.xz / (d.y + .14) * 1.4 + uSkyTime * vec2(.0011, .0005); vec2 w = vec2(vfbm(p * 1.3, 4096., 3), vfbm(p * 1.3 + 9., 4096., 3)) - .5;
@@ -122,13 +125,7 @@ void main(){
     float band = exp(-pow(dot(d, normalize(vec3(.55, .42, -.72))) * 3.2, 2.)), mw = band * vfbm(d.xz * 5. + d.y * 3., 4096., 4);
     c += uStars * smoothstep(0., .25, d.y) * (st * (.55 + 2. * band) * vec3(.9, .95, 1.1) + vec3(.16, .2, .4) * mw * mw * 1.5);
   }
-  if (uAurora > .01 && d.y > .03){ // curtains: a few sheets of folded light
-    vec3 au = vec3(0.); float jt = .3 + .4 * h21(gl_FragCoord.xy); // no ordered noise here: it reads as a printed dot screen
-    for (int i = 0; i < 40; i++){ float t = (float(i) + jt) / 40., h = 1. + t * 1.15; vec2 p = d.xz / d.y * h * .55; float f = vn(p * 1.1 + vec2(uSkyTime * .02, 0.), 4096.) * 2.4;
-      float r = abs(sin(p.x * 1.4 + p.y * .7 + f * 2.2 + uSkyTime * .03)); float s = pow(1. - r, 7.) * (.35 + .65 * vn(p * vec2(7., 2.) + uSkyTime * .25, 4096.));
-      au += s * mix(vec3(.10, .95, .52), vec3(.55, .22, .95), t * t) * exp(-t * 1.6) * .52; }
-    c += au * .19 * uAurora * smoothstep(.03, .3, d.y) * smoothstep(1., .55, d.y) * smoothstep(.35, -.45, d.z);
-  }
+  if (uAur.x > .005) { float jt = .15 + .7 * h21(gl_FragCoord.xy); vec3 au = auroraAt(d, AUSTEPS, jt); c = c * (1. - .35 * min(dot(au, vec3(.33)), 1.)) + au; }
   // sun and moon, behind the clouds
   float s = dot(d, uSunTrue); c += uKey * (1. - uMoonKey) * (smoothstep(.99952, .99972, s) * 9. + smoothstep(.9985, .9998, s) * .5);
   float m = dot(d, uMoonDir); if (uMoonDir.y > 0. && m > .8) c += uStars * vec3(.62, .70, 1.) * (.22 * exp((m - 1.) * 420.) + .10 * exp((m - 1.) * 45.)) * smoothstep(-.02, .1, uMoonDir.y); if (m > .998 && uMoonDir.y > 0.){ vec3 x = normalize(cross(uMoonDir, vec3(0., 1., 0.))), y = cross(x, uMoonDir); vec2 p = vec2(dot(d, x), dot(d, y)) / .050; float r = length(p);
@@ -177,7 +174,7 @@ export function createSky(ctx: Ctx) {
     else if (fade >= 1) { const old = cur; cur = (cur + 1) % 3; show(old, cur); fade = 0; tile = 0; quick = hurry; hurry = false; aim() }
     skyUniforms.uCloudMix.value = fade
   } }
-  const g = new THREE.SphereGeometry(1, 48, 24), mat = new THREE.ShaderMaterial({ name: 'sky', uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, toneMapped: false,
+  const g = new THREE.SphereGeometry(1, 48, 24), mat = new THREE.ShaderMaterial({ name: 'sky', defines: { AUSTEPS: ctx.quality === 'high' ? 36 : ctx.quality === 'medium' ? 26 : 18 }, uniforms: skyUniforms, side: THREE.BackSide, depthWrite: false, toneMapped: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position * 100., 1.); gl_Position = p.xyww; }`, fragmentShader: domeFrag })
   const dome = new THREE.Mesh(g, mat); dome.frustumCulled = false; dome.renderOrder = 900; dome.name = 'sky'; dome.userData.noAO = true; dome.userData.lod = false
   ctx.spaces.world.scene.add(dome)
@@ -185,6 +182,6 @@ export function createSky(ctx: Ctx) {
 }
 export function updateSky(ctx: Ctx, dt: number) {
   skyUniforms.uKey.value.copy(day.key).multiplyScalar(Math.min(1.35, day.keyI * 0.18))
-  skyUniforms.uStars.value = ctx.clock.night; skyUniforms.uAurora.value = day.aurora; skyUniforms.uShower.value = day.shower; { const f = day.fog, l = (f.r * 0.3 + f.g * 0.5 + f.b * 0.2) * 0.32; skyUniforms.uMistSky.value.set((f.r * 0.68 + l * 1.05) * 1.1, (f.g * 0.68 + l) * 1.1, (f.b * 0.68 + l * 1.12) * 1.1, atmos[96]) } skyUniforms.uGoldenSky.value = ctx.clock.golden; skyUniforms.uMoonKey.value = day.moonKey ? Math.min(1, day.keyI) : 0
+  skyUniforms.uStars.value = ctx.clock.night; skyUniforms.uShower.value = day.shower; { const f = day.fog, l = (f.r * 0.3 + f.g * 0.5 + f.b * 0.2) * 0.32; skyUniforms.uMistSky.value.set((f.r * 0.68 + l * 1.05) * 1.1, (f.g * 0.68 + l) * 1.1, (f.b * 0.68 + l * 1.12) * 1.1, atmos[96]) } skyUniforms.uGoldenSky.value = ctx.clock.golden; skyUniforms.uMoonKey.value = day.moonKey ? Math.min(1, day.keyI) : 0
   clouds.step(dt)
 }
