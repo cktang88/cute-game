@@ -5,7 +5,7 @@ import { type Cut, type Mesh, type V3, hull, mesh, unit } from './solid.ts'
 import { crown, mass, weather } from './weather.ts'
 
 /** A stretch of hill seen along s: `at` stands in the open, `into` points level into the hill, `h` is the ground. */
-export interface Hill { s0: number; s1: number; seed: number; reach: number; at(s: number): readonly [number, number]; into(s: number): readonly [number, number]; h(x: number, z: number): number; /** may stone stand here? */ free?(x: number, z: number, r: number): boolean; /** 0 leaves the ground bare, 1 bold */ bold?(s: number): number; /** usual height of a tower */ tall?: number; wide?: number; /** scale of the pieces along the hill, for ends that run out */ size?(s: number): number }
+export interface Hill { s0: number; s1: number; seed: number; reach: number; at(s: number): readonly [number, number]; into(s: number): readonly [number, number]; h(x: number, z: number): number; /** may stone stand here? */ free?(x: number, z: number, r: number): boolean; /** 0 leaves the ground bare, 1 bold */ bold?(s: number): number; /** usual height of a tower */ tall?: number; wide?: number; /** last word on the finished stones, before anyone looks at them */ hew?(blocks: Block[]): void; /** scale of the pieces along the hill, for ends that run out */ size?(s: number): number }
 export interface Block { solids: Cut[][]; x: number; z: number; /** where along the hill */ s: number; w: number; d: number; yaw: number; y0: number; y1: number; bevel: number; seed: number; tread: boolean; loose: boolean; }
 
 type R = () => number

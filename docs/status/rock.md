@@ -21,3 +21,9 @@ Mountains behind the falls, the chalk cliff under the lighthouse, the valley's l
 Checked on medium: no usable thing and no road under stone (every interactable, a 3 m grid over the ring); 48 walks outward with real keys, one 17 cm into stone, none through it; collision against the drawn stone at 60 places, nearly all within half a metre, one 1.7 m off at an edge; the five gathering parts and the balloon pass. Things that stand on steep ground on purpose need a line in `KEEP` in `massif.ts`.
 
 The shape was chosen from several versions built in the game, not from three grey sketches. Not done: scree at the foot, a fresh judge, times on a real laptop, low and high quality by eye.
+
+### Judge, round 5: not passed
+
+Six of our frames among six references: shape 5.6 (references 7.6), light and shade 5.8 (7.3), charm 7.2 (7.8); ours ranked 7 to 12 of 12. "Soft, inflated forms with detail drawn on top." Wanted: fewer and bigger masses, hard breaks between planes, one direction of fracture, fallen blocks and soil at the foot. Faults named in the mountains: a stepped shadow edge, saw-tooth skyline, visible triangles. Not fully blind: one reference carries a copyright line.
+
+After it: the mountains' shadows are cast by a finer mesh and their triangles no longer shade flat; the two pale columns are hewn unlike each other (`hew` in `cliffs.ts`), with fallen stones at their foot. `?stone=hard` in the address shows the whole stone with straighter breaks and flatter faces, for comparing; the usual game is unchanged by it. Still open: the pointed west peak with the triple fall, scree along the mountains' feet, a shadow edge that is still straight in one place.

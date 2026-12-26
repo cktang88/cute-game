@@ -14,7 +14,7 @@ import { block, egg, geometry } from './kit.ts'
 import { type Detail, type Packed, type Tile, pack, refine } from './detail.ts'
 import { type Palette, PALETTES, stoneMaterial, turfMaterial } from './material.ts'
 import { type Cut, type Mesh, type V3, hull, mesh } from './solid.ts'
-import { mass, past } from './weather.ts'
+import { mass, past, wear } from './weather.ts'
 import { type Block, type Hill, blades, placed, skinSlowly, stacking, topOf, turf } from './stack.ts'
 
 export interface Dress { palette?: Palette; /** 0..1 moss on what faces up */ mossy?: number; /** centre and reach of spray that keeps the stone dark */ wet?: [number, number, number]; /** length of the blades on the turf, 0 for none */ blade?: number; bare?: boolean }
@@ -89,7 +89,7 @@ function startWorker() {
     worker.onmessageerror = stopWorker
     worker.onmessage = ({ data }: MessageEvent<Detail>) => { clearTimeout(timer); ready = data }
     groups = [...new Set(later.map(job => job.blocks))]
-    worker.postMessage({ heights: heightGrid, groups, tops: topsOf(groups) })
+    worker.postMessage({ heights: heightGrid, groups, tops: topsOf(groups), hard: wear.hard })
   } catch { stopWorker() }
 }
 /** The baked tile every stone wears, painted a few milliseconds a frame before anything else. */
@@ -170,7 +170,7 @@ function* firm(ctx: Ctx, blocks: Block[]): Generator<void, void> {
 
 export function raise(ctx: Ctx, grp: THREE.Object3D, name: string, f: Hill, o: Dress = {}) { jobs.push(raising(ctx, grp, name, f, o)) }
 function* raising(ctx: Ctx, grp: THREE.Object3D, name: string, f: Hill, o: Dress): Generator<void, void> {
-  const blocks = yield* stacking({ ...f, free: (x, z, r) => pathDist(x, z) > 2.4 + r && (f.free?.(x, z, r) ?? true) }), n = Math.max(1, Math.round((f.s1 - f.s0) / 20)), tiles: number[][] = Array.from({ length: n }, () => [])
+  const blocks = yield* stacking({ ...f, free: (x, z, r) => pathDist(x, z) > 2.4 + r && (f.free?.(x, z, r) ?? true) }), n = Math.max(1, Math.round((f.s1 - f.s0) / 20)), tiles: number[][] = Array.from({ length: n }, () => []); f.hew?.(blocks)
   blocks.forEach((b, i) => tiles[clamp(Math.floor((b.s - f.s0) / (f.s1 - f.s0) * n), 0, n - 1)].push(i)); yield* draw(ctx, grp, name, blocks, tiles, o); yield* firm(ctx, blocks)
 }
 const jobs: Generator<void, void>[] = []

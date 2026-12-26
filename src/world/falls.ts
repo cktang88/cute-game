@@ -154,7 +154,7 @@ export function createFalls(ctx: Ctx) {
   // rocks so their seeded shapes stay in place.
   const bank = [[7.8, -3.45, 2.4, .65], [10.5, -3.6, 2.6, .55], [13, -4.25, 2.2, .38]].map(([s, o, size, lift]) =>
     [LIP.x + SIDE.x * s + OUT.x * o, LIP.y + SIDE.y * s + OUT.y * o, size, lift])
-  settle(ctx, grp, 'falls boulders', spots.filter(q => !q[4] || q[3] > 28).map(([x, z, s, dy, tall]) => tall ? [x, z, s, s * .1] : [x, z, s, dy]).concat([[105.6, -129.3, 2.1, .7, 1], [103.8, -129.4, 1.4, .2, 1], [107.6, -128.6, 1.2, .1, 1]], bank), 441, { mossy: .8, wet: [130.8, -117.6, 14] })
+  settle(ctx, grp, 'falls boulders', spots.filter(q => !q[4] || q[3] > 28).map(([x, z, s, dy, tall]) => tall ? [x, z, s, s * .1] : [x, z, s, dy]).concat([[105.6, -129.3, 2.1, .7, 1], [103.8, -129.4, 1.4, .2, 1], [107.6, -128.6, 1.2, .1, 1], [99.2, -130.4, 1.5, .1, 1], [96.9, -131.6, .95, .05, 1], [101.2, -128.7, .7, 0, 1], [97.9, -129.3, .5, 0, 1], [95.2, -132.6, .6, 0, 1], [99.9, -128.4, .36, 0, 1], [94.2, -131.4, .32, 0, 1]], bank), 441, { mossy: .8, wet: [130.8, -117.6, 14] })
   for (const [list, name] of [[gorge, 'gorge rocks']] as const) {
     const bmesh = new THREE.Mesh(low ? rocks(list, 3, 2, true) : rocks(list, 6, 4, true), bm); bmesh.receiveShadow = true; bmesh.name = name; grp.add(bmesh)
     const cast = shadowProxy(new THREE.Mesh(rocks(list, 2, 1, false), new THREE.MeshBasicMaterial())); cast.name = name + ':shadow'; if (low) shadowRule(cast, { within: 45 }); grp.add(cast)
