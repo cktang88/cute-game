@@ -65,3 +65,20 @@ Idea waiting: a cake from gather's `giant-strawberry`, one berry for the whole c
 **Second and third blind players, and a judge of all fifteen breads.** The second player never found out that one can bake: the range was silent without flour. Now it always answers; `dev/empty.mjs` guards it. The third went from an empty kitchen to a sold jar alone; a loaf by hand was the high point. The judge, before the newest looks: crust 6, shape 5, light 6, the set 5, world models 3, jam 5, stall 4, style 7. Fail. Since then, not judged again: own cuts for each loaf (`MARKS` in `looks.ts`), a cross on the soda bread, new world models, a track in the jam, light in the jars.
 Money (`dev/income.mjs`, before the flour price below): about three bakes are bought a day in all. A mixed baker takes about 189 petals a day at list price, 110 after flour; pies alone 292 (190); jam alone 95. The bench brings about 300. Until the mill turns, flour is 16 a sack at the range (the cafe asks 22).
 Open: the loaf on the stall does not show the player's own cuts; more bread on the counter; the bag picture is a stock one; photographs still missing for focaccia, plait, walnut, country, brioche and baguette. In the shared plant material a gloss of 0.11 to 0.21 means stone: keep bakes at 0.22 or more.
+
+## Judged: all fifteen and the jam (a new judge each round, pictures only, pass is 8 in every category)
+| | round 1 | round 2 | round 3 |
+|---|---|---|---|
+| crust and crumb | 6.5 | 6.5 | 7 |
+| shapes | 7 | 7 | 7.5 |
+| light | 7.5 | 7.5 | 8 |
+| the set | 6.5 | 6.5 | 7 |
+| in the world | 5 | 5 | 6 |
+| jam | 5 | 4.5 | 6 |
+| stall | 6 | 6 | 6 |
+| bag pictures | 5.5 | 7.5 | 7 |
+| own cuts | 7.5 | 7.5 | 7 |
+| style | 6.5 | 6.5 | 7 |
+
+Not passed. World bakes are drawn by `crust.ts` (skins per pixel). Sea salt: `board/salt.ts`, test `dev/salt.mjs`.
+Third blind player (empty save, one day): never heard of baking. Bettony now writes by the second morning; not tried again with a player.
