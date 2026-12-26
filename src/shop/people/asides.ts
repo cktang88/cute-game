@@ -1,7 +1,9 @@
 /** What the neighbours and Pell say, once, about something you have done elsewhere: the Saltings' boat, its salt, the beacon; the birds of Hushwood and the kite at night. The words only; when is in src/shop/asides.ts. Plan: docs/refs/almanac.md. */
+import { ROOMS } from './rooms.ts'
 import type { Ask, Say } from './types.ts'
 
 export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
+  ...ROOMS,
   boat: { say: ['You\'ve been out to her. There\'s sand on you.', 'Presently. That\'s her name.', 'She\'s not a wreck. She was waiting on the tide.'], ask: [
     ['And you?', ['Set her down at low water. Went home for my supper. Said I\'d be back with the tide.', 'Then there wasn\'t one. Didn\'t know how to put it to her.'], 6],
     ['Somebody is still aboard, with a lamp.', ['Is there.', '...', 'I\'ll take a cloth down. Sunday.'], 6]] },

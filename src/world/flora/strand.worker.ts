@@ -12,7 +12,7 @@ const pack = (g: THREE.BufferGeometry): Geo => ({ attrs: Object.entries(g.attrib
 const send = (p: PackedPlant) => (self as unknown as Worker).postMessage(p, [...p.lods, ...(p.shadow ? [p.shadow] : []), ...(p.shot ? [p.shot] : [])].flatMap(q => [q.index.buffer, ...q.attrs.map(a => a[1].buffer)]) as ArrayBuffer[])
 /** The picture for far away knows leaf and wood only, and would show blossom as dark wood: leave it out. */
 const plain = (g: THREE.BufferGeometry) => { const d = g.attributes.aData, o = g.clone(); o.setIndex(Array.from(g.index!.array).filter((_, i, a) => { const m = d.getW(a[i - i % 3]); return m < 2.5 || m > 4.9 })); return o }
-const LANDS: Record<string, [Record<string, LandTree>, typeof dressElder, () => Record<string, Plant>]> = { saltings: [{ ...STRAND_TREES, hawthorn: own('oak', [1, 1, 1], 4.2, hawthorn, 7) }, (_, l) => l, () => ({ ...strandPlants(), ...marshPlants(), ...downPlants() })], elderwood: [ELDER_TREES, dressElder, elderPlants] }
+const LANDS: Record<string, [Record<string, LandTree>, typeof dressElder, () => Record<string, Plant>]> = { saltings: [{ ...STRAND_TREES, hawthorn: own('oak', [1, 1, 1], 4.2, hawthorn, 12) }, (_, l) => l, () => ({ ...strandPlants(), ...marshPlants(), ...downPlants() })], elderwood: [ELDER_TREES, dressElder, elderPlants] }
 self.onmessage = (e: MessageEvent<string>) => { const [trees, deck, plants] = LANDS[e.data]
   for (const id in trees) { const t = trees[id], own = SPEC[t.like]; SPEC[t.like] = t.spec; const q = t.grow ? t.grow() : buildTree(t.like, 0); SPEC[t.like] = own
     // A tower keeps its real shape for longer, or its picture would fill the screen.

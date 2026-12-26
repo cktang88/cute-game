@@ -17,6 +17,8 @@ export interface Body {
 export const bodies: Body[] = []
 /** On an errand of ours, and still glad to be spoken to. Anybody else who is busy at the stall is not. */
 export const willing = new Set<Body>()
+/** Needed for the story any minute now, by id: whoever borrows a neighbour for something of their own (a ride, a table, a swing) takes another. */
+export const needed = new Set<string>()
 /** While you look after the stall, customers are taken to have stepped back. */
 export const aside = { on: false, x: 92, z: 98 }
 export const body = (id: string) => bodies.find(b => b.v.id === id)!
@@ -50,7 +52,7 @@ export function snap(ctx: Ctx) { lastHour = ctx.clock.hour; for (const b of bodi
 export const footing = (ctx: Ctx, b: Body) => { const W = ctx.spaces.world, y = W.groundAt(b.pos.x, b.pos.z, b.pos.y + 0.5); return y < W.waterAt(b.pos.x, b.pos.z) - 0.3 ? W.groundAt(b.pos.x, b.pos.z) : y }
 export function arrive(ctx: Ctx, b: Body, p: Spot) { if (b.stop?.do !== 'home') p = freeSpot(b, p); b.dest = p; b.path = []; b.pos.set(p.x, ctx.spaces.world.groundAt(p.x, p.z), p.z); b.yaw = p.yaw; b.there = true; b.inside = b.stop?.do === 'home' }
 let solid: Iterable<Collider> = []
-export function send(b: Body, p: Spot) { p = freeSpot(b, p); b.inside = false; b.there = false; b.seated = 0; b.dest = p; b.path = route(b.pos.x, b.pos.z, p.x, p.z, solid); b.stuck = 0; b.again = false }
+export function send(b: Body, p: Spot) { if (b.seated) b.rig?.sit?.(false); p = freeSpot(b, p); b.inside = false; b.there = false; b.seated = 0; b.dest = p; b.path = route(b.pos.x, b.pos.z, p.x, p.z, solid); b.stuck = 0; b.again = false }
 /** Let go of in the middle of a talk: they stay until it is over, and leave then. */
 export const freed = new Set<Body>()
 /** Back to the day's routine. */

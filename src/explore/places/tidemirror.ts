@@ -10,7 +10,7 @@ import { decode, GEMS } from '../../shop/jewelry/spec.ts'
 import { Batch, type P3, Place, rgb } from '../kit.ts'
 import { uber, uberDouble } from '../material.ts'
 import * as A from '../arch.ts'
-import { annulus, bronze, carve, drum, GLASS, living, PALE } from '../makers.ts'
+import { annulus, bronze, carve, drum, GLASS, guard, living, PALE } from '../makers.ts'
 import { burst, ease, forget, gaze, later, over, part } from '../mend.ts'
 import { glows } from '../fx.ts'
 import { found, state } from '../state.ts'
@@ -34,6 +34,8 @@ export function tideMirror(ctx: Ctx) {
     p.deck(0, (r0 + r1) / 2, W, (r0 - r1) / 2 + .1, (_x, z) => G + y0 + (.35 - y0) * Math.min(1, Math.max(0, (r0 - z - (r0 + r1) / 2) / (r0 - r1))))
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const z = r0 - (i + .5) * (r0 - r1) / 3, y = y0 + (.35 - y0) * (i + 1) / 3 + .28; b.use('stone', PALE[(i * 3 + s + 1) % 6], { moss: .35 }); b.box(.5, 2, (r0 - r1) / 3 - .04, s * (W + .24), y - 1, z, 0, 0, 0, .07, .016); p.wall(s * (W + .24), z, .25, (r0 - r1) / 6, 0, -99, G + y) } b.pop()
     for (let i = 0; i < 64; i++) { const q = i / 64 * TAU, d = Math.abs(Math.atan2(Math.sin(q - a), Math.cos(q - a))); if (d < (W + .3) / 9.4 || p.h(Math.sin(q) * 9.8, Math.cos(q) * 9.8) > G - .2) continue; p.wall(Math.sin(q) * 9.15, Math.cos(q) * 9.15, .48, .3, q, -99, G + .3) } }
+  // where the ground lies low: a rope along the lowest step, and one down either side of the stair
+  { const a = 3.83, W = 1.9, r = 9.3, g = Math.asin((W - .02) / r), low = (q: number) => p.h(Math.sin(q) * 10, Math.cos(q) * 10) < G + .35 - .9; for (const s of [-1, 1]) { const run: P3[] = []; for (let q = g; q < 2.6; q += .09) { if (q > g + .3 && !low(a + s * q)) break; run.push([Math.sin(a + s * q) * r, G + .35, Math.cos(a + s * q) * r]) } const r0 = 13.3, y0 = p.h(Math.sin(a) * r0, Math.cos(a) * r0), foot: P3 = [Math.cos(a) * s * W + Math.sin(a) * r0, y0 + .1, Math.cos(a) * r0 - Math.sin(a) * s * W]; guard(p, [foot, ...run], { base: G }) } }
   annulus(b, 2.1, 3.1, TOP + .012, .1, { n: 24, cols: ['#8fa39a', '#9aaca2', '#86998f'], moss: .2 });
   const line = (q: Place, lit: boolean) => { q.b.use(lit ? 'glow' : 'plain', lit ? GLASS : '#2a565c', { em: lit ? 1 : 0, rough: .12, v: 0 }); const seg = (x: number, y: number, z: number, w: number, d: number) => q.b.box(w, .05, d, x, y, z, 0, 0, 0, .01); seg(0, TOP + .01, 4.35, .13, 3.2); seg(0, .7 + .01, 6.85, .13, 1.6); seg(0, .35 + .01, 8.55, .13, 1.6); seg(0, TOP + .01, 2.2, .13, 1.2); q.b.box(.13, .74, .05, 0, TOP + .3, 1.56, 0, 0, 0, .01); for (let i = 0; i < CN - 2; i++) { const c = crest(i); if (Math.abs(c.a) < .05) continue; q.b.push(c.x, c.y, c.d / 2 + .012, 0, 0, c.a); q.b.box(2 * CA / CN * CR - .07, .13, .05, 0, 0, 0, 0, 0, 0, .01); q.b.pop() } }
   // ---- the cradle: a crescent of stone, a moon lying on its back, with the mirror hung between its horns

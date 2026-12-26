@@ -10,7 +10,7 @@ import { Batch, mix3, n3, type P3, Place, land, rgb } from '../kit.ts'
 import { L, poolMat, uber } from '../material.ts'
 import { tone } from '../sound.ts'
 import * as A from '../arch.ts'
-import { annulus, bronze, carve, drum, GLASS, horseshoe, PALE, studs } from '../makers.ts'
+import { annulus, bronze, carve, drum, GLASS, guard, horseshoe, PALE, studs } from '../makers.ts'
 import { ease, forget, gaze, later, over, part } from '../mend.ts'
 import { glows } from '../fx.ts'
 import { tideMirror } from './tidemirror.ts'
@@ -191,7 +191,7 @@ function stair(ctx: Ctx) {
   // ---- the ring wall: outer face, inner face, coping; broken low on the sea side
   const dip = (a: number) => { const d = Math.abs(Math.atan2(Math.sin(a - .9), Math.cos(a - .9))); return d < .5 ? 0 : 0 }
   drum(b, RO, -1, RIM + .72, { depth: .75, course: .52, len: 1.25, tide: 1.9, moss: .3, keep: (a, y) => y < RIM + 1 - dip(a) }); drum(b, RI, -.3, RIM + .02, { depth: -.6, course: .52, len: 1.15, tide: 3.2, moss: .3 }); annulus(b, RI - .08, RO + .12, RIM, .3, { n: 44, moss: .35 })
-  p.disc(0, 0, RI + .1, G + F); { const X = p.ox, Z = p.oz, f = (x: number, z: number) => { const d = Math.hypot(x - X, z - Z); return d > RI - .05 && d < RO + .12 ? G + RIM : -Infinity }; ctx.spaces.world.platforms.add(f) }
+  p.disc(0, 0, RI + .1, G + F); { const X = p.ox, Z = p.oz, f = (x: number, z: number) => { const d = Math.hypot(x - X, z - Z); return d > RI + .02 && d < RO + .06 ? G + RIM : -Infinity }; ctx.spaces.world.platforms.add(f) }
   for (let i = 0; i < 40; i++) { const a = (i + .5) / 40 * TAU; p.wall(Math.sin(a) * (RI + RO) / 2, Math.cos(a) * (RI + RO) / 2, RO * Math.PI / 40 + .02, (RO - RI) / 2 - .02, a, -99, G + RIM - .05) }
   // floor: rounds of pale and dark, and the sign, seen when the water is out
   for (const [r0, r1, n] of [[6.6, 8.4, 34], [4.4, 6.6, 26], [2, 4.4, 16]]) annulus(b, r0, r1, F, .2, { n, cols: r0 === 4.4 ? ['#8fa39a', '#9aaca2', '#86998f'] : PALE, moss: .4 })
@@ -202,14 +202,22 @@ function stair(ctx: Ctx) {
   { // from the floor up to the landing, so that nobody is ever down there for good
     const a = la - .29; const pts: P3[] = Array.from({ length: 8 }, (_, i) => { const q = a - (7 - i) * .085; return [Math.sin(q) * (RI - .75), G + F + (LAND - F) * i / 7, Math.cos(q) * (RI - .75)] as P3 }); b.pop(); p.trail(pts, .7); b.push(0, G, 0); for (const [i, q] of pts.entries()) { b.use('stone', PALE[i % 6], { moss: .5 }); b.box(.68, .32, 1.3, q[0], q[1] - G - .16, q[2], a - (7 - i) * .085, 0, 0, .05, .01) } }
   // a kerb along both edges of the rim, open where the steps and the terrace are
-  { const gaps: [number, number, number][] = [[1, way, 1.75 / RO], [1, way + .72, 1.6 / RO], [-1, la, .95 / RI]]; for (const e of [1, -1]) { const r = e > 0 ? RO - .02 : RI + .06, n = e > 0 ? 60 : 50, open = (a: number) => gaps.some(g => g[0] === e && Math.abs(Math.atan2(Math.sin(a - g[1]), Math.cos(a - g[1]))) < g[2]); let line: P3[] = []; const end = () => { if (line.length > 1) p.rail(line, { hop: true }); line = [] }
+  { const gaps: [number, number, number][] = [[1, way, 1.75 / RO], [1, way + .72, 1.6 / RO], [-1, la, .95 / RI]]; for (const e of [1, -1]) { const r = e > 0 ? RO + .04 : RI + .06, n = e > 0 ? 60 : 50, open = (a: number) => gaps.some(g => g[0] === e && Math.abs(Math.atan2(Math.sin(a - g[1]), Math.cos(a - g[1]))) < g[2]); let line: P3[] = []; const end = () => { if (line.length > 1) p.rail(line, { hop: true }); line = [] }
     for (let i = 0; i <= n * 2; i++) { const a = way + (e > 0 ? .3 : 0) + i / n * Math.PI; if (open(a)) { end(); continue } line.push([Math.sin(a) * r, G + RIM, Math.cos(a) * r]); if (i % 2 && !open(a - Math.PI / n) && !open(a + Math.PI / n)) { b.push(Math.sin(a) * r, RIM + .1, Math.cos(a) * r, a); b.use('stone', PALE[i % 6], { moss: .3, v: .06 }); b.box(TAU * r / n - .05, .24 + b.r() * .05, .2, 0, 0, 0, (b.r() - .5) * .04, 0, (b.r() - .5) * .03, .04, .012); b.pop() } } end() } }
+  // rope and bronze up the outer steps, down to the landing, and round the terrace
+  { const side = (a: number, x: number, q: [number, number][]) => q.map(([r, y]): P3 => [Math.cos(a) * x + Math.sin(a) * r, G + y, Math.cos(a) * r - Math.sin(a) * x]), arc = (r: number, a0: number, a1: number, y: number): P3[] => Array.from({ length: 5 }, (_, i) => { const a = a0 + (a1 - a0) * i / 4; return [Math.sin(a) * r, G + y, Math.cos(a) * r] }), t = way + .72, e = 1.42
+    for (const s of [-1, 1]) { guard(p, side(way, s * 1.55, [[RO + 3.05, .28], [RO + .04, RIM]]), { base: G }); p.rail(arc(RO + .04, way + s * 1.5 / RO, way + s * 2.6 / RO, RIM), { hop: true })
+      p.rail(arc(RI + .06, la + s * .84 / RI, la + s * 1.7 / RI, RIM), { hop: true }); guard(p, side(la, s * .84, [[RI + .06, RIM], [RI - .6, LAND]]), { base: G, gap: .8 }); p.rail(arc(RO + .04, t + s * e / RO, t + s * 2.6 / RO, RIM), { hop: true }) }
+    guard(p, [...side(t, -e, [[RO + .04, RIM], [RO + 1.78, RIM]]), ...side(t, e, [[RO + 1.78, RIM], [RO + .04, RIM]])], { base: G }) }
   // ---- the tower in the middle, its crown long gone
   const TR = 2.15; drum(b, TR, -.3, 9.2, { depth: .55, course: .5, len: .95, tide: 4.4, moss: .3, keep: (a, y) => { const d = Math.abs(off(a)); if (d < .5 && y > GOAL + .3 && y < GOAL + 3) return false; return y < 7.6 + 1.7 * n3(Math.sin(a) * 1.2, 3, Math.cos(a) * 1.2) + (d < .9 ? 1.6 : 0) } }); b.use('ashlar', '#8f8468', { moss: .4 }); b.cyl(1.6, 1.6, GOAL + .3, 0, -.3, 0, 20); p.solo(0, 0, TR, G - 2, G + GOAL - .1); 
   // whoever swims up here at high water could catch the sill with their paws: not before the pillars are a stair
   p.solo(0, 0, TR + .78, G + GOAL - 1.5, G + GOAL - .07); { const c = p.last!, y1 = c.y1; p.movers.push(() => { c.y1 = stairway.good() ? -99 : y1 }) }
   annulus(b, 0, TR + .75, GOAL, .34, { n: 14, a0: tower - .75, a1: tower + .75 }); annulus(b, TR - .1, TR + .2, GOAL, .34, { n: 12, a0: tower + .75, a1: tower - .75 + TAU }); for (const s of [-1, 0, 1]) { const a = tower + s * .5; b.push(Math.sin(a) * (TR + .25), GOAL - .6, Math.cos(a) * (TR + .25), a); b.use('stone', '#bfb08c', { moss: .3 }); b.box(.3, .6, .7, 0, 0, 0, 0, .3, 0, .05); b.pop() }
-  { const X = p.ox, Z = p.oz, y = G + GOAL; ctx.spaces.world.platforms.add((x, z) => { const dx = x - X, dz = z - Z, d = Math.hypot(dx, dz); return d < TR + .72 && Math.abs(off(Math.atan2(dx, dz))) < .78 ? y : -Infinity }); b.push(0, 0, 0, tower); for (const s of [-1, 1]) p.wall(s * 1.45, .75, .3, 1.15, 0, y - .2, y + 3.4); p.wall(0, -.35, 1.6, .3, 0, y - .2, y + 3.4) }
+  { const X = p.ox, Z = p.oz, y = G + GOAL; ctx.spaces.world.platforms.add((x, z) => { const dx = x - X, dz = z - Z, d = Math.hypot(dx, dz); const lx = dx * Math.cos(tower) - dz * Math.sin(tower), lz = dx * Math.sin(tower) + dz * Math.cos(tower); return d < TR + .72 && Math.abs(off(Math.atan2(dx, dz))) < .78 || Math.abs(lx) < 1.5 && lz > -.2 && lz < 1.9 /* the doorway, wall to wall: beside its middle one fell into the tower */ ? y : -Infinity }); b.push(0, 0, 0, tower); for (const s of [-1, 1]) p.wall(s * 1.45, .75, .3, 1.15, 0, y - .2, y + 3.4); p.wall(0, -.35, 1.6, .3, 0, y - .2, y + 3.4) }
+  // its sill has a rope as well; where the last pillar comes it is let down once the pillars are a stair
+  { const r = TR + .64, y = G + GOAL, S = (a: number): P3 => [Math.sin(a) * r, y, Math.cos(a) * r] /* the frame looks where the door looks */, to = (s: number): P3 => [s * 1.5, y, 1.9], arc = (a0: number, a1: number) => Array.from({ length: 6 }, (_, i) => S(a0 + (a1 - a0) * i / 5)); guard(p, [...arc(-.18, .72), to(1)], { base: G }); p.rail([to(-1), S(-.76)], { hop: true })
+    const was = new Set(ctx.spaces.world.colliders); p.rail(arc(-.76, -.18), { hop: true }); const gate = [...ctx.spaces.world.colliders].filter(c => !was.has(c)), y1 = gate.map(c => c.y1), rope = part(p, 8623.5, q => guard(p, arc(-.76, -.18), { b: q.b, base: G, solid: false, gap: 1.6 })); let open = false; p.movers.push(() => { const o = stairway.good(); if (o !== open) { open = o; rope.show(!o); gate.forEach((c, i) => { c.y1 = o ? -99 : y1[i] }) } }) }
   b.push(0, GOAL, 1.72); horseshoe(b, 1.75, 2.75, { depth: .75, th: .46, sign: 'water' }); b.pop()
   // in the door: a disc of bronze with the sign. Dull until somebody walks up to it
   b.push(0, GOAL + 1.42, .1); b.use('stone', '#8f8468'); b.box(2.2, 2.9, .3, 0, 0, -.12); bronze(b, .1); b.push(0, 0, .06, 0, Math.PI / 2); b.lathe([[0, 0], [.94, 0], [1, .05], [.98, .1], [.9, .1], [.86, .06], [0, .06]], 0, 0, 0, 40); b.pop(); b.pop()

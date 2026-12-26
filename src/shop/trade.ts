@@ -12,6 +12,7 @@ import { display } from './display.ts'
 import { forget, keep, type Block } from './cost.ts'
 import { litter } from './litter.ts'
 import { style } from './jewelry/bench.ts'
+import { tryOn, type Trial } from './jewelry/tryon.ts'
 import { afford, now, person, S, h, warm } from './state.ts'
 import { ate, hungry, days, demand, demandNote, noteSale, outright, saved, spend } from './market.ts'
 import { base, score, willing } from './taste.ts'
@@ -80,7 +81,7 @@ function sell(ctx: Ctx, i: number, price: number, b: Body | null, name: string) 
 }
 
 // ---------------------------------------------------------------- customers
-interface Visit { b: Body; phase: 'come' | 'look' | 'think' | 'offer' | 'pay' | 'leave'; t: number; i: number; tour: number[]; offer: number; spot: number; it: Interactable | null; first: boolean; /** come for what you kept */ due?: boolean }
+interface Visit { b: Body; phase: 'come' | 'look' | /** jewelry only, see jewelry/tryon.ts */ 'try' | 'think' | 'offer' | 'pay' | 'leave'; t: number; i: number; tour: number[]; offer: number; spot: number; it: Interactable | null; first: boolean; /** come for what you kept */ due?: boolean; /** what they have on to see how it looks */ trial?: Trial }
 const visits: Visit[] = [], look = new THREE.Vector3(); let next = 14
 export const customers = () => visits.length
 /** The one they have not used for longest. */
@@ -122,7 +123,7 @@ export function invite(ctx: Ctx, who?: string, sure = false) {
 }
 const last: Record<string, number> = {}
 function stand(v: Visit) { const p = SPOTS[v.i].p; send(v.b, { x: STALL.x + Math.max(-2.1, Math.min(2.1, p.x + v.spot * 0.12)), z: STALL.z + 2.1, yaw: Math.PI }) }
-function bye(ctx: Ctx, v: Visit) { if (v.it) ctx.interactables.delete(v.it); v.it = null; visits.splice(visits.indexOf(v), 1); if (v.b.busy) release(ctx, v.b) }
+function bye(ctx: Ctx, v: Visit) { v.trial?.off(); if (v.it) ctx.interactables.delete(v.it); v.it = null; visits.splice(visits.indexOf(v), 1); if (v.b.busy) release(ctx, v.b) }
 function pay(ctx: Ctx, v: Visit, price: number) {
   const { b } = v, near = Math.hypot(ctx.player.position.x - STALL.x, ctx.player.position.z - STALL.z) < 16; const id = sell(ctx, v.i, price, b, b.v.name); if (v.it) { ctx.interactables.delete(v.it); v.it = null }
   ctx.audio.play('sell', { at: b.pos }); if (near) { coinArc(ctx, head(b)().clone(), price); ctx.inventory.petals += price } else S.till += price
@@ -134,12 +135,15 @@ export const whenSold = (f: typeof onSale) => { onSale = f }
 const read = (v: Visit) => v.t > 10 || !saying(v.b.v.id)
 function visitTick(ctx: Ctx, dt: number) {
   for (const v of [...visits]) {
-    const { b } = v, s = S.stock[v.i]; if (b.busy === 'talk') continue; v.t += dt; const sh = b.v.shop
+    const { b } = v, s = S.stock[v.i]
+    if (v.trial) { const gone = b.busy === 'talk' || !s || s.id !== v.trial.id; if (v.phase === 'try' && (gone || !v.trial.tick(dt))) { v.trial.end(); v.phase = 'think'; v.t = 0.9 } if (gone || v.phase === 'pay' || v.phase === 'leave') { v.trial.off(); delete v.trial } }
+    if (b.busy === 'talk') continue; v.t += dt; const sh = b.v.shop
     if (v.due && !s && v.phase !== 'pay' && v.phase !== 'leave') { bye(ctx, v); continue }
     if (!s && v.phase !== 'pay' && v.phase !== 'leave') { const j = S.stock.findIndex(x => x && !x.kept && hungry(ctx, b.v, x.id)); if (j < 0) { bye(ctx, v); continue } v.i = j; v.tour = [j]; v.phase = 'come'; stand(v); continue }
-    if (s) { const p = SPOTS[v.i].p; look.copy(at(p.x, p.y + 0.1, p.z)); b.look = b.there ? (b.look ?? new THREE.Vector3()).copy(look) : null }
+    if (s) { const p = SPOTS[v.i].p; look.copy(at(p.x, p.y + 0.1, p.z)); if (v.trial) { if (v.phase !== 'try') b.look = null } else b.look = b.there ? (b.look ?? new THREE.Vector3()).copy(look) : null }
     if (v.phase === 'come') { if (b.there) { v.phase = 'look'; v.t = 0; const sc = score(b.v, s!.id); if (v.due) { pay(ctx, v, s!.price); continue } bubble(ctx, b.v.id, head(b), line(v.tour.length === 1 && sc > 0.35 ? sh.love : sh.look)); b.rig?.mood(sc > 0.35 ? 'surprised' : 'neutral') } else if (v.t > 60) bye(ctx, v) }
-    else if (v.phase === 'look') { if (v.t > 3.6 && read(v)) { if (v.tour.length > 1) { v.tour.shift(); v.i = v.tour[0]; v.phase = 'come'; stand(v); v.t = 0 } else { v.phase = 'think'; v.t = 0; bubble(ctx, b.v.id, head(b), '...', 2.2, 'dot') } } }
+    else if (v.phase === 'look') { if (v.t > 3.6 && read(v)) { if (v.tour.length > 1) { v.tour.shift(); v.i = v.tour[0]; v.phase = 'come'; stand(v); v.t = 0 } else if (!v.due && b.rig && decode(s!.id) && ctx.space.id === 'world' && Math.hypot(ctx.player.position.x - b.pos.x, ctx.player.position.z - b.pos.z) < 14) { v.phase = 'try'; v.t = 0; hush(b.v.id); v.trial = tryOn(ctx, b, s!.id, score(b.v, s!.id), shown[v.i]?.getObjectByName('ware')) } else { v.phase = 'think'; v.t = 0; bubble(ctx, b.v.id, head(b), '...', 2.2, 'dot') } } }
+    else if (v.phase === 'try') { /* it runs by itself, above */ }
     else if (v.phase === 'think') {
       if (v.t < 2.4) continue; const fair = fairOf(ctx, s!.id), ratio = s!.price / fair, will = willing(b.v, s!.id) * demand(ctx, s!.id) * (s!.id.startsWith('jw_') ? 1 : 1.06), sc = score(b.v, s!.id), jewel = s!.id.startsWith('jw_'), can = (p: number) => !jewel || days(ctx, b.v, p) === 0; v.t = 0
       if (!v.first && jewel && sc > -0.15 && ratio <= will && !can(s!.price)) { if (!reserve(ctx, b, v.i, s!.price)) { bubble(ctx, b.v.id, head(b), line(sh.dear)); b.rig?.mood('sad') } v.phase = 'leave'; v.t = -3 }

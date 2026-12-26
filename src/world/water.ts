@@ -13,6 +13,7 @@ import { WIDE, WIDE_SIZE } from './lands.ts'
 import { wideHeights } from './wide/look.ts'
 import { uTide, wideWaterMeshes } from './wide/sea.ts'
 import { join, Many } from '../core/many.ts'
+import { ICE_GLSL, iceUniforms } from './ice.ts'
 
 /** Filled in by the pipeline each frame. */
 export const frame = {
@@ -41,6 +42,9 @@ ${SKY_GLSL}
 ${GI_GLSL}
 float lin(float z){ return uNF.x * uNF.y / (uNF.y - z * (uNF.y - uNF.x)); }
 vec4 W(vec2 uv){ return texture(uDetail, vec3(uv, 5.)); }
+#ifdef WIDE
+${ICE_GLSL}
+#endif
 vec4 flowing(vec2 p, vec2 v, float s, float per){ float a = fract(uTime / per), b = fract(a + .5), k = abs(a * 2. - 1.); return mix(W((p - v * a * per) * s), W((p - v * b * per) * s + .37), k); }
 void main(){
   #ifdef WIDE
@@ -72,6 +76,9 @@ void main(){
   vec3 N = normalize(vec3(g.x, 1., g.y)), Nf = normalize(vec3(g.x * .6, 1., g.y * .6));
   // light at the surface
   float cl = cloudShade(vP), vis = giSunFar(vP + vec3(0., .4, 0.)) * cl; vec3 sky = giIrradiance(vP + vec3(0., .6, 0.), vec3(0., 1., 0.)) * .3183, sunE = uSunE * vis * .3183;
+  #ifdef WIDE
+  if (iceHere(vP)) { if (dep < -.02) discard; gl_FragColor = vec4(applyAir(iceColour(vP, V, dist, dep, sky, sunE, uSunE * vis), cameraPosition, vP), 1.); return; }
+  #endif
   // what lies beneath
   vec2 uv = gl_FragCoord.xy / uRes; float len = max(dep, .0) / max(V.y, .22); vec3 under; float touch = 9.;
   vec3 K = vec3(.62, .135, .105) * (LEVEL > 1. ? 1.1 : .78);
@@ -122,7 +129,7 @@ void main(){
   gl_FragColor = vec4(applyAir(col, cameraPosition, vP), al);
 }`
 /** The outer lands' water: its height is the mesh's own, its bed comes from the wide map. */
-const wideMaterial = () => new THREE.ShaderMaterial({ name: 'water wide', vertexShader: '#define WIDE\n' + vert, fragmentShader: '#define WIDE\n#define LEVEL 0.0\n' + frag, uniforms: { ...waterUniforms, uHeight: { value: wideHeights() }, uTide }, transparent: true, depthWrite: true, side: THREE.DoubleSide, toneMapped: false })
+const wideMaterial = () => new THREE.ShaderMaterial({ name: 'water wide', vertexShader: '#define WIDE\n' + vert, fragmentShader: '#define WIDE\n#define LEVEL 0.0\n' + frag, uniforms: { ...waterUniforms, ...iceUniforms, uHeight: { value: wideHeights() }, uTide }, transparent: true, depthWrite: true, side: THREE.DoubleSide, toneMapped: false })
 export const material = (level: number) => { const m = new THREE.ShaderMaterial({ name: 'water' + level, vertexShader: vert, fragmentShader: `#define LEVEL ${level.toFixed(1)}\n` + frag, uniforms: waterUniforms, transparent: true, depthWrite: true, side: THREE.DoubleSide, toneMapped: false }); return m }
 
 function sheet(level: number, step: number, inside: (x: number, z: number) => boolean, flow: (x: number, z: number, o: number[]) => void, strips: { c: readonly (readonly [number, number])[]; w: number; v: number }[]) {

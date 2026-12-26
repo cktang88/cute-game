@@ -11,6 +11,7 @@ import { Bag, STRIDE, onSlope, Scatter, type Lod, type ScatterOpt, touch } from 
 import { isClear, wideTouches } from './api.ts'
 import { forestIn } from '../wide/look.ts'
 import { wallDist } from './downs.ts'
+import { along, runDist as run } from './runs.ts'
 import { elderAt, type Elder } from '../wide/districts.ts'
 import { giantAt } from '../wide/giant.ts'
 import { shoreZ } from '../wide/plan.ts'
@@ -20,11 +21,6 @@ import type { PackedPlant } from './strand.worker.ts'
 export interface Ground { y: number; /** 0 level .. 1 upright */ slope: number; /** metres above the water's usual line */ up: number; sand: number; shingle: number; mud: number; grass: number; chalk: number; earth: number; /** metres to the nearest road */ road: number; /** built on, or outside this sowing */ shut: boolean; /** 0..1 level ground of a place: nothing with a trunk */ site: number; /** metres to the shore line, below 0 on land */ shore: number; /** 0..1 how thickly trees stand */ wood: number }
 export type AskGround = (x: number, z: number, out: Ground) => void
 const S = soil()
-/** The sledge run down from the lighthouse road: kept five metres free. */
-const RUNS = [[[196, 396], [182, 390], [168, 385], [155, 379], [142, 370], [128, 366], [115, 359], [101, 354], [91, 354]], [[106, 498], [103, 483], [92, 474], [78, 469], [67, 465]], [[-130, 270], [-124, 280], [-122, 292], [-123, 304], [-121, 316], [-119, 328], [-116, 339], [-116, 351], [-120, 363]], [[316, 360], [342, 374], [371, 380], [397, 394], [411, 405]]].map(p => ({ p, x0: Math.min(...p.map(q => q[0])) - 9, x1: Math.max(...p.map(q => q[0])) + 9, z0: Math.min(...p.map(q => q[1])) - 9, z1: Math.max(...p.map(q => q[1])) + 9 }))
-const along = (P: number[][], x: number, z: number) => { let d = 99; for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], dx = P[i][0] - ax, dz = P[i][1] - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t)) } return d }
-/** Metres to the middle of the nearest sledge run (play/sledge.ts), 99 when none is near. */
-const run = (x: number, z: number) => { let d = 99; for (const r of RUNS) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) d = Math.min(d, along(r.p, x, z)); return d }
 /** The shelf at Saltings Cross and the ground one stands on before it. */
 const SHELF = [[79, 361.5], [76, 352]]
 /** Metres to the chalk hare on the hillside, 99 when it is nowhere near. */
@@ -71,7 +67,7 @@ const ALL: Rule[] = [
   { id: 'seaLavender1', land: 'saltings', per: 1.4, size: [0.7, 1.3], wide: 0.3, at: (g, x, z) => fen(g, x, z) * (0.05 + violet(x, z) * (0.35 + 0.65 * patch(x, z, 4, 0.6, 32))) * (1 - 0.8 * stand(x, z)) },
   { id: 'marram0', land: 'saltings', per: 1.15, size: [0.9, 1.5], wide: 0.4, wind: 0.9, at: (g, x, z) => (dune(x, z) + crest(g)) * up(g.up, 0.9, 2) * (0.05 + 0.95 * patch(x, z, 9, 0.62, 4)) * (1 - 0.6 * up(g.slope, 0.2, 0.4)) },
   { id: 'marram1', land: 'saltings', per: 0.8, size: [0.6, 1.1], wide: 0.35, wind: 0.9, at: (g, x, z) => (dune(x, z) + crest(g)) * up(g.up, 0.7, 1.6) * (0.12 + 0.6 * patch(x, z, 5, 0.6, 5)) },
-  { id: 'fescue', land: 'saltings', per: 1.5, size: [0.7, 1.5], wide: 0.35, at: (g, x, z) => g.grass * up(g.up, 1.8, 3.2) * (1 - 0.7 * dune(x, z)) * (0.2 + 0.8 * patch(x, z, 14, 0.66, 33)) * (1 - 0.7 * g.site) * (1 - 0.9 * down(g, x, z)) },
+  { id: 'fescue', land: 'saltings', per: 1.5, size: [0.7, 1.5], wide: 0.35, at: (g, x, z) => g.grass * up(g.up, 1.8, 3.2) * (1 - 0.7 * dune(x, z)) * (0.2 + 0.8 * patch(x, z, 14, 0.66, 33)) * (1 - 0.7 * g.site) * (1 - 0.45 * down(g, x, z)) },
   { id: 'thrift', land: 'saltings', per: 1.3, size: [0.8, 1.5], wide: 0.25, at: (g, x, z) => (g.grass + g.shingle * 0.4 + g.chalk * 0.7) * up(g.up, 1.6, 3) * (1 - dune(x, z)) * Math.max(up(g.shore, -150, -40) * patch(x, z, 14, 0.42, 11), g.grass * (1 - down(g, x, z)) * patch(x, z, 22, 0.5, 11) * (0.3 + 0.7 * patch(x, z, 5, 0.6, 12))) },
   { id: 'seaHolly', land: 'saltings', per: 0.12, size: [0.8, 1.3], wide: 0.4, gap: 0.8, at: (g, x, z) => (g.sand * 0.7 + g.shingle) * band(g.up, 0.9, 3, 0.3) * patch(x, z, 11, 0.45, 6) },
   { id: 'seaKale0', land: 'saltings', per: 0.1, size: [0.8, 1.5], wide: 0.5, gap: 1.1, at: (g, x, z) => (g.shingle + g.sand * 0.35) * band(g.up, 0.7, 2.2, 0.3) * patch(x, z, 13, 0.5, 7) },
@@ -82,10 +78,10 @@ const ALL: Rule[] = [
   { id: 'hawthorn', land: 'saltings', per: 0.03, size: [0.5, 1.3], wide: 1.4, gap: 5.5, solid: 0.24, wind: 0.7, far: true, set: [[86.5, 371, 1.45]], at: (g, x, z) => { if (hare(x, z) < 12) return 0; const d = down(g, x, z) * up(lamp(x, z), 26, 32) * (1 - up(g.slope, 0.12, 0.2)); if (d <= 0) return 0; const w = wallDist(x, z); return d * (w < 0.9 ? 0 : Math.max((1 - up(w, 1.6, 3)) * patch(x, z, 26, 0.5, 40), 0.75 * knot(x, z), 0.03 * patch(x, z, 44, 0.4, 41))) } },
   { id: 'gorse0', land: 'saltings', per: 0.3, size: [0.8, 1.45], wide: 1.2, gap: 1.6, solid: 0.55, reach: true, lies: true, at: (g, x, z) => hare(x, z) < 12 || wallDist(x, z) < 1.4 ? 0 : down(g, x, z) * up(lamp(x, z), 26, 32) * Math.max(0.35 * knot(x, z), thick(x, z)) },
   { id: 'gorse1', land: 'saltings', per: 0.3, size: [0.6, 1.3], wide: 0.9, gap: 1.35, reach: true, lies: true, at: (g, x, z) => hare(x, z) < 12 || wallDist(x, z) < 1.1 ? 0 : down(g, x, z) * up(lamp(x, z), 16, 22) * Math.max(0.3 * knot(x, z), 0.9 * thick(x, z)) },
-  { id: 'longGrass', land: 'saltings', per: 0.7, size: [0.7, 1.25], wide: 0.15, tint: [0.56, 0.56, 0.74], at: (g, x, z) => { const d = down(g, x, z); return d > 0 ? d * Math.max(verge(g, x, z) * (0.1 + 0.7 * up(noise(x / 5, z / 5), 0.35, 0.7)), 0.4 * rough(x, z)) : g.grass * up(g.up, 1.8, 3) * (1 - dune(x, z)) * (1 - 0.8 * g.site) * (0.04 + 0.7 * patch(x, z, 7, 0.4, 51)) } },
-  { id: 'redSorrel', land: 'saltings', per: 0.9, size: [0.7, 1.15], wide: 0.15, at: (g, x, z) => g.grass * up(g.up, 1.6, 2.8) * (1 - dune(x, z)) * (1 - 0.8 * g.site) * patch(x, z, 30, 0.2, 52) * (0.1 + 0.9 * patch(x, z, 5, 0.55, 53)) * (1 - 0.6 * down(g, x, z)) },
+  { id: 'longGrass', land: 'saltings', per: 0.7, size: [0.7, 1.25], wide: 0.15, tint: [0.52, 0.5, 0.66], at: (g, x, z) => { const d = down(g, x, z); return d > 0 ? d * Math.max(verge(g, x, z) * (0.1 + 0.7 * up(noise(x / 5, z / 5), 0.35, 0.7)), 0.75 * rough(x, z)) : g.grass * up(g.up, 1.8, 3) * (1 - dune(x, z)) * (1 - 0.8 * g.site) * (0.04 + 0.7 * patch(x, z, 7, 0.4, 51)) } },
+  { id: 'redSorrel', land: 'saltings', per: 0.9, size: [0.7, 1.15], wide: 0.15, at: (g, x, z) => g.grass * up(g.up, 1.6, 2.8) * (1 - dune(x, z)) * (1 - 0.8 * g.site) * patch(x, z, 30, 0.2, 52) * (0.1 + 0.9 * patch(x, z, 5, 0.55, 53)) * (1 - 0.92 * down(g, x, z)) },
   { id: 'broadleaf', land: 'saltings', per: 0.5, size: [0.8, 1.5], wide: 0.2, at: (g, x, z) => g.grass * up(g.up, 1.5, 2.6) * (1 - dune(x, z)) * (0.05 + 0.6 * patch(x, z, 5, 0.42, 54) + 0.35 * (1 - up(g.road, 2.4, 5))) },
-  { id: 'downPoppy', land: 'saltings', per: 0.95, size: [0.7, 1.1], wide: 0.15, at: (g, x, z) => { const d = down(g, x, z); return d > 0 ? d * Math.max(0.8 * rim(x, z) * lead(x, z), red(x, z) * (0.35 + 0.65 * patch(x, z, 5, 0.6, 44))) : 0 } },
+  { id: 'downPoppy', land: 'saltings', per: 0.95, size: [0.7, 1.1], wide: 0.15, at: (g, x, z) => { const d = down(g, x, z); return d > 0 ? d * Math.max(0.8 * rim(x, z) * lead(x, z), red(x, z) * (0.03 + 0.97 * patch(x, z, 12, 0.3, 44))) : 0 } },
   { id: 'scabious', land: 'saltings', per: 1.2, size: [0.7, 1.2], wide: 0.15, at: (g, x, z) => { const d = down(g, x, z); return d > 0 ? d * Math.max(0.8 * rim(x, z) * (1 - lead(x, z)), lilac(x, z) * (0.3 + 0.7 * patch(x, z, 5, 0.6, 46))) : 0 } },
   { id: 'tower0', land: 'elderwood', per: 0.0085, size: [0.5, 1.25], wide: 3.4, gap: 10, solid: 2.3, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * patch(x, z, 40, 0.75, 20) },
   { id: 'tower1', land: 'elderwood', per: 0.0035, size: [0.75, 1.15], wide: 3.8, gap: 13, solid: 2.9, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * (1 - 0.7 * patch(x, z, 40, 0.75, 20)) },

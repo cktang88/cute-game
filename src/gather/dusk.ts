@@ -65,8 +65,9 @@ function wing(side: 1 | -1) {
   return s.geometry()
 }
 function moth() {
-  const s = new Sculpt(0.6), fur: Surf = [0, 0.2, 0.22, 0]; s.tube([[0, 0, 0.36], [0, 0.02, 0.18], [0, 0, -0.1], [0, -0.03, -0.42]], t => 0.03 + 0.095 * Math.sin(Math.min(1, t * 0.94 + 0.05) * Math.PI), (_u, v) => mix(mix(C('#fff6ea'), C('#c9b6e0'), ss(0.25, 0.5, v)), C('#efe4ff'), 0.5 + 0.5 * Math.sin(v * 38)), { nu: 10, nv: 16, s: fur })
-  for (const q of [-1, 1]) { s.ball(0.034, C('#2a2238'), { nu: 8, nv: 6, m: at(q * 0.06, 0.03, 0.33), s: [0.9, 0, 0, 0] }); for (let i = 0; i < 7; i++) s.leaf({ m: at(q * (0.03 + i * 0.022), 0.05 + i * 0.022, 0.36 + i * 0.026, 1.1, q * 1.2, 0), len: 0.075 - i * 0.006, w: 0.012, bend: 0.2, c: C('#e9dcc0'), veins: 0, nu: 2, nv: 4, s: fur }) }
+  const s = new Sculpt(0.6), fur: Surf = [0, 0.2, 0.22, 0] // a ball of fluff, a round head, a face; no feelers
+  s.tube([[0, 0, 0.3], [0, 0.02, 0.16], [0, 0, -0.06], [0, -0.02, -0.32]], t => 0.05 + 0.13 * Math.sin(Math.min(1, t * 0.9 + 0.08) * Math.PI), (_u, v) => mix(mix(C('#fff6ea'), C('#c9b6e0'), ss(0.3, 0.6, v)), C('#efe4ff'), 0.25), { nu: 12, nv: 16, s: fur })
+  s.ball(0.135, C('#fff6ea'), { nu: 14, nv: 10, m: at(0, 0.055, 0.27), s: fur }); for (const q of [-1, 1]) { s.ball(0.034, C('#2a2238'), { nu: 10, nv: 8, m: at(q * 0.06, 0.07, 0.378), s: [0.9, 0, 0, 0] }); s.ball(0.024, C('#f2b0b4'), { nu: 8, nv: 6, m: at(q * 0.098, 0.028, 0.352), s: fur }); s.ball(0.045, C('#efe4ff'), { nu: 8, nv: 6, m: at(q * 0.075, 0.185, 0.25), s: fur }) }
   return s.geometry()
 }
 const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), V = new THREE.Vector3()

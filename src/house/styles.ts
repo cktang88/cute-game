@@ -25,7 +25,7 @@ export const STYLES = [
     looks: { hall: L('clay', 'oakwood', 'terracotta-hex'), living: L('clay', 'oakwood', 'oak-boards'), kitchen: L('clay', 'olive', 'terracotta-hex'), bedroom: L('lichen', 'oakwood', 'dark-boards'), library: L('hedgerow-bird', 'olive', 'oak-boards'), conservatory: L('limewash', 'olive', 'brick-floor'), studio: L('ochre', 'oakwood', 'oak-boards'), gallery: L('terracotta', 'oakwood', 'dark-boards'), bathroom: L('lake', 'oakwood', 'pebbles'), attic: L('starfield', 'oakwood', 'oak-boards'), cellar: L('fieldstone', 'oakwood', 'brick-floor'), terrace: L('limewash', 'oakwood', 'mossflags') } },
 ] as unknown as Style[]
 /** The tearoom is nobody's house style. */
-for (const s of STYLES) { s.looks.cafe = L('limewash', 'bottle', 'checker-worn'); s.looks.lighthouse = L('whitestone', 'limewash', 'oak-boards'); s.looks.clockroom = L('buttermilk', 'olive', 'oak-boards') }
+for (const s of STYLES) { s.looks.cafe = L('limewash', 'bottle', 'checker-worn'); s.looks.lighthouse = L('whitestone', 'limewash', 'oak-boards'); s.looks.clockroom = L('buttermilk', 'olive', 'oak-boards'); s.looks.chambers = L('hedgerow-bird', 'oakwood', 'dark-boards') }
 const R0 = ROOMS.map(r => ({ ...r })), O0 = OPENINGS.map(o => ({ ...o }))
 export let style: Style = STYLES[0]
 export function applyStyle(id: StyleId) {
