@@ -155,7 +155,7 @@ vec3 terrainAlbedo(){
     float damp = sea * smoothstep(.75, .15, y + (m2 - .5) * .5), soak = sea * smoothstep(.34, .02, y - uTide + (m2 - .5) * .22);
     float gn = smoothstep(9., 2.5, dist), gm = smoothstep(26., 8., dist), lump = tN(p * 5.3), fine = tN(p * 31.); vec4 d = vec4(.5, .5, .5, .30 + .40 * (lump * .6 + fine * .4)); // grain: what lies loose, finer the nearer one is
     if (gm > .01) { vec2 k = p * 31.; d.xy += (vec2(tN(k + 5.), tN(k.yx + 60.)) - .5) * .5 * gm; k = p * 96.; d.xy += (vec2(tN(k), tN(k.yx + 33.)) - .5) * .9 * gn; }
-    vec3 dry = mix(vec3(.44, .375, .275), vec3(.585, .515, .395), smoothstep(.2, .8, m1 * .5 + m2 * .5)); dry = mix(dry, dry * vec3(1.06, .74, .54), vLb.y);
+    vec3 dry = mix(vec3(.40, .345, .262), vec3(.510, .455, .362), smoothstep(.2, .8, m1 * .5 + m2 * .5)); dry = mix(dry, dry * vec3(1.06, .74, .54), vLb.y);
     vec3 s = dry * (.80 + .34 * d.w); s = mix(s, vec3(.36, .31, .235) * (.80 + .34 * d.w), damp); s = mix(s, vec3(.245, .215, .17), soak);
     // ribs: finger-wide ones from the wind, hand-wide ones from the ebb
     vec2 rp = p + (vec2(tF(p * .16), tF(p * .16 + 40.)) - .5) * 2.6; float wk = dot(rp, vec2(.8, -.6)) * 19. + tN(p * 1.3) * 2.4, tk = dot(rp, vec2(.23, .97)) * 11. + tN(p * .7) * 2.6; float wr = sin(wk), tr = sin(tk), even = smoothstep(.12, .02, slope), wa = (1. - damp) * smoothstep(.38, .62, tF(p * .11 + 8.)) * smoothstep(26., 9., dist), ta = damp * even * smoothstep(.36, .56, tF(p * .06 + 30.)) * hug;
