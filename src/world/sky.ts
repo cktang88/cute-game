@@ -125,7 +125,7 @@ void main(){
     float band = exp(-pow(dot(d, normalize(vec3(.55, .42, -.72))) * 3.2, 2.)), mw = band * vfbm(d.xz * 5. + d.y * 3., 4096., 4);
     c += uStars * smoothstep(0., .25, d.y) * (st * (.55 + 2. * band) * vec3(.9, .95, 1.1) + vec3(.16, .2, .4) * mw * mw * 1.5);
   }
-  if (uAur.x > .005) { float jt = .15 + .7 * h21(gl_FragCoord.xy); vec3 au = auroraAt(d, AUSTEPS, jt); c = c * (1. - .35 * min(dot(au, vec3(.33)), 1.)) + au; }
+  if (uAur.x > .005) { float jt = .15 + .7 * h21(gl_FragCoord.xy); vec3 au = auroraAt(d, AUSTEPS, jt); c = c * (1. - .75 * min(dot(au, vec3(.5)), 1.)) + au; }
   // sun and moon, behind the clouds
   float s = dot(d, uSunTrue); c += uKey * (1. - uMoonKey) * (smoothstep(.99952, .99972, s) * 9. + smoothstep(.9985, .9998, s) * .5);
   float m = dot(d, uMoonDir); if (uMoonDir.y > 0. && m > .8) c += uStars * vec3(.62, .70, 1.) * (.22 * exp((m - 1.) * 420.) + .10 * exp((m - 1.) * 45.)) * smoothstep(-.02, .1, uMoonDir.y); if (m > .998 && uMoonDir.y > 0.){ vec3 x = normalize(cross(uMoonDir, vec3(0., 1., 0.))), y = cross(x, uMoonDir); vec2 p = vec2(dot(d, x), dot(d, y)) / .050; float r = length(p);

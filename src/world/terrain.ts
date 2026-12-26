@@ -274,7 +274,7 @@ vec3 terrainAlbedo(){
   #endif
   if (sn > .01){ col = mix(col, SNOW * (.93 + .1 * m3), sn); Nw = normalize(mix(Nw, N, sn * .7)); tRough = mix(tRough, .62, sn); tAO = mix(tAO, 1., sn); n2 *= 1. - sn; h = mix(h, .45, sn);
   #ifdef WIDE
-  tSnow = sn; col *= mix(1., .93 + .14 * tN(p * 46.) * tN(p * 21. + 9.) * 2., sn * smoothstep(9., 3., dist)); if (dist < 90.){ float e = max(.05, dist * .004), s0 = snowSkin(p); n2 -= vec2(snowSkin(p + vec2(e, 0.)) - s0, snowSkin(p + vec2(0., e)) - s0) / e * sn * smoothstep(90., 45., dist) * (1. - prn.z); }
+  tSnow = sn; col *= mix(1., .93 + .14 * tN(p * 46.) * tN(p * 21. + 9.) * 2., sn * smoothstep(9., 3., dist)); if (dist < 90.){ float e = max(.05, dist * .004), s0 = snowSkin(p); n2 -= vec2(snowSkin(p + vec2(e, 0.)) - s0, snowSkin(p + vec2(0., e)) - s0) / e * sn * smoothstep(90., 30., dist) * mix(1., .30, smoothstep(.06, .28, slope)) * (1. - prn.z); }
   #endif
   }
   tAO *= 1. - .55 * ct.x * ct.x;

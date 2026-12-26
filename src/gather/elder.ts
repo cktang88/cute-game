@@ -12,7 +12,7 @@ import { landHere, soil, soilAt } from '../world/wide/soil.ts'
 import { at, C, hash1, mix, n3, palmLeaf, Sculpt, ss, TAU, type P3, type RGB } from './geo.ts'
 import { gemMat, plantMat, plantWindMat } from './materials.ts'
 
-export type Elder = 'truffle' | 'resin' | 'grapes' | 'crook' | 'tile' | 'cone' | 'nest' | 'shelf' | 'hoard'
+export type Elder = 'truffle' | 'resin' | 'grapes' | 'crook' | 'tile' | 'cone' | 'nest' | 'shelf' | 'hoard' | 'foxfire'
 export type District = 'trunks' | 'gorge' | 'city' | 'crowns'
 export const ELDER_DEFS: [string, ItemDef['category'], string, number, number, string, string][] = [
   ['truffle', 'mushroom', 'Black truffle', 48, 2, '#3a2c26', 'Looks like a mistake. Smells like a secret. For bread, and for anybody with a pot.'],
@@ -21,10 +21,11 @@ export const ELDER_DEFS: [string, ItemDef['category'], string, number, number, s
   ['city-tile', 'material', 'Glazed tile', 24, 1, '#2f8fb0', 'One of four thousand and six. The other pieces miss it. For a shelf, or for somebody who keeps records.'],
   ['cedar-cone', 'nut', 'Great cone', 13, 0, '#a8693a', 'There is a whole tree in there, folded very small. Squirrels write to each other about these.'],
   ['shelf-mushroom', 'mushroom', 'Shelf mushroom', 14, 0, '#f0922e', 'It grew where a shelf was needed. Tastes of chicken, says everybody who is not a chicken.'],
+  ['foxfire', 'material', 'Foxfire', 26, 1, '#5fd6e0', 'A piece of old wood that has not noticed it is night. Bright enough to read a short word by.'],
   ['blue-eggshell', 'material', 'Blue eggshell', 18, 1, '#8fcfe0', 'Nobody is in. They left by the top. For a shelf, or a letter that has a long way to go.'],
 ]
 /** This much on top of `v`: what is left standing once it has been picked, or nothing at all. */
-export const BARE = 10, STAYS = new Set<Elder>(['truffle', 'resin', 'grapes', 'tile', 'nest', 'shelf', 'hoard'])
+export const BARE = 10, STAYS = new Set<Elder>(['truffle', 'resin', 'grapes', 'tile', 'nest', 'shelf', 'hoard', 'foxfire'])
 export const ELDER: Record<Elder, { district: District; item: string; n: number; say: string; size: number; again: number; clear: number; reach: number }> = {
   truffle: { district: 'trunks', item: 'truffle', n: 1, say: 'Dig out the truffle', size: 1.3, again: 3, clear: 0.9, reach: 3.4 },
   resin: { district: 'trunks', item: 'amber', n: 1, say: 'Break off the amber', size: 1.35, again: 3, clear: 0.9, reach: 3.4 },
@@ -34,6 +35,7 @@ export const ELDER: Record<Elder, { district: District; item: string; n: number;
   cone: { district: 'trunks', item: 'cedar-cone', n: 1, say: 'Pick up a cone', size: 1.2, again: 1, clear: 1, reach: 3.4 },
   shelf: { district: 'trunks', item: 'shelf-mushroom', n: 2, say: 'Pick shelf mushrooms', size: 1.35, again: 2, clear: 1, reach: 3.4 },
   hoard: { district: 'trunks', item: 'hazelnut', n: 3, say: 'Look into the stump', size: 1.4, again: 6, clear: 1.1, reach: 3.4 },
+  foxfire: { district: 'trunks', item: 'foxfire', n: 1, say: 'Break off some foxfire', size: 1.4, again: 3, clear: 1, reach: 3.4 },
   nest: { district: 'crowns', item: 'blue-eggshell', n: 1, say: 'Take the eggshell', size: 1.25, again: 2, clear: 0.9, reach: 3.4 },
 }
 const EARTH = (p: P3, k: number): RGB => mix(mix(C('#432c1f'), C('#7d573b'), n3(p[0] * 6 + k, p[1] * 6, p[2] * 6)), C('#a5835f'), ss(0.62, 0.8, n3(p[0] * 17, 3 + k, p[2] * 17)) * 0.7)
@@ -103,6 +105,14 @@ function shelves(s: Sculpt, v: number) {
   s.ball(0.12, C('#7a4c2c'), { nu: 14, nv: 8, m: at(...lean(0.82), 0, 0, 0, [1, 0.5, 1]), s: [0.1, 0, 0, 0] })
   for (let i = 0; i < 7; i++) { const k = hash1(i + w * 13), y = 0.14 + i * 0.105, a = (i % 2 ? 0.75 : -0.6) + (k - 0.5) * 0.7, c = lean(y), r = R(y) * 0.72, big = v >= BARE ? 0.05 : (0.3 - i * 0.022) * (0.85 + 0.3 * k); if (v < BARE || i % 2) bracket(s, at(c[0] + Math.sin(a) * r, y, c[2] + Math.cos(a) * r, -0.1, a, (k - 0.5) * 0.24), big, i + w) }
 }
+/** Rotten wood with small blue caps crowding out of every crack. They have their own light (halo.ts, at night). */
+function foxfire(s: Sculpt, v: number, bit = false) {
+  const w = v % BARE, L = bit ? 0.34 : 0.62, r0 = bit ? 0.13 : 0.2, mid = (t: number): P3 => [(t * 2 - 1) * L, 0.12 + 0.05 * Math.sin(t * 5 + w), 0.06 * Math.sin(t * 7 + w)]
+  s.tube(Array.from({ length: 9 }, (_, i) => mid(i / 8)), t => r0 * (1 - 0.25 * t) * (1 + 0.08 * Math.sin(t * 19 + w)) * Math.min(1, (1.012 - t) * 45, (t + 0.012) * 45), (u, t) => mix(mix(C('#2a2430'), C('#7a6a66'), Math.abs(Math.sin(u * 26 + 4 * n3(t * 8, u * 4, w)))), C('#2f9fae'), ss(0.55, 0.8, n3(t * 9, u * 5, w + 3)) * 0.8), { nu: 26, nv: 34, s: [0.15, 0, 0, 0] })
+  const n = v >= BARE ? 4 : bit ? 11 : 26; for (let i = 0; i < n; i++) { const k = hash1(i + w * 11), t = 0.08 + 0.84 * hash1(i + 60 + w), a = (hash1(i + 90) - 0.42) * 2.3, c = mid(t), R = r0 * 0.88, h = 0.06 + 0.12 * k, q = (v >= BARE ? 0.025 : 0.05 + 0.045 * hash1(i + 31)) * (bit ? 0.8 : 1), dir: P3 = [0.25 * (k - 0.5), 0.75 + 0.25 * Math.cos(a), Math.sin(a) * 0.7], b: P3 = [c[0], c[1] + Math.cos(a) * R, c[2] + Math.sin(a) * R], e: P3 = [b[0] + dir[0] * h, b[1] + dir[1] * h, b[2] + dir[2] * h]
+    s.tube([b, [b[0] + dir[0] * h * 0.4, b[1] + dir[1] * h * 0.6, b[2] + dir[2] * h * 0.75], e], 0.009, C('#c9f4f2'), { nu: 6, nv: 4, s: [0.3, 0.8, 0.5, 0] })
+    s.lathe([[0, -q * 0.02], [q * 0.6, -q * 0.1], [q * 1.12, -q * 0.3], [q * 1.16, -q * 0.22], [q * 0.86, q * 0.1], [q * 0.36, q * 0.3], [q * 0.1, q * 0.44], [0, q * 0.46]], (_u, h2) => h2 < 0.3 ? C('#d2fbf4') : mix(mix(C('#1f8fc0'), C('#58dce6'), k), C('#dcfffb'), ss(0.7, 1, h2)), { nu: 16, nv: 14, m: at(e[0], e[1], e[2], Math.sin(a) * 0.5, 0, -(k - 0.5) * 0.5), s: [0.5, 0.8, 0.75, 0] }) }
+}
 /** A hollow stump, moss on its shoulders, filled to the brim by somebody who then forgot where it was. */
 function hoard(s: Sculpt, v: number) {
   const w = v % BARE, edge = (a: number) => 0.52 + 0.1 * Math.sin(a + w) + 0.05 * Math.sin(a * 4 + w) + 0.03 * Math.sin(a * 9) - 0.2 * ss(0.75, 1, Math.cos(a)), R = (y: number, a: number) => (0.36 + 0.17 * Math.exp(-y * 7) * (1 + 0.35 * Math.sin(a * 5 + w))) * (1 + 0.035 * Math.sin(a * 13 + 2 * n3(1, y * 4, w)))
@@ -135,6 +145,8 @@ export function sculptElder(s: Sculpt, id: string, v: number): THREE.Material | 
     case 'at-crook': crooks(s, v); return plantWindMat
     case 'at-tile': mosaic(s, v); return plantMat
     case 'at-cone': cones(s, v); return plantMat
+    case 'at-foxfire': foxfire(s, v); return plantMat
+    case 'foxfire': s.with(at(0, 0.05, 0, 0, 0.5, 0.25), () => foxfire(s, 1, true)); return plantMat
     case 'at-hoard': hoard(s, v); return plantMat
     case 'at-shelf': shelves(s, v); return plantMat
     case 'shelf-mushroom': for (const [y, r, k] of [[0.12, 0.5, 1], [0.34, 0.4, 5], [0.52, 0.27, 8]]) bracket(s, at(0, y, -0.3, -0.12, (k - 4) * 0.06, 0), r, k); return plantMat
@@ -145,20 +157,22 @@ export function sculptElder(s: Sculpt, id: string, v: number): THREE.Material | 
 /** The district that has most of a point. */
 export const districtAt = (x: number, z: number) => { const e = elderAt(x, z); let b: District = 'trunks'; for (const k of ['gorge', 'city', 'crowns'] as const) if (e[k] > e[b]) b = k; return b }
 /** What lies along the roads. Each district keeps to its own, so that one knows by the finds where one is. */
-const TURN: Record<District, Elder[]> = { trunks: ['cone', 'shelf', 'resin', 'cone', 'shelf'], gorge: ['crook'], city: ['tile', 'grapes', 'tile'], crowns: ['nest', 'nest', 'cone'] }
+const TURN: Record<District, Elder[]> = { trunks: ['cone', 'shelf', 'cone', 'shelf', 'resin', 'shelf', 'cone', 'shelf'], gorge: ['crook'], city: ['tile', 'grapes'], crowns: ['nest', 'nest', 'cone'] }
+/** The dark hill in the east, where no road goes: it has something nobody else has. */
+const HILL: Elder[] = ['foxfire', 'cone', 'foxfire', 'hoard', 'foxfire', 'shelf', 'foxfire', 'truffle'], onHill = (x: number, z: number) => x > -345 && z < -78 && z > -330
 /** What only those find who leave them. */
 const DEEP: Record<District, Elder[]> = { trunks: ['truffle', 'cone', 'resin', 'shelf', 'cone', 'shelf', 'cone', 'truffle', 'shelf', 'cone', 'hoard', 'shelf', 'resin', 'cone', 'shelf'], gorge: ['truffle', 'crook', 'shelf', 'crook', 'resin', 'crook', 'cone', 'crook', 'hoard'], city: ['tile', 'grapes'], crowns: ['nest', 'resin', 'nest', 'hoard'] }
 export interface LyingElder { kind: Elder; x: number; z: number; v: number; /** its good side looks at the road */ yaw: number; /** away from the roads */ deep: boolean }
 /** Along every road of Elderwood on alternate sides, at most 30 m apart, then some for those who leave them. */
 export function sowElder(): LyingElder[] {
-  const r = rng(8231), g = soil(), w = {} as ReturnType<typeof landHere>, out: LyingElder[] = [], L = land('elderwood'), n = { trunks: 0, gorge: 0, city: 0, crowns: 0 }, m = { ...n }; let side = 1
+  const r = rng(8231), g = soil(), w = {} as ReturnType<typeof landHere>, out: LyingElder[] = [], L = land('elderwood'), n = { trunks: 0, gorge: 0, city: 0, crowns: 0 }, m = { ...n }; let hill = 0, side = 1
   const homes = SITES.filter(q => q.id.startsWith('elder')), good = (x: number, z: number, steep = 0.34, ride = false) => { if (homes.some(q => Math.hypot(q.x - x, q.z - z) < 9.5) || Math.max(Math.abs(x), Math.abs(z)) < 258 || !ride && isClear(x, z) || waterAt(x, z) > heightAt(x, z) - 0.2) return false; soilAt(x, z, g); landHere(x, z, w); return w.elderwood > 0.55 && g.slope < steep && g.site < 0.5 && g.mud < 0.2 && g.sand + g.shingle < 0.15 }
-  const far = (x: number, z: number, d: number) => out.every(o => Math.hypot(o.x - x, o.z - z) > d), put = (x: number, z: number, yaw?: number) => { const d = districtAt(x, z), deep = yaw === undefined, l = (deep ? DEEP : TURN)[d], c = deep ? m : n, kind = l[c[d]++ % l.length]; out.push({ kind, x, z, v: Math.floor(r() * 3), yaw: yaw ?? r() * TAU, deep }); clearGround(x, z, ELDER[kind].clear) }
+  const far = (x: number, z: number, d: number) => out.every(o => Math.hypot(o.x - x, o.z - z) > d), put = (x: number, z: number, yaw?: number) => { const d = districtAt(x, z), deep = yaw === undefined, l = (deep ? DEEP : TURN)[d], c = deep ? m : n, kind = deep && d === 'trunks' && onHill(x, z) ? HILL[hill++ % HILL.length] : l[c[d]++ % l.length]; out.push({ kind, x, z, v: Math.floor(r() * 3), yaw: yaw ?? r() * TAU, deep }); clearGround(x, z, ELDER[kind].clear) }
   for (const road of ROADS) { if (!/elder/.test(road.id)) continue; const c = curve(road.pts); let run = 16
     for (let i = 1; i < c.length; i++) { const dx = c[i][0] - c[i - 1][0], dz = c[i][1] - c[i - 1][1], l = Math.hypot(dx, dz) || 1; run += l; if (run < 22) continue
       for (let t = 0; t < 26; t++) { const q = t % 2 ? -side : side, d = 3.4 + r() * 1.7, x = c[i][0] - dz / l * d * q, z = c[i][1] + dx / l * d * q; if (!good(x, z, t < 14 ? 0.34 : 0.6 /* where the banks are steep */, t > 19 /* or the wood is cut back for a view */) || roadDist(x, z) < 3 || !far(x, z, 13)) continue; put(x, z, Math.atan2(c[i][0] - x, c[i][1] - z) + (r() - 0.5) * 0.9); side = -q; run = 0; break } } }
   for (let i = 0, k = 0; i < 26000 && k < 230; i++) { const x = L.x + (r() - 0.5) * 400, z = L.z + (r() - 0.5) * 760 /* between the outermost roads */; if (!good(x, z) || roadDist(x, z) < 11 || !far(x, z, 15)) continue; put(x, z); k++ }
   // and nobody walks far without: the holes that chance has left
-  for (let gx = L.x - 230; gx < L.x + 230; gx += 11) for (let gz = L.z - 390; gz < L.z + 390; gz += 11) { if (!far(gx, gz, 21)) continue; for (let t = 0; t < 8; t++) { const x = gx + (r() - 0.5) * 14, z = gz + (r() - 0.5) * 14; if (good(x, z, 0.5) && roadDist(x, z) > 9 && far(x, z, 15)) { put(x, z); break } } }
+  for (let gx = L.x - 230; gx < L.x + 300; gx += 11) for (let gz = L.z - 390; gz < L.z + 390; gz += 11) { if (!far(gx, gz, 21)) continue; for (let t = 0; t < 8; t++) { const x = gx + (r() - 0.5) * 14, z = gz + (r() - 0.5) * 14; if (good(x, z, 0.5) && roadDist(x, z) > 9 && far(x, z, 15)) { put(x, z); break } } }
   return out
 }
