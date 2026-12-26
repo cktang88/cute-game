@@ -71,8 +71,9 @@ function beards(g: THREE.BufferGeometry, n: number, seed: number, tall: number, 
 export function dressElder(id: string, g: THREE.BufferGeometry[]): THREE.BufferGeometry[] { if (id !== 'mossMaple') return g; const t = ELDER_TREES[id].spec, b = beards(g[0], 60, 7, t.h, t.h * 0.25); return g.map((q, i) => i < 2 ? joined(q, b[i].build()) : q) }
 export const ELDER_TREES: Record<string, LandTree> = {
   // Cedars as old as the hills: fluted masts, bare for a third of their height, crowns lost in the light; and one that lost its top to a storm.
-  tower0: { pal: 11, like: 'pine', tint: [0.8, 0.9, 0.72], spec: spec(43, 5, 'tall', 1.5, L.barkCedar, '#927362', L.sprayPine, 1, 2, {}), grow: () => tower(false) },
-  tower1: { pal: 11, like: 'pine', tint: [0.84, 0.92, 0.7], spec: spec(35, 6, 'tall', 1.95, L.barkCedar, '#8b7264', L.sprayPine, 1, 2, {}), grow: () => tower(true) },
+  tower0: { pal: 11, like: 'pine', tint: [0.8, 0.9, 0.72], spec: spec(43, 5, 'tall', 1.5, L.barkCedar, '#927362', L.sprayPine, 1, 2, {}), grow: () => tower(0) },
+  tower1: { pal: 11, like: 'pine', tint: [0.84, 0.92, 0.7], spec: spec(35, 6, 'tall', 1.95, L.barkCedar, '#8b7264', L.sprayPine, 1, 2, {}), grow: () => tower(1) },
+  tower2: { pal: 11, like: 'pine', tint: [0.86, 0.94, 0.66], spec: spec(32, 5.5, 'tall', 1.7, L.barkCedar, '#927362', L.sprayPine, 1, 2, {}), grow: () => tower(2) },
   // Bigleaf maple of the rain forest, more moss than bark.
   mossMaple: { like: 'oak', tint: [0.84, 0.95, 0.78], spec: spec(12.5, 6.6, 'open', 0.5, L.barkOak, '#6d6b4a', L.sprayMaple, 0.36, 0.62, { moss: 1, roots: 7, twist: 0.7, twigs: false }) },
 }
