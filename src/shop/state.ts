@@ -11,6 +11,7 @@ export interface ShopState {
   /** weekly habits: the last day, and how often, see week.ts */ week: Record<string, { day: number; n: number }>
   /** day of the last letter of the story */ plotDay?: number
   /** everything you ever made, see collection.ts. None: this save is from before that */ trays?: Kept[]
+  /** pieces set by hand at the bench, by form; and the forms that are now done for you */ byHand?: Partial<Record<Form, number>>; helped?: Form[]
   /** what you asked to be reminded of, see unlock.ts */ remind?: string
   /** day of the last heel of bread */ loaf?: number
   /** the evening Barnaby did not come home, see lost.ts */ lost: { pages: number[]; found: boolean; home: boolean; walked: number; beat?: number; met?: boolean; x?: number; z?: number }
