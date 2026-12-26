@@ -77,6 +77,8 @@ export const note = (n: number) => 2 ** (SCALE[Math.min(SCALE.length - 1, n)] / 
 const sound = (s: Sfx, at: THREE.Vector3, pitch = 1, volume = 1) => ctx.audio.play(s, { at, pitch, volume })
 export { sound }
 /** Into the bag, now: a note that climbs while the run lasts, and one extra for every sixth, or sooner after bread. */
+/** When a square of the garden was last worked: nothing else asks for the same key in the middle of it. */
+export const hands = { worked: -99 }
 export function take(id: string, count: number, p: THREE.Vector3, silent = false) {
   const def = ctx.items.get(id); chain.n = ctx.time < chain.t ? chain.n + 1 : 0; chain.t = ctx.time + 3.2
   const bonus = !/^(flour|bread)/.test(id) /* made, not picked */ && chain.n > 0 && chain.n % (fed.until > ctx.clock.day * 24 + ctx.clock.hour ? fed.every : 6) === 0 ? 1 : 0, n = count + bonus; ctx.inventory.add(id, n, p.clone()); ctx.events.emit('gather', { id, n })

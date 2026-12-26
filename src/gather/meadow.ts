@@ -4,7 +4,7 @@ import type { Ctx, Interactable, System } from '../core/types.ts'
 import { interaction } from '../core/interact.ts'
 import { pickable, takePlant, type PickKind, type PlantSpot } from '../world/flora/api.ts'
 import { heightAt, waterAt } from '../world/layout.ts'
-import { busy, collect, contact, sound } from './fx.ts'
+import { busy, collect, contact, hands, sound } from './fx.ts'
 import { point } from './point.ts'
 import { aim, pickSpawn, spawnAlong, spawnNear, type Spawn } from './wild.ts'
 /** Fetched once the game runs: fishing leads round to the shop, which must be read first. */
@@ -83,7 +83,7 @@ export const meadowSystem: System = {
   setup(c) {
     void import('../fish/index.ts').then(m => { fish = m })
     ctx = c; const it: Interactable = {
-      space: 'world', position: at, get radius() { return !plant && !run ? -1 : pointed ? FAR + 0.4 : NEAR + 0.1 }, get priority() { return !pointed ? plant && KINDS[plant.kind].low ? -0.5 /* clover and twigs never talk over a flower, and no flower over a hammock, a bell or a toadstool */ : -0.38 : point.mode === 'mouse' ? 0.6 : 0.04 },
+      space: 'world', position: at, get radius() { return !plant && !run || !pointed && !run && ctx.time < hands.worked + 4 ? -1 : pointed ? FAR + 0.4 : NEAR + 0.1 }, get priority() { return !pointed ? plant && KINDS[plant.kind].low ? -0.5 /* clover and twigs never talk over a flower, and no flower over a hammock, a bell or a toadstool */ : -0.38 : point.mode === 'mouse' ? 0.6 : 0.04 },
       prompt: () => trip || run || !plant ? null : plant.rare ? `Pick the ${plant.rare.toLowerCase()}` : KINDS[plant.kind].say, interact: () => { if (plant) first(plant) },
     }
     c.interactables.add(it); let down: { x: number; y: number; t: number } | null = null; const cv = c.renderer.domElement

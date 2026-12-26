@@ -21,7 +21,7 @@ export function guideSetup(c: Ctx, plots: readonly Bed[], mine: (b: number) => b
   c.events.on('crop:plant', () => did('planted')); c.events.on('crop:harvest', () => did(deeds.has('slept') ? 'picked' : 'pulled')); c.events.on('day', () => { if (deeds.has('planted') && deeds.has('watered')) did('slept') })
   const beds = () => plots.filter(p => !p.tree && mine(p.bed)), n = (...ids: string[]) => ids.reduce((a, id) => a + c.inventory.count(id), 0)
   const day1 = (): Step[] => {
-    const all = beds(), has = (d: Deed) => deeds.has(d), planted = has('planted'), ripe = all.find(p => p.id && p.stage === 4), empty = all.filter(p => p.bed === 1), dug = empty.filter(p => p.tilled || p.id).length, dry = all.find(p => p.id && p.stage < 4 && p.wet <= 0.2)
+    const all = beds(), has = (d: Deed) => deeds.has(d), planted = has('planted'), ripe = all.find(p => p.id && p.stage === 4), empty = all.filter(p => p.bed === 1), dug = empty.filter(p => p.tilled || p.id).length, thirsty = all.filter(p => p.id && p.stage < 4), dry = thirsty.find(p => p.wet <= 0.2)
     if (planted && !dry) did('watered') // rain did it, or the soil was damp already
     { const q = c.player.position; if (c.space.id === 'world' && q.x > -32.4 && q.x < -19.2 && q.z > 61 && q.z < 74.5) did('been') }
     const done = has('picked'), slept = done || has('slept')
@@ -30,7 +30,7 @@ export function guideSetup(c: Ctx, plots: readonly Bed[], mine: (b: number) => b
       { text: 'Pull a carrot. It is its own seed', done: slept || has('pulled') || planted, at: spot(all.find(p => p.stage === 4 && p.id === 'carrot') ?? ripe) },
       { text: 'Dig the empty bed, key held down', done: slept || planted || dug >= 4, count: `${Math.min(4, dug)} of 4`, at: spot(empty.find(p => !p.tilled) ?? empty[0]) },
       { text: 'Plant something in the dug soil', done: slept || planted, at: spot(all.find(p => p.tilled && !p.id) ?? empty[0]) },
-      { text: 'Water what you planted', done: slept || has('watered'), at: spot(dry ?? empty[0]) },
+      { text: 'Water what you planted', done: slept || has('watered') && !dry, count: thirsty.length > 1 ? `${thirsty.filter(p => p.wet > 0.2).length} of ${thirsty.length}` : undefined, at: spot(dry ?? empty[0]) },
       { text: 'Go to bed. A nap passes the time', done: slept, at: bedSpot(c) },
       { text: ripe ? 'Pick what has ripened' : dry ? 'Water it once more' : 'Give it a few more hours', done, at: spot(ripe ?? dry ?? empty[0]) },
     ]
