@@ -42,6 +42,14 @@ Triangles: all spots within the limits on low, medium and high (measured before 
 **In:** colour-scripted day, cloud sky with aurora nights, eroded chunked terrain, water with mirror and refraction, Veil Falls, GI probe volume, cascaded sun shadows, HDR pipeline (AO, bloom, rays, focus blur, grade).
 **Checked by eye:** four hero views, two random spots, shore, dawn, sunset, night, house by day and night, focus blur, `medium`, `low`.
 
+## Memory, lost pictures and picture faults (26 December)
+**Lost card** (`core/lost.ts`, `tools/losttest.mjs`): saves, starts the page anew and comes back to the same place without the title; twice in three minutes means one quality lower. It listens to the game's own canvas only: small renderers give theirs up on purpose.
+**Arrays on the card only** (`core/onCard.ts`, `tools/oncard.mjs`): reading `.array` fetches it back, which is slow; ask `isAway(a)` first.
+**Squeezed textures** (`core/squeeze.ts`): `squeeze(renderer, texture)` after baking gives one of a quarter the size, for sides that divide by 4; the caller lets the old one go. `keep = true` if a second renderer shows it. Error about 1 to 3 in a hundred. In software drawing it adds some 5 s to loading on low, 6 to 7 s on high; not measured on a real card.
+**Test tool**: `tools/player.mjs` leaves out only the frames; what the game bakes for itself is drawn. Before, that was missing too and made black beds and cut clouds in testers' pictures.
+**High ranges by day** keep part of their own colour in the air (`atmos.ts`, `hi`), weaker towards evening. **Light on the ground** at a followed goal follows the ground (`leadlight.ts`).
+**The whole cloud map**: `tools/skymap.mjs`.
+
 ## Judge rounds: not passed (pass is 8 in every row)
 A new judge each round, eight 960x540 to 1280x720 stills on `high`. After five rounds the best score is recorded, as JUDGING.md asks.
 
