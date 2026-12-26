@@ -12,8 +12,9 @@ import { gatherDev } from './dev.ts'
 import { rareDefs } from './rare.ts'
 import { rareSystem } from './rarefinds.ts'
 import { shoreSystem } from './shore.ts'
+import { awaySystem } from './away.ts'
 export { bake, canBake, knead, takeLoaf } from './bread.ts'
 export const gatherSystems: System[] = [
   { name: 'gather-items', setup(ctx) { ctx.items.register(itemDefs(ctx.items.list())); ctx.items.register(rareDefs(ctx.items.get)) } },
-  fxSystem, wildSystem, seamSystem, gardenSystem, meadowSystem, rareSystem, shoreSystem, breadSystem, cupSystem, duskSystem, { name: 'gather-dev', setup: gatherDev },
+  fxSystem, wildSystem, seamSystem, gardenSystem, meadowSystem, rareSystem, shoreSystem, breadSystem, cupSystem, duskSystem, awaySystem, { name: 'gather-dev', setup: gatherDev },
 ]
