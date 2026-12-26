@@ -53,10 +53,10 @@ function next(): Next {
 const SALT_Y = () => HEAD.y
 const where = () => WET()[0] === 'pearl' ? 'There are pearls on the flats when the light is low.' : 'Aquamarine would do, or a moonstone. I have seen something blue wink at me from the rock beside your river.'
 
-type Tell = (l: string[], ask?: string[]) => Promise<number>
-const bit = async (say: Tell, q: Bit) => { if (!q.ask) { await say(q.say); return 0 } const i = await say(q.say, q.ask.map(a => a[0])); await say(q.ask[i][1]); return i }
-const wait = (s: number) => new Promise<void>(go => { clocks.push({ t: s, go }) }); let clocks: { t: number; go: () => void }[] = []
-const fade = async (on: boolean) => { document.getElementById('fade')?.classList.toggle('on', on); await wait(0.45) }
+export type Tell = (l: string[], ask?: string[]) => Promise<number>
+export const bit = async (say: Tell, q: Bit) => { if (!q.ask) { await say(q.say); return 0 } const i = await say(q.say, q.ask.map(a => a[0])); await say(q.ask[i][1]); return i }
+export const wait = (s: number) => new Promise<void>(go => { clocks.push({ t: s, go }) }); let clocks: { t: number; go: () => void }[] = []
+export const fade = async (on: boolean) => { document.getElementById('fade')?.classList.toggle('on', on); await wait(0.45) }
 const put = (p: THREE.Vector3, yaw: number) => { b.pos.copy(p); b.yaw = yaw; b.seated = 0; b.rig?.sit?.(false) }
 const known = () => registerPerson({ ...PELL })
 const give = () => { if (!has('pl-slip')) { did('pl-slip'); c.ui.toast('One of Ansel\'s slips. It is in your field notes, with the Saltings.', { kind: 'good', title: 'An empty box' }) } }
