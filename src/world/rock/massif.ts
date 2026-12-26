@@ -12,6 +12,7 @@ import type { Block } from './stack.ts'
 import { crown, mass, past, wear } from './weather.ts'
 import { theStand } from '../flora/place.ts'
 import { PALETTES, stoneMaterial } from './material.ts'
+import { seeThrough } from '../../critters/veil.ts'
 
 /** Things to use that stand on steep ground: [x, z, metres to leave free]. */
 const KEEP = [/* the Elbow, a run on a tea tray (src/play/sledge.ts) */ [-130, 270, 12], [-125, 279, 12], [-122, 290, 11], [-122, 301, 9], [178.5, 137.5, 5], [96, 310, 5]] as const
@@ -57,7 +58,7 @@ function harden(ctx: Ctx, blocks: Block[]) {
 }
 export async function raiseMassif(ctx: Ctx) {
   if (!coming) return; const { tiles, blocks } = await coming; harden(ctx, blocks); const grp = new THREE.Group(); grp.name = 'Mountains'; ctx.spaces.world.scene.add(grp)
-  const mat = stoneMaterial(PALETTES.mountain, .75, [0, 0, 0], UNIT), geo = (p: Packed) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(p.N, 3)); g.setAttribute('aStone', new THREE.BufferAttribute(p.S, 4)); g.setIndex(new THREE.BufferAttribute(p.I, 1)); g.computeBoundingSphere(); return g }
+  const mat = seeThrough(stoneMaterial(PALETTES.mountain, .75, [0, 0, 0], UNIT)) /* critters: opens between the lens and the hero */, geo = (p: Packed) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p.P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(p.N, 3)); g.setAttribute('aStone', new THREE.BufferAttribute(p.S, 4)); g.setIndex(new THREE.BufferAttribute(p.I, 1)); g.computeBoundingSphere(); return g }
   const count = { stones: blocks.length, near: 0, far: 0 }; (globalThis as any).__massif = count; for (const t of tiles) { count.near += t.near.I.length / 3; count.far += t.far.I.length / 3 }
   tiles.forEach((t, i) => {
     const l = new THREE.LOD(), mid = new THREE.Vector3(); l.name = 'mountain ' + i; const A = geo(t.near), B = geo(t.far); mid.copy(A.boundingSphere!.center)
