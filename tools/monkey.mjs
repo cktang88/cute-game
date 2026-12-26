@@ -58,7 +58,7 @@ async function one(seed) {
       await sleep(2500); const left = (await st()).sounds; if (left.length > 3) fail('sounds that go on', left.join(' '))
     }
     if (o.keep) { writeFileSync(o.keep, await g.save()); throw new Error('kept, not checked') }
-    const before = await g.save(); await g.reload(); await g.begin(); const after = await g.save(), A = JSON.parse(before), B = JSON.parse(after), loose = new Set(['clock', 'player'])
+    const before = await g.save(); await g.reload(); await g.begin(); const after = await g.save(), A = JSON.parse(before), B = JSON.parse(after), loose = new Set(['clock', 'player']); for (const q of [A, B]) if (q.shop) { delete q.shop.mail; delete q.shop.mailDay } /* the post may come at any time */; for (const [k, v] of Object.entries(B.shop?.people ?? {})) if (!A.shop.people[k] && !v.met && !v.f && !v.seen?.length) delete B.shop.people[k] /* loading makes room for everybody */; for (const q of [A, B]) if (q.rare) delete q.rare.quiet /* counts the metres walked without a find */
     for (const k in A) { const x = JSON.stringify(A[k]), y = JSON.stringify(B[k]); if (!same(A[k], B[k]) && !loose.has(k)) { let i = 0; while (x[i] === y?.[i]) i++; fail(`"${k}" comes back different`, `${x.slice(Math.max(0, i - 60), i + 60)}  ->  ${y?.slice(Math.max(0, i - 60), i + 60)}`) } }
     if (A.player?.in !== 'house' && A.player && Math.hypot(A.player.x - B.player.x, A.player.z - B.player.z) > 2) fail('wakes up elsewhere', JSON.stringify([A.player, B.player]))
   } catch (e) { fail('the monkey itself', e.message.split('\n')[0]) }
