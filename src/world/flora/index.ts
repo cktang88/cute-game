@@ -5,6 +5,7 @@ import type * as THREE from 'three'
 import type { Collider, Ctx, System } from '../../core/types.ts'
 import { heightAt, pathDist } from '../layout.ts'
 import { _guests, _relist, _stands, clearGround, clearVersion, isClear } from './api.ts'
+import { sowCrags } from './crag.ts'
 import { createGrass } from './grass.ts'
 import { shared } from './material.ts'
 import { SEATS, addDouble, indexPicks, repick, savePicks, stepPicks } from './picks.ts'
@@ -36,6 +37,7 @@ const mine = new Set<Collider>(), /** World's, built before the plants */ older 
 /** Is this spot inside something built, or under its floor? */
 function inBuilt(ctx: Ctx, x: number, y: number, z: number, from: Iterable<Collider>) { const W = ctx.spaces.world, top = W.groundAt(x, z, y + 1.6) - y; if (top > 0.3) return true
   for (const c of from) { if ((c.y0 ?? -99) > y + 1.5 || (c.y1 ?? 999) < y + 0.4 || (c.kind === 'circle' && c.r > 12)) continue; const dx = x - c.x, dz = z - c.z; if (c.kind === 'circle') { if (dx * dx + dz * dz < c.r * c.r) return true; continue } const a = c.yaw ?? 0, u = dx * Math.cos(a) - dz * Math.sin(a), v = dx * Math.sin(a) + dz * Math.cos(a); if (Math.abs(u) < c.hx && Math.abs(v) < c.hz) return true } return false }
+let crags: ReturnType<typeof sowCrags> | null = null
 let outer: Sower | null = null, asked = false
 function footprint(c: Extract<Collider, { kind: 'box' }>) { const a = c.yaw ?? 0, cs = Math.cos(a), sn = Math.sin(a); if (c.hx > 30 || c.hz > 30) return
   for (let u = -c.hx; u <= c.hx + 0.01; u += Math.min(0.5, c.hx)) for (let v = -c.hz; v <= c.hz + 0.01; v += Math.min(0.5, c.hz)) clearGround(c.x + u * cs + v * sn, c.z - u * sn + v * cs, 0.36, true) }
@@ -97,6 +99,7 @@ export const floraSystems: System[] = [{
       })() }
     if (weeding) { const t0 = performance.now(); while (performance.now() - t0 < 2) if (weeding.next().done) { weeding = null; (window as any).__weeded = true; break } }
     if (seen !== clearVersion()) { seen = clearVersion(); applyClearing(isClear); refresh(); repick() }
+    if (!crags) { crags = sowCrags(ctx.spaces.world.scene, ctx.spaces.world.groundAt, ctx.spaces.world.colliders, ctx.quality); (window as any).__crags = crags } if (ctx.space.id === 'world') crags.step(ctx.player.position.x, ctx.player.position.z)
     if (WIDE) { if (!asked) { asked = true; import('./lands.ts').then(m => { m.fell.play = () => ctx.audio.play('rustle', { pitch: 0.62 }); outer = m.sowLands(ctx.renderer, ctx.spaces.world.scene, ctx.spaces.world.colliders, ctx.quality, m.askSoil); (window as any).__sower = outer; _stands(outer.stands) }) } if (outer && ctx.space.id === 'world') outer.step(ctx.player.position.x, ctx.player.position.z, clearVersion()) }
     if (!indexed) { indexed = true; indexPicks() } stepPicks(ctx)
   },

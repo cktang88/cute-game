@@ -25,4 +25,4 @@ export function ivy(v: number): Plant { const r = rng(920 + v), H = new Builder(
       if (i % 2) stem(H, p, c, 0.0022, hex('#8a6a4c')); leaf(H, c, O, N, { len, wid: len * 1.08, e0: 0.12, e1: -0.35, cup: 0.12, seg: 6, across: 2, bare: true, c0, c1, prof: lobes, mode: MODE.leaf, ao0, sway })
       if (i % 2 === 0) leaf(A, c, O, N, { len: len * 1.45, wid: len * 1.6, e0: 0.1, e1: -0.3, seg: 3, across: 1, bare: true, c0, c1, prof: t => [0.5, 1, 0.6, 0.03][Math.round(t * 3)], mode: MODE.leaf, ao0, sway })
       if (i % 5 === 3) leaf(B, c, O, N, { len: len * 2.5, wid: len * 2.3, e0: 0, e1: -0.2, seg: 1, across: 1, bare: true, c0, c1, prof: () => 0.8, mode: MODE.leaf, ao0, sway }) } }
-  return close(H, 6, { lods: lods(A, B, 26, 130), radius: 2.2, bend: 0.25 }) }
+  return close(H, 6, { lods: lods(A, B, v ? 40 : 26, 130), radius: 2.2, bend: 0.25 }) }

@@ -19,7 +19,7 @@ import { bellItem, birdsTree, bunch, coneItem, finch, firCone, frostFlower, fros
 const LEDGE = { x: 32, z: -394, yaw: Math.PI }, SPRING = { x: 8, z: -376, yaw: 0 }, TREE = { x: -34, z: -400, yaw: 2.8 }
 /** Semitones over a low D for each icicle, long ones low. */
 const TONES = [12, 4, 16, 0, 7, 19, 2, 14], ANSWER = [3, 4, 2, 0], F0 = 587.33, hz = (i: number) => F0 * 2 ** (TONES[i] / 12)
-const MOSS = Array.from({ length: 8 }, (_, i) => { const a = i * 0.785 + 0.35 + 0.3 * hash1(i), r = SPRING_R + 1.0 + 0.55 * hash1(i + 4); return [Math.sin(a) * r, Math.cos(a) * r] as const })
+const MOSS = Array.from({ length: 8 }, (_, i) => { const a = i * 0.785 + 0.35 + 0.3 * hash1(i), r = SPRING_R + 0.72 + 0.4 * hash1(i + 4); return [Math.sin(a) * r, Math.cos(a) * r] as const })
 /** On the ice, near the shore that looks at the hamlet: three families. */
 const FROST = Array.from({ length: 24 }, (_, i) => { const a = [-1.7, -0.95, -0.2][i % 3] + (hash1(i) - 0.5) * 0.17, r = 21.8 + 3 * hash1(i + 30); return [TARN.x + Math.sin(a) * r, TARN.z + Math.cos(a) * r] as const })
 const THAW: [string, string][] = [['cloudberry', 'A cloudberry, from a summer nobody wrote down.'], ['ice-bell', 'A little bell. It has been holding one note all this time.'], ['feather', 'A feather, quite dry inside.'], ['hazelnut', 'A nut. Somebody has been looking for this.'], ['quartz', 'A stone that looked like ice until the ice was gone.']]
@@ -58,8 +58,8 @@ function moveLedge(dt: number, d: number) {
 // ---------------------------------------------------------------- the spring
 let gy = 0, lie = (_x: number, _z: number) => 0, water: THREE.Mesh, thawing = -1, bath = 0; const old = (x: number, z: number) => heightAt(SPRING.x + x, SPRING.z + z) - gy, LEVEL = -0.075, pool = V(), mossPop = MOSS.map(() => 1)
 function laySpring() {
-  let hi = -99; for (let x = -3.2; x <= 3.2; x += 0.2) for (let z = -3.2; z <= 3.2; z += 0.2) if (Math.hypot(x, z) < 2.6) hi = Math.max(hi, heightAt(SPRING.x + x, SPRING.z + z)); gy = hi + 0.3; const l = springLie(old); lie = l.H
-  ctx.spaces.world.platforms.add((x, z) => { const u = x - SPRING.x, v = z - SPRING.z; return u * u + v * v > 27 ? -Infinity : gy + lie(u, v) }); pool.set(SPRING.x, gy + LEVEL, SPRING.z)
+  let hi = -99; for (let x = -3.2; x <= 3.2; x += 0.2) for (let z = -3.2; z <= 3.2; z += 0.2) if (Math.hypot(x, z) < 2.6) hi = Math.max(hi, heightAt(SPRING.x + x, SPRING.z + z)); gy = hi + 0.26; const l = springLie(old); lie = l.H
+  ctx.spaces.world.platforms.add((x, z) => { const u = x - SPRING.x, v = z - SPRING.z; return u * u + v * v > 57 ? -Infinity : gy + lie(u, v) }); pool.set(SPRING.x, gy + LEVEL, SPRING.z)
   const near = () => { const P = ctx.player.position, u = P.x - SPRING.x, v = P.z - SPRING.z; return l.rim(u, v) < 0.75 }
   edge = use(SPRING.x, gy + 0.35, SPRING.z, 2.2, () => !near() || thawing >= 0 ? null : ctx.inventory.count('icicle') ? 'Lay an icicle in the warm water' : S.warm < day() ? 'Warm your paws' : null, () => {
     const P = ctx.player.position, u = P.x - SPRING.x, v = P.z - SPRING.z, r = Math.hypot(u, v) || 1, w = Math.max(0.5, Math.min(1.7, r - 0.9)), p = new THREE.Vector3(SPRING.x + u / r * w, gy + LEVEL, SPRING.z + v / r * w)
@@ -154,7 +154,7 @@ export const snowSystem: System = {
   name: 'gather-snow',
   setup(c) {
     ctx = c; if (!WIDE) return; c.items.register(DEFS.map(d => ({ ...d, build: () => model(d.id), tags: ['snow'] }))); if (!wideReady()) return
-    for (const [x, z, r] of [[LEDGE.x, LEDGE.z, 5], [SPRING.x, SPRING.z, 5.4], [TREE.x, TREE.z, 2]]) { clearGround(x, z, r); removeShrubs(x, z, r + 1) }
+    for (const [x, z, r] of [[LEDGE.x, LEDGE.z, 5], [SPRING.x, SPRING.z, 6], [TREE.x, TREE.z, 2]]) { clearGround(x, z, r); removeShrubs(x, z, r + 1) }
     layLedge(); laySpring(); layTree(); layFrost(); layWoods(); batch = new Batch('gather:snow', true); c.spaces.world.scene.add(batch.group)
     c.save.slice<typeof S>('snow-gather', { save: () => { for (const o of [S.rowan, S.fir]) for (const k in o) if (o[k] <= day()) delete o[k]; return { ...S } }, load: d => { S.tooth = TEETH.map((_, i) => d.tooth?.[i] ?? 0); S.moss = MOSS.map((_, i) => d.moss?.[i] ?? 0); S.tune = d.tune ?? 0; S.warm = d.warm ?? 0; S.thaw = d.thaw ?? 0; S.hung = (d.hung ?? 0) & 31; S.hungDay = d.hungDay ?? 0; S.frost = Array.isArray(d.frost) ? [...d.frost] : []; S.frostDay = d.frostDay ?? 0; S.rowan = { ...d.rowan }; S.fir = { ...d.fir }; birds.fill(null) } })
   },
