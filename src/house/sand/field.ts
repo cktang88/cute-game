@@ -58,11 +58,11 @@ function act(o: Op, d: number, x: number, y: number, z: number, /** how far side
     return smin(d, e, 0.012 + 0.034 * exp(-max(Y, 0) * 22) + 0.012 * soft)
   }
   switch (o.k) {
-    case 'window': { const w = Y < 0.02 ? abs(lx) - 0.026 : hypot(lx, Y - 0.02) - 0.026, e = max(w, -Y - 0.045, abs(lz) - 0.045); return smax(d, -e, 0.007) }
+    case 'window': { const w = Y < 0.025 ? abs(lx) - 0.034 : hypot(lx, Y - 0.025) - 0.034, e = max(w, -Y - 0.055, abs(lz) - 0.065); return smax(d, -e, 0.004) }
     case 'door': { const w = Y < 0.09 ? abs(lx) - 0.052 : hypot(lx, Y - 0.09) - 0.052, e = max(w, -Y + 0.004, abs(lz) - 0.07); return smax(d, -e, 0.008) }
     case 'crenel': return smax(d, -box(lx, Y - 0.03, lz, 0.028, 0.055, 0.12, 0.006), 0.007)
-    case 'line': return smax(d, -(hypot(max(abs(lx) - 0.09, 0), Y, lz) - 0.011), 0.008)
-    case 'scoop': return smax(d, 0.075 - hypot(X, Y, Z), 0.02)
+    case 'line': return smax(d, -(hypot(max(abs(lx) - 0.09, 0), Y, lz) - 0.017), 0.005)
+    case 'scoop': return smax(d, 0.05 - hypot(X, Y, Z), 0.012)
     // the flat of a paw: what stands proud goes in, what is hollow fills a little
     case 'pat': { const q = hypot(X, Z), k = exp(-q * q / 0.0098); return q > 0.19 ? d : max(d, d + (Y + 0.004 - d) * k * (Y > -0.05 ? 1 : 0)) }
     case 'heap': { const q = hypot(X, Z), r = 0.3, t = 0.13 * (0.5 + o.f * 0.5) * max(0, 1 - q / r) ** 1.3; return smin(d, max((Y - t) * 0.8 + noise3(x * 17, y * 17, z * 17) * 0.008 + max(0, q - r) * 0.7, sup - 0.03), 0.05) }
@@ -81,21 +81,31 @@ function along(p: number[], x: number, z: number) { let b = 1e9, g = p[1]; for (
 let drn = 0
 function layDrip(o: Op) { const T = o.f * 0.56 + 0.05; drn = Math.round(26 + 70 * o.f); for (let i = 0; i < drn; i++) { const t = (i + 0.5) / drn, y = t ** 1.15, a = i * 2.4 + hash(o.s + i) * 1.6, w = 0.076 * (1 - y) ** 1.2 * (0.82 + 0.36 * hash(o.s + i * 1.3)); dr[i * 4] = cos(a) * w; dr[i * 4 + 1] = y * T + 0.006; dr[i * 4 + 2] = sin(a) * w; dr[i * 4 + 3] = (0.021 * (1 - y) + 0.0085) * (0.8 + 0.5 * hash(o.s + i * 2.1)) } }
 
-export const HALF = 1.4, LOW = -0.28, TALL = 1.75
+export const HALF = 1.44, LOW = -0.34, TALL = 1.75
+/** The trodden round the castle stands on: inside `PLOT` the beach itself is left out and this is drawn, out to a ragged `RIM`. */
+export const PLOT = 1.26, RIM = 1.4
+/** Its height, from the beach as it was: level in the middle, paw-worn, and running out into the beach at the edge. */
+export function trodden(h: number, x: number, z: number) {
+  const q = hypot(x, z), t = min(1, max(0, (1.2 - q) / 0.32)), k = t * t * (3 - 2 * t); if (!k) return h; let y = h * (1 - k) + noise3(x * 5 + 3, 0.5, z * 5) * 0.011 * k + noise3(x * 14, 2.5, z * 14 + 5) * 0.005 * k
+  // where somebody walked round it while building
+  for (let i = 0; i < 26; i++) { const a = i * 0.2417 * (1 + 0.06 * hash(i)), r = 1.0 + (i % 2 ? 0.055 : -0.055) + 0.05 * (hash(i + 9) - 0.5), dx = x - cos(a) * r, dz = z - sin(a) * r, d2 = dx * dx + dz * dz; if (d2 < 0.02) y -= 0.022 * k * exp(-d2 / 0.0021) - 0.006 * k * exp(-((sqrt(d2) - 0.075) ** 2) / 0.0004) } return y
+}
 const B = 12
 export interface Skin { P: number[]; N: number[]; A: number[]; I: number[] }
 export class Field {
   cell: number; nx: number; ny: number; d: Float32Array; g: Float32Array; ops: Op[] = []; private hot: Uint8Array; private bx: number; private by: number; private skins: (Skin | null)[]; private dirty = new Set<number>()
   /** `ground`: height of the beach round the castle's middle, seen from the middle. */
-  constructor(cell: number, ground: (x: number, z: number) => number, readonly HALF = 1.4, readonly TALL = 1.75) {
+  constructor(cell: number, ground: (x: number, z: number) => number, readonly HALF = 1.4, readonly TALL = 1.75, /** draws the ground it stands on as well */ readonly plot = false) {
     this.cell = cell; this.bx = Math.ceil(HALF * 2 / cell / B); this.by = Math.ceil((TALL - LOW) / cell / B); this.nx = this.bx * B + 1; this.ny = this.by * B + 1
-    this.g = new Float32Array(this.nx * this.nx); for (let k = 0; k < this.nx; k++) for (let i = 0; i < this.nx; i++) this.g[k * this.nx + i] = ground(this.X(i), this.X(k))
-    this.d = new Float32Array(this.nx * this.nx * this.ny); this.hot = new Uint8Array(this.d.length); this.skins = Array(this.bx * this.bx * this.by).fill(null); this.play(0, this.nx - 1, 0, this.ny - 1, 0, this.nx - 1)
+    this.g = new Float32Array(this.nx * this.nx); for (let k = 0; k < this.nx; k++) for (let i = 0; i < this.nx; i++) { const x = this.X(i), z = this.X(k), h = ground(x, z); this.g[k * this.nx + i] = plot ? trodden(h, x, z) : h }
+    this.d = new Float32Array(this.nx * this.nx * this.ny); this.hot = new Uint8Array(this.d.length); this.skins = Array(this.bx * this.bx * this.by).fill(null); this.play(0, this.nx - 1, 0, this.ny - 1, 0, this.nx - 1); if (plot) this.mark(0, this.nx - 1, 0, Math.ceil((0.7 - LOW) / cell), 0, this.nx - 1)
   }
+  /** How high the ground is that it stands on. */
+  ground(x: number, z: number) { const { nx, g } = this, u = min(nx - 1.001, max(0, (x + this.HALF) / this.cell)), w = min(nx - 1.001, max(0, (z + this.HALF) / this.cell)), i = u | 0, k = w | 0, a = u - i, b = w - k, q = k * nx + i; return (g[q] * (1 - a) + g[q + 1] * a) * (1 - b) + (g[q + nx] * (1 - a) + g[q + nx + 1] * a) * b }
   X(i: number) { return i * this.cell - this.HALF } Y(j: number) { return j * this.cell + LOW }
   private play(i0: number, i1: number, j0: number, j1: number, k0: number, k1: number) {
     const { nx, ny, d, g, hot } = this, box: [number, number, number, number, number, number] = [this.X(i0), this.Y(j0), this.X(k0), this.X(i1), this.Y(j1), this.X(k1)]
-    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) { let q = (k * ny + j) * nx + i0; for (let i = i0; i <= i1; i++, q++) { d[q] = this.Y(j) - g[k * nx + i]; hot[q] = 0 } }
+    for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) { let q = (k * ny + j) * nx + i0; for (let i = i0; i <= i1; i++, q++) { d[q] = this.Y(j) - g[k * nx + i]; hot[q] = this.plot && this.X(i) ** 2 + this.X(k) ** 2 < RIM * RIM ? 1 : 0 } }
     before = []; for (const o of this.ops) { if (o.k === 'dig') before.push(o); const r = reach(o); if (r[0] > box[3] || r[3] < box[0] || r[1] > box[4] || r[4] < box[1] || r[2] > box[5] || r[5] < box[2]) continue; if (o.k === 'drip') layDrip(o)
       const a = max(i0, floor((r[0] + this.HALF) / this.cell)), b = min(i1, Math.ceil((r[3] + this.HALF) / this.cell)), c = max(j0, floor((r[1] - LOW) / this.cell)), e = min(j1, Math.ceil((r[4] - LOW) / this.cell)), f = max(k0, floor((r[2] + this.HALF) / this.cell)), h = min(k1, Math.ceil((r[5] + this.HALF) / this.cell))
       const w = b - a + 1, held = isMould(o.k) || o.k === 'drip' || o.k === 'heap', jb = min(ny - 1, max(0, Math.round((o.y - 0.03 - LOW) / this.cell))), sup = new Float32Array(held ? w * (h - f + 1) : 0); if (held) for (let k = f; k <= h; k++) for (let i = a; i <= b; i++) sup[(k - f) * w + i - a] = d[(k * ny + jb) * nx + i]
@@ -152,8 +162,6 @@ export class Field {
       if (v !== d[q + 1] < 0) quad(o - S - S * S, o - S * S, o, o - S, !v); if (v !== d[q + sy] < 0) quad(o - 1 - S * S, o - 1, o, o - S * S, !v); if (v !== d[q + sz] < 0) quad(o - 1 - S, o - S, o, o - 1, !v) }
     return I.length ? { P, N, A, I } : null
   }
-  /** Where the beach itself has to make way for a trench: 255 dug out, 0 untouched, half at the edge. One value a column. */
-  holes(): Uint8Array | null { if (!this.ops.some(o => o.k === 'dig')) return null; const { nx } = this, o = new Uint8Array(nx * nx); for (let k = 0; k < nx; k++) for (let i = 0; i < nx; i++) { const x = this.X(i), z = this.X(k); o[k * nx + i] = max(0, min(255, 127.5 + this.at(x, this.g[k * nx + i] - 0.028, z) / this.cell * 110)) } return o }
   /** All bricks in one piece. */
   gather() { let v = 0, n = 0; for (const s of this.skins) if (s) { v += s.P.length / 3; n += s.I.length } const P = new Float32Array(v * 3), N = new Float32Array(v * 3), A = new Float32Array(v * 2), I = new Uint32Array(n); let a = 0, b = 0; for (const s of this.skins) if (s) { P.set(s.P, a * 3); N.set(s.N, a * 3); A.set(s.A, a * 2); for (let i = 0; i < s.I.length; i++) I[b + i] = s.I[i] + a; a += s.P.length / 3; b += s.I.length } return { P, N, A, I } }
 }

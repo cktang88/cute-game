@@ -23,7 +23,7 @@ async function go(q) { // stands where its prompt shows
   } return false
 }
 async function free(q, how) {
-  let s, n = 0, calm = 0; for (; n < (s?.carried ? 110 : 40) && calm < 2; n++) { s = await st(); if (!busy(s)) { calm++; await sleep(200); continue } calm = 0; if (s.opts) { await sleep(450); await KB.press(String(s.opts), { delay: 60 }) } else if (s.carried && !s.locks.length && !s.panel) await KB.press(n % 4 === 3 ? 'Space' : 'e', { delay: 60 }) /* the bar says which; E twice gets up */; else await KB.press('Escape', { delay: 60 }); await sleep(320) }
+  let s, n = 0, calm = 0; for (let most = 40; n < most && calm < 2; n++) { s = await st(); if (s.carried) most = Math.min(150, n + 40) /* a ride has its own length: count from its end */; if (!busy(s)) { calm++; await sleep(200); continue } calm = 0; if (s.opts) { await sleep(450); await KB.press(String(s.opts), { delay: 60 }) } else if (s.carried && !s.locks.length && !s.panel) await KB.press(n % 4 === 3 ? 'Space' : 'e', { delay: 60 }) /* the bar says which; E twice gets up */; else await KB.press('Escape', { delay: 60 }); await sleep(320) }
   if (calm < 2) return fail(q, how, (s.talk || s.locks.includes('dialogue') ? `held by a talk with ${await p.evaluate(() => document.querySelector('.dlg .who, .dlg b')?.textContent ?? 'somebody')}: ` : 'never lets go ') + JSON.stringify(s)), false
   await sleep(700); s = await st(); if (s.panel === 'pause') { await KB.press('Escape'); await sleep(300); s = await st() }
   if (busy(s)) { await sleep(2500); s = await st(); if (busy(s)) return free(q, how + ', and again') }
