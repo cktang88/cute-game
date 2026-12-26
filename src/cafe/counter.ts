@@ -37,7 +37,7 @@ const ahead = (dt: number, here = false) => { if (!queue?.length || held || here
 export const counterTick = (dt: number) => { if (frame) frame(dt); else ahead(dt) }
 export interface Hand { /** pointer, -1..1 across the picture */ x: number; y: number; down: boolean; second: boolean; /** Space or Shift */ key: boolean; space: boolean; shift: boolean; touch: boolean }
 /** An order: whose, in their words, and whether there is milk in it. */
-export interface Want { who?: string; say?: string; milk?: boolean }
+export interface Want { who?: string; say?: string; milk?: boolean; /** it still has to be put together in a glass */ glass?: boolean }
 export type Picture = 'cup' | 'bar' | 'bowl' | 'dough' | 'tart' | 'glass' | 'macro'
 export interface Step<T> { /** which picture is up */ on: Picture; tick(dt: number, w: number, h: number): void; keys?(e: KeyboardEvent, down: boolean): boolean; end?(): void; done: Promise<T> }
 export interface Counter {
@@ -53,6 +53,7 @@ export function getCup(ctx: Ctx, make = true) { if (!stage && !make) return null
 /** nobody is at the counter */
 export const idle = () => !frame
 /** Lays out the counter. `gone` is called when it is put away, however that happens. */
+/** the last button of a thing that is ready */ const FINAL = new Set(['Serve it', 'Set it down', 'As it is', 'Put it on the shelf', 'Put it out', 'Put them out'])
 export function openCounter(ctx: Ctx, title: string, gone: () => void, want: Want | null = null): Counter {
   if (!styled) { const s = h('style'); s.textContent = CSS; document.head.append(s); styled = true }
   const cup = getCup(ctx), el = cup.r.domElement, root = Object.assign(h('div', 'cf wait'), { tabIndex: -1 }), say = h('div', 'cf-say'), line = h('div', 'words'), btns = h('div', 'cf-btns'), top = h('div', 'cf-top'), rail = h('div', 'cf-rail'), hint = h('div', 'cf-w'); say.append(line, btns); root.dataset.focus = ''; hint.innerHTML = W; root.append(el, say, top, rail, hint); if (want?.say) { const n = h('div', 'cf-slip'); n.append(h('b', '', want.who ?? ''), h('div', '', want.say)); root.append(n) }
@@ -79,6 +80,6 @@ export function openCounter(ctx: Ctx, title: string, gone: () => void, want: Wan
     /* frames that come slowly must not make the coffee slow: the time that really went by is played in small steps, and only the last one is drawn */
     let n = !LIVE || C.blind ? 1 : Math.max(1, Math.min(8, Math.round(gone / 0.05))); const was = turn; for (; n > 1 && step && turn === was; n--) { C.blind = true; paw(0.05); step.tick(0.05, w, hh); C.blind = false; C.time += 0.05 } if (step && turn === was) { const d = Math.min(dt, 0.05); paw(d); step.tick(d, w, hh); C.time += d }
     seenDown = seenKey = true; if (offDown) hand.down = offDown = false; if (offKey) hand.key = offKey = false }
-  ctx.ui.open({ id: 'cafe', title, element: root, width: 'full', keys: keyed, onClose: () => { shut = true; ctx.audio.scene(null); step?.end?.(); step = null; frame = null; removeEventListener('keyup', ku); removeEventListener('blur', away); for (const [t, f] of on) el.removeEventListener(t, f as EventListener); gone() } })
+  ctx.ui.open({ id: 'cafe', title, element: root, width: 'full', keys: keyed, onClose: () => { /* made and standing there: putting the counter away hands it over, it does not pour it out */ const last = btns.lastElementChild as HTMLElement | null; if (last && FINAL.has(last.textContent ?? '')) last.click(); shut = true; ctx.audio.scene(null); step?.end?.(); step = null; frame = null; removeEventListener('keyup', ku); removeEventListener('blur', away); for (const [t, f] of on) el.removeEventListener(t, f as EventListener); /* a moment later, so that what was just finished has arrived */ setTimeout(gone) } })
   return C
 }

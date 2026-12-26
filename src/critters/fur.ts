@@ -33,7 +33,7 @@ export const indoors = { value: 0 }
 export function createFurUniforms() {
   return {
     uBase: { value: new THREE.Color() }, uBelly: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() }, uDark: { value: new THREE.Color() },
-    uMaskTex: { value: null as THREE.Texture | null }, uStrand: { value: strandTexture() as THREE.Texture }, uHeadC: { value: new THREE.Vector3() },
+    uMaskTex: { value: null as THREE.Texture | null }, uStrand: { value: strandTexture() as THREE.Texture }, uHeadC: { value: new THREE.Vector3() }, /** where the toes of a paw begin, the height of the middle one, half its width; 0 for wings and hooves */ uToe: { value: new THREE.Vector3() },
     uShells: { value: 0 }, uFluff: { value: 1 }, uDens: { value: 9 }, uWet: { value: 0 }, uLag: { value: new THREE.Vector3() }, uPattern: { value: 0 }, uSkin: { value: 0 }, /** a breath blown up into the fringe */ uPuff: { value: 0 }, uTime: uniforms.uTime, uEyeP: { value: new THREE.Vector4(0, 9, 0, 0.05) }, /** brow: raise, tilt (inner end up), strength, how pale */ /** one brow above the other, thickness */ uBrowP: { value: new THREE.Vector2(0, 1) }, uBrow: { value: new THREE.Vector4() }, /** locks widen as their number drops */ uLockW: { value: 1 }, /** scarf (0 or 1); bag (0 none, 1 satchel, 2 on the back) */ uWrap: { value: new THREE.Vector2() }, /** cheek apple (x mirrored), and how far a smile lifts it */ uCheek: { value: new THREE.Vector3() }, uSmile: { value: 0 }, uBlush: { value: CUTE.blush }, /** height, radius of a hat pressing the crown down (radius 0: none) */ uHat: { value: new THREE.Vector2(9, 0) },
     uSunDirW: uniforms.uSunDir, uIndoor: indoors, uNight: uniforms.uNight,
   }
@@ -63,7 +63,7 @@ attribute vec2 aStrip; attribute vec4 aRnd; uniform float uTime, uLockW; varying
 #endif
 `
 const FRAG = /* glsl */`
-uniform vec3 uBase, uBelly, uAccent, uDark, uHeadC, uSunDirW; uniform sampler2D uMaskTex; uniform highp sampler3D uStrand;
+uniform vec3 uBase, uBelly, uAccent, uDark, uHeadC, uSunDirW, uToe; uniform sampler2D uMaskTex; uniform highp sampler3D uStrand;
 uniform float uShells, uDens, uWet, uPattern, uSkin, uFluff, uIndoor, uNight; varying float vPress;
 varying vec3 vP; varying vec4 vMask; varying float vH; varying float vLen; varying vec3 vCb;
 #ifdef LOCKS
@@ -125,7 +125,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
         vec3 fine = vec3(texture(uStrand, vP * uDens * .42).ba, .5) - .5;
         vec4 st = texture(uStrand, vP * uDens + (clump * 1.9 + fine * .8) * vH * (.55 + 1.2 * uWet), -.7);
         // locks: hairs lean into tapering tufts a couple of centimetres across, which is what still reads from ten metres away
-        vec3 lp = vP * uDens * .37 + clump * .22; lp -= vCb * dot(lp, vCb) * mix(.6, .1, vMask.a); float lock = texture(uStrand, lp + .13).r, lockL = smoothstep(.0, .7, lock); lockL = mix(lockL, .75, step(vLen, .012));
+        vec3 lp = vP * uDens * .37 + clump * .22; lp -= vCb * dot(lp, vCb) * mix(.6, .1, vMask.a); float lock = texture(uStrand, lp + .13).r, lockL = smoothstep(.0, .7, lock); lockL = mix(lockL, .75, step(vLen, .012) * step(.5, vMask.a)); /* the muzzle is smooth; paws are not */
         // and big soft tufts over those. Far off, single hairs blur into one felt surface, so the locks and tufts take over the outline and the shading
         vec3 tq = vP * uDens * .145 + clump * .14; tq -= vCb * dot(tq, vCb) * mix(.35, .05, vMask.a); float tuft = smoothstep(.08, .7, texture(uStrand, tq + .31).r), far = smoothstep(.35, 1.5, length(fwidth(vP)) * uDens * 10.) * smoothstep(.012, .024, vLen);
         float cut = (.62 + .42 * lockL) * mix(1., .8 + .24 * tuft, smoothstep(.014, .03, vLen)); cut = mix(cut, .42 + .38 * lockL + .26 * tuft, far * .8);
@@ -153,7 +153,7 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           #else
             float ao = uShells > .5 ? mix(.76, 1.04, smoothstep(0., .7, vS)) : .92;
           #endif
-          ao = mix(1., ao, smoothstep(.002, .012, vLen));
+          ao = mix(1., ao, smoothstep(.002, .012, vLen)); fc *= mix(1., .84 + .32 * st.g, step(vMask.a, .5) * smoothstep(.016, .01, vLen)); /* short hair casts hardly a shadow, so hair and hair differ in tone */
           fc *= mix(ao, 1., .25 * lum); fc *= mix(1., .97 + .05 * lockL, smoothstep(.006, .02, vLen)); fc *= mix(1., (.95 + .08 * lockL) * (.97 + .05 * tuft), far); fc = mix(fc, fc * 1.3 + vec3(.05, .036, .02), far * tuft * lockL * vS * .3); fc = mix(fc, fc * 1.16 + vec3(.034, .028, .022), smoothstep(.35, .95, vS));
           fc *= 1. - .08 * smoothstep(.45, .95, lum) * (1.5 - st.g); fc *= 1. - .5 * uWet; { float bk = vMask.a * smoothstep(.06, -.1, vP.z); fc *= mix(vec3(1.), vec3(.74, .64, .62), bk * smoothstep(.94, .7, vP.y) * (1. - smoothstep(.3, .6, lum))); } // the nape sits in the head's own shade
           fc *= mix(vec3(1.), vec3(.88, .82, .73), smoothstep(.32, .75, lum) * (.55 + .45 * vS)); // pale hair is cream, and its tips keep their shading in full sun
@@ -164,6 +164,9 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           float s = smoothstep(1.3, .5, length(q / vec2(R * .62, R * .3 * uBrowP.y)) + (st.g - .5) * .2 + (st.b - .5) * .15) * min(1., uBrow.z * 1.45);
           fc = mix(fc, uBrow.w > .5 ? vec3(.8, .72, .6) : dot(fc, vec3(.3, .6, .1)) < .09 ? fc * 1.6 + .015 : fc * mix(vec3(.36, .33, .33), vec3(.42, .27, .19), smoothstep(.12, .45, 1. - fc.b / max(fc.r, .01))), s * (uBrow.w < -1.5 ? 0. : uBrow.w < -.5 ? .38 : .88)); }
         if (vMask.a > .5 && vP.z > 0.) { vec2 bq = (vec2(abs(vP.x), vP.y) - uCheek.xy - vec2(uEyeP.w * .62, -uEyeP.w * .02)) / vec2(uEyeP.w * .95, uEyeP.w * .62) / (1. - .22 * uSkin); float bl = uBlush * (1. + .5 * uSkin) * smoothstep(.02, .16, dot(fc, vec3(.3, .6, .1))) * mix(smoothstep(1.25, .1, length(bq)), smoothstep(1.15, .3, length(bq)), uSkin); fc = mix(fc, vec3(dot(fc, vec3(.3, .6, .1))) * mix(vec3(1.55, .72, .66), vec3(.9, .4, .42), uSkin) + vec3(.1, .012, .02) + uSkin * vec3(.4, .1, .14), min(.82, bl * (1. + .6 * uSkin))); }
+        if (uToe.z > 0. && vMask.a < .3 && vP.z > -.1) { // the grooves between the toes, soft and drawn to a point up the paw
+          float u = (abs(vP.x) - uToe.x) / uToe.z, v = abs(abs(vP.y - uToe.y) / uToe.z - 1. - .12 * max(u, 0.)) + (st.g - .5) * .14;
+          fc *= mix(vec3(1.), vec3(.4, .31, .3), .72 * smoothstep(.0, .9, u) * smoothstep(mix(.16, .44, smoothstep(0., 1.4, u)), .02, v)); }
         fc *= mix(vec3(1.), vec3(.42, .36, .36), smoothstep(.1, .95, vPress)); // the shade under what is worn
         diffuseColor.rgb = fc;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(.84, .7, vH), uSkin > .5 ? .56 : .3, max(uSkin * .85, uWet * .8));')
@@ -199,6 +202,6 @@ export function furMaterial(u: FurUniforms, shells: boolean, locks = false) {
           { float n = uNight * (1. - uIndoor), l = dot(outgoingLight, vec3(.3, .6, .1)); outgoingLight = mix(outgoingLight, mix(vec3(l) * vec3(.95, 1., 1.15), outgoingLight, .93) * mix(.74, .55, smoothstep(.12, .5, l)), n); } } // at night a coat sinks with the grass round it, bright hair most
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-fur64-' + shells + locks
+  m.customProgramCacheKey = () => 'critter-fur68-' + shells + locks
   return m
 }

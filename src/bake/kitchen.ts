@@ -12,6 +12,7 @@ import { ext, home, toWorld } from '../house/home.ts'
 import { oven } from '../house/oven.ts'
 import { room } from '../house/plan.ts'
 import { btn, cap, el, esc } from '../ui/dom.ts'
+import { focusables } from '../ui/panels.ts'
 import { lazyIcon } from '../ui/journal.ts'
 import { buns, flat, jam, knead, loaf, plait, pie } from './board/hands.ts'
 import { lookOf } from './looks.ts'
@@ -39,7 +40,9 @@ function finish(c: Ctx, r: Recipe, fills: string[], tone: Tone, note = '', n = m
   const id = encode(r.id, fills, tone), first = !B.made[r.id]; B.made[r.id] = (B.made[r.id] ?? 0) + r.makes * n; B.last[r.id] = { tone, fills: [...fills] }; c.inventory.add(id, r.makes * n); c.events.emit('craft', { id }); const name = c.items.get(id).name
   if (learn(r.id)) c.ui.toast('Nobody showed you that one. It is yours now.', { title: `You have invented ${name.toLowerCase()}`, icon: id, kind: 'good' }); else c.ui.toast(first ? `${name}. The first of its kind from this kitchen` : n > 1 ? `${name}, a tray of ${WORD[n]}` : note || name, { icon: c.items.icon(id), kind: 'good' })
 }
-async function byHand<T>(title: string, c: Ctx, f: (k: ReturnType<typeof openCounter>) => Promise<T>) { if (busy) return null; busy = true; let out: T | null = null; await new Promise<void>(res => { const k = openCounter(c, title, res); void f(k).then(v => { out = v; k.close() }) }); busy = false; return out as T | null }
+/** Space is the paw. Enter presses the main button without having to be walked to it first. */
+function enters(k: ReturnType<typeof openCounter>) { const run = k.run; k.run = f => run(c => { const s = f(c), own = s.keys; s.keys = (e, down) => { if (own?.call(s, e, down)) return true; if (!down || !/Enter$/.test(e.code) || k.root.contains(document.activeElement) && document.activeElement instanceof HTMLButtonElement) return false; const b = k.root.querySelector<HTMLButtonElement>('.cf-btns .main'); if (!b) return false; if (!e.repeat) b.click(); return true }; return s }); return k }
+async function byHand<T>(title: string, c: Ctx, f: (k: ReturnType<typeof openCounter>) => Promise<T>) { if (busy) return null; busy = true; let out: T | null = null; await new Promise<void>(res => { const k = enters(openCounter(c, title, res)); void f(k).then(v => { out = v; k.close() }) }); /* a step that was finished when it was closed still hands it over */ await new Promise(r => setTimeout(r)); busy = false; return out as T | null }
 /** Dough from the bag to under the cloth. Nothing is taken until it is covered. */
 async function mix(c: Ctx, r: Recipe, fills: string[]) {
   const w = await byHand(cap(r.name), c, k => k.run(knead(r.id === 'walnutbread' && fills[0] ? filling(fills[0])!.word.toLowerCase() + 's' : ''))); if (w === null) return
@@ -55,10 +58,10 @@ function again(c: Ctx, r: Recipe) {
 function bakeAgain(c: Ctx, d: Dough) { const r = recipe(d.r)!, l = B.last[d.r]; if (!l || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); c.audio.play('ting', { volume: 0.7 }); finish(c, r, d.fills, l.tone, '', d.n ?? 1); c.save.write(); openKitchen(c) }
 /** How many, and the same again. */
 function trayRow(c: Ctx, r: Recipe, asleep: boolean) {
-  const row = el('div', 'row'), l = B.last[r.id]; for (const n of [1, 2, 3]) { const b = btn(String(n), () => { tray[r.id] = n; const y = document.querySelector('.panel .scroll')?.scrollTop ?? 0; openKitchen(c); const s = document.querySelector('.panel .scroll'); if (s) s.scrollTop = y; document.querySelector<HTMLElement>(`[data-tray="${r.id}${n}"]`)?.focus({ preventScroll: true }) }, many(r) === n ? 'btn main' : 'btn'); b.dataset.tray = r.id + n; b.setAttribute('aria-pressed', String(many(r) === n)); b.setAttribute('aria-label', `${cap(WORD[n])} at once`); row.append(b) }
+  const row = el('div', 'row'), l = B.last[r.id]; for (const n of [1, 2, 3]) { const b = btn(String(n), () => { tray[r.id] = n; openKitchen(c) }, many(r) === n ? 'btn main' : 'btn'); b.dataset.tray = r.id + n; b.setAttribute('aria-pressed', String(many(r) === n)); b.setAttribute('aria-label', `${cap(WORD[n])} at once`); row.append(b) }
   if (l) { const b = btn(l.fills.length ? `Same again: ${c.items.get(encode(r.id, l.fills, l.tone)).name.toLowerCase()}` : 'Same again', () => again(c, r), 'btn'); b.disabled = asleep || !enough(c, r) || l.fills.some(f => c.inventory.count(f) < per(r, l.fills.length)); b.style.cssText = 'white-space:normal;flex:1 1 100%;max-width:100%'; row.style.flexWrap = 'wrap'; row.append(b) } return row
 }
-async function makeTart(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Tart', c, k => k.run(tart(plain(fills[0])))); if (!o) return; spend(c, r, fills); finish(c, r, fills, 'g', o.note) }
+async function makeTart(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Tart', c, k => k.run(q => { const s = tart(plain(fills[0]))(q), end = s.end; /* closed on the last picture: it is made, and it is yours */ s.end = () => { const b = q.root.querySelector<HTMLButtonElement>('.cf-btns .main'); if (b?.textContent === 'Put it out') b.click(); end?.call(s) }; return s })); if (!o) return; spend(c, r, fills); finish(c, r, fills, 'g', o.note) }
 async function makePie(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Pie', c, k => k.run(pie(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 async function makeJam(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Jam', c, k => k.run(jam(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 /** No yeast, no waiting: mixed, shaped and baked in one go. */
@@ -85,6 +88,7 @@ function flourCard(c: Ctx) {
 }
 /** The range is a range too: whatever else can be done at it has its button here, so that one word at the stove is enough. */
 function alsoHere(c: Ctx) { const row = el('div', 'row'); for (const i of c.interactables) { if (i === spot || i.space !== 'house' || Math.hypot(i.position.x - spot.position.x, i.position.z - spot.position.z) > 1.1) continue; const t = i.prompt(); if (t && /fire|kettle/i.test(t)) row.append(btn(esc(t), () => { c.ui.close('bake'); i.interact() }, 'btn quiet')) } return row }
+let page: HTMLElement | null = null
 /** What is on the table, what could be, and what it would take. */
 export function openKitchen(c: Ctx) {
   const root = el('div', 'col scroll'), pic = (id: string, cls = 'cell') => { const b = btn('<img alt="">', () => {}, cls); lazyIcon(b.querySelector('img')!, id); b.dataset.cat = c.items.get(id).category; b.title = c.items.get(id).name; b.setAttribute('aria-label', b.title); return b }
@@ -107,7 +111,10 @@ export function openKitchen(c: Ctx) {
     if (!ok) k.append(el('p', 'soft', Object.entries(r.needs).filter(([i, n]) => count(c, i) < n * many(r)).map(([i]) => WHERE[i] ?? '').join(' '))); const f1 = B.first['bk_' + r.id]; if (f1) k.append(el('p', 'soft', `The first went to ${esc(f1.who)}, for ${f1.for} petals.`)); if (B.made[r.id]) k.append(trayRow(c, r, r.id === 'sourdough' && !awake(c))); root.append(k)
   }
   if (!B.jar && !flour(c)) root.append(jarCard(c)); const also = alsoHere(c); if (also.childElementCount) root.append(also); root.append(...locked)
-  c.ui.open({ id: 'bake', title: 'Baking', element: root, width: 'narrow', side: 'right' })
+  /* drawn again after a press: the same place on the page, and the paw on the same button. The page before it is still fading out, so it is asked first and by name */
+  const old = c.ui.openPanel === 'bake' ? page : null, place = old?.closest('.panel-body')?.scrollTop ?? 0, key = (e: Element | null) => e instanceof HTMLElement ? e.dataset.tray ?? `${e.closest('.card')?.querySelector('.h2')?.textContent}|${e.textContent}` : '', had = old?.contains(document.activeElement) ? document.activeElement as HTMLElement : null, was = key(had), nth = old && had ? focusables(old).indexOf(had) : -1
+  c.ui.open({ id: 'bake', title: 'Baking', element: root, width: 'narrow', side: 'right' }); page = root
+  if (old) { root.closest('.panel-body')!.scrollTop = place; if (had) { const l = focusables(root); (l.find(b => key(b) === was) ?? l[Math.min(nth, l.length - 1)])?.focus({ preventScroll: true }) } }
 }
 /** The range always says "Bake something": a stove that says nothing is a stove with nothing in it (a blind player gave up here). What is missing is on the page. */
 export function kitchenTick(c: Ctx) {

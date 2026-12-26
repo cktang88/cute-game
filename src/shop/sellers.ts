@@ -7,7 +7,7 @@ import { DETAIL_INFO, FORM_INFO, type Detail, type Form } from './jewelry/spec.t
 import { style } from './jewelry/bench.ts'
 import { demand, demandNote, noteSale, table } from './market.ts'
 import { forSale, sendFor } from './after.ts'
-import { did, h, S, warm } from './state.ts'
+import { afford, did, h, S, warm } from './state.ts'
 import { reward, sample, services } from './talk.ts'
 const CSS = `.shop-ware { display: grid; grid-template-columns: 58px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1.25px solid var(--line) } .shop-ware .cell { width: 58px } .shop-ware p { font-size: 15px; line-height: 1.25 } .shop-ware .btn { min-width: 84px }
 .shop-deal { display: flex; flex-direction: column; gap: 4px } .shop-deal .shop-ware .btns { display: flex; gap: 6px } .shop-deal .count { font-weight: 700; color: var(--ink-faint); font-size: 14px }
@@ -33,20 +33,20 @@ export function openSeller(ctx: Ctx) {
     e.replaceChildren(purse(ctx))
     for (const w of stockOf(ctx)) {
       const d = ctx.items.get(w.id), b = h('button', 'btn small'); b.append(price(w.cost)); b.disabled = w.n < 1 || ctx.inventory.petals < w.cost; b.setAttribute('aria-label', `Buy ${d.name} for ${w.cost}`)
-      b.onclick = () => { ctx.inventory.petals -= w.cost; S.seller.sold[w.id] = (S.seller.sold[w.id] ?? 0) + 1; ctx.inventory.add(w.id); ctx.audio.play('coin'); warm('nettle', 0.15); if (d.category === 'seed') did('seeds'); draw(e) }
+      b.onclick = () => { if (stockOf(ctx).find(q => q.id === w.id)?.n !== w.n || w.n < 1 || !afford(ctx, w.cost)) return; S.seller.sold[w.id] = (S.seller.sold[w.id] ?? 0) + 1; ctx.inventory.add(w.id); ctx.audio.play('coin'); warm('nettle', 0.15); if (d.category === 'seed') did('seeds'); draw(e) }
       e.append(h('div', 'shop-ware', '', [cell(ctx, w.id), h('div', '', '', [h('div', 'h2', d.name), h('p', 'soft', w.n < 1 ? 'Gone. She is pretending not to mind.' : d.growsInto && d.category !== 'fruit' ? `${d.desc} Good to plant.` : d.desc)]), b]))
     }
     for (const x of forSale()) {
-      const b = h('button', 'btn small'); b.append(price(x.cost)); b.disabled = ctx.inventory.petals < x.cost; b.setAttribute('aria-label', `Send for ${x.name.toLowerCase()}, ${x.cost} petals`); b.onclick = () => { ctx.inventory.petals -= x.cost; sendFor(ctx, x.id); ctx.audio.play('coin'); draw(e) }
+      const b = h('button', 'btn small'); b.append(price(x.cost)); b.disabled = ctx.inventory.petals < x.cost; b.setAttribute('aria-label', `Send for ${x.name.toLowerCase()}, ${x.cost} petals`); b.onclick = () => { if (!forSale().includes(x) || !afford(ctx, x.cost)) return; sendFor(ctx, x.id); ctx.audio.play('coin'); draw(e) }
       const i = h('div', 'cell'); i.innerHTML = uiIcon(x.id === 'sign' ? 'home' : 'journal'); e.append(h('div', 'shop-ware', '', [i, h('div', '', '', [h('div', 'h2', x.name), h('p', 'soft', x.note)]), b]))
     }
     for (const c of CARDS) {
       if (c.form && S.forms.includes(c.form) || c.detail && S.details.includes(c.detail)) continue
-      const b = h('button', 'btn small'); b.append(price(c.cost)); b.disabled = ctx.inventory.petals < c.cost; b.onclick = () => { ctx.inventory.petals -= c.cost; reward(ctx, null, { form: c.form, detail: c.detail }); draw(e) }
+      const b = h('button', 'btn small'); b.append(price(c.cost)); b.disabled = ctx.inventory.petals < c.cost; b.onclick = () => { if (c.form && S.forms.includes(c.form) || c.detail && S.details.includes(c.detail) || !afford(ctx, c.cost)) return; reward(ctx, null, { form: c.form, detail: c.detail }); draw(e) }
       const i = cell(ctx, sample(c.form, c.detail)); e.append(h('div', 'shop-ware', '', [i, h('div', '', '', [h('div', 'h2', c.form ? `How to make ${FORM_INFO[c.form].label.toLowerCase().replace(/^(?=[aeiou])/, "an ").replace(/^(?!an )/, "a ")}` : `The ${DETAIL_INFO[c.detail!].label.toLowerCase()} pattern, for jewelry`), h('p', 'soft', c.note)]), b]))
     }
     for (const c of designCards(ctx.clock.day)) {
-      const b = h('button', 'btn small'); b.append(price(c.cost)); b.disabled = ctx.inventory.petals < c.cost; b.onclick = () => { ctx.inventory.petals -= c.cost; reward(ctx, null, { design: c.key }); draw(e) }
+      const b = h('button', 'btn small'); b.append(price(c.cost)); b.disabled = ctx.inventory.petals < c.cost; b.onclick = () => { if (S.designs.includes(c.key) || !afford(ctx, c.cost)) return; reward(ctx, null, { design: c.key }); draw(e) }
       e.append(h('div', 'shop-ware', '', [cell(ctx, designSample(c.form, c.d.id)), h('div', '', '', [h('div', 'h2', `A drawing: ${c.d.label.toLowerCase()}, for ${c.form === 'earrings' ? 'the ears' : FORM_INFO[c.form].label.toLowerCase().replace(/^(?=[aeiou])/, 'an ').replace(/^(?!an )/, 'a ')}`), h('p', 'soft', c.d.note)]), b]))
     }
   }
