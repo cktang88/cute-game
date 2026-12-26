@@ -92,7 +92,7 @@ export function crabCave(ctx: Ctx) {
   const hb = new Batch(8905); for (let i = 0; i < 6; i++) { const h = hook(i); float(hb, i, h[0], h[1] - SIZE[i] - .1, h[2], .7) } const hung = hb.mesh(uber); mp.attach(hung); const green = [0, 2, 4, 5].map(i => { const h = hook(i); return mp.lamp(h[0], h[1] - .3, h[2], '#5fd69a', .6 + SIZE[i] * 2, i === 4 ? .8 : 0) })
   const hang = mp.use(.05, ends[0][1] + 1, 0, 2.2, () => is('floats') && !is('home') ? 'Hang up the five floats' : is('home') ? 'Look at the six floats' : 'Look at the empty hooks', () => {
     if (!is('floats')) { say('A line with six hooks, and nothing on it. The rope is worn bright where something round used to hang.'); return }
-    if (is('home')) { say('Smallest to largest. He puts them back how he likes them, and in the morning they are in order.'); return }
+    if (is('home')) { say('Six green floats, smallest to largest. On the board underneath there are some very small wet tracks.'); return }
     hung.visible = true; ctx.audio.play('place'); reward(ctx, 'cf-home', 'ks-float', mp.world(0, ends[0][1] + 1.6, 0), 'Five, and then a sixth is hanging there as well. "Had it in the window. So they\'d know the house."', true) }, .6); mp.finish()
   // ---- on somebody's back, from the cave to the river
   const nb = new Batch(8906); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; float(nb, i, Math.cos(a) * .19, Math.sin(a) * .17, -.05 * (i % 2)) } const net = nb.mesh(uber), all = new Place(ctx, 'floats carried', 0, 0, 8907, 1e9, 1e9); all.attach(net); net.scale.setScalar(.72); net.visible = false
@@ -120,8 +120,8 @@ export function crabCave(ctx: Ctx) {
 
   // ---- what to do, in words
   leads.add({ id: 'floats', title: 'A row of lamps, by size', status: () => is('home') ? 'done' : is('seen') || is('put') || is('floats') || is('ledge') ? 'open' : 'hidden', at: () => ({ x: 338, z: 591 }), steps: (): Step[] => { const M0 = { x: 53.4, z: 107.4 }, IN = { x: CX, z: CZ }, OUT = { x: row.x1, z: row.z1 }; return [
-    { text: 'Put a light down by the crabs', done: is('put') || is('cave'), at: c.held ? OUT : { x: CX + JX, z: CZ + JZ } }, { text: 'Follow the row after dark', done: is('cave'), at: OUT }, { text: 'Put your own light out', done: is('dark'), at: IN },
-    { text: 'Leave a light for the five floats', done: is('gift'), at: IN }, { text: 'Take the five floats', done: is('floats'), at: IN }, { text: 'Take the floats to Marlow', done: is('home'), at: M0 }] } })
+    { text: 'Put a light down by the crabs', done: is('put') || is('cave'), at: c.held ? OUT : { x: CX + JX, z: CZ + JZ } }, { text: 'Follow the row after dark', done: is('cave'), at: OUT }, { text: 'Let the cave go dark', done: is('dark'), at: IN },
+    { text: 'Give the crabs a light to look at', done: is('gift'), at: IN }, { text: 'Take the five floats', done: is('floats'), at: IN }, { text: 'Take the floats to Marlow', done: is('home'), at: M0 }] } })
   const from = () => p.world(...((q => [q[0], G + 3, q[1]]) (at(M, 6.5)) as P3)), parts: Part[] = [
     use(poolUse, () => is('cave') && !is('dark') && night(), 'There is a black pool at the back of the cave. As long as anything shines on it, it is only water. Let it be dark for a while.'),
     { ...use(ledge, () => is('dark') && !is('gift'), () => c.held ? 'Put your light down somewhere in the cave, away from the ledge. The crabs will all look at it.' : 'Five green floats lie on the ledge, and the crabs watch them. Ask a crab for its light, and put it down again for them to look at.'), go: undefined }, use(ledge, () => is('gift') && !is('floats'), 'Nobody is minding the ledge now. Take the five green floats.')]

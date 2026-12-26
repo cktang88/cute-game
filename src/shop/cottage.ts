@@ -75,7 +75,7 @@ async function meet(b: Body) {
   if (has('mi-half') && !has('mi-whole')) { const H = HALF[known() ? 'known' : 'new'], a = H.ask[await speak(c, b, H.say, H.ask.map(q => q[0]))]; warm('dorrit', a[2] ?? 3); did('mi-whole'); await speak(c, b, [...a[1], ...H.then]); leads.refresh(); if (!has('mi-letter')) { setTimeout(() => { if (!c.ui.openPanel) showMap(true) }, 700); return } }
   if (!has('mi-letter') || has('mi-done')) return
   const a = LETTER.ask[await speak(c, b, LETTER.say, LETTER.ask.map(q => q[0]))]; warm('dorrit', a[2] ?? 3); await speak(c, b, a[1]); await speak(c, b, LETTER.read.map(s => `"${s}"`))
-  const e = LETTER.then[await speak(c, b, LETTER.after, LETTER.then.map(q => q[0]))]; did('mi-done'); warm('dorrit', e[2] ?? 3); show(); leads.refresh(); c.save.write(); const g = gift('bow'); await speak(c, b, [...e[1], ...(g?.say ?? []), LETTER.last]); if (g) reward(c, b, { design: g.design })
+  const T = [LETTER.then[AT.some((_, i) => has('mi-s' + i)) || has('mi-pell') ? 0 : 1], LETTER.then[2]], e = T[await speak(c, b, LETTER.after, T.map(q => q[0]))]; did('mi-done'); warm('dorrit', e[2] ?? 3); show(); leads.refresh(); c.save.write(); const g = gift('bow'); await speak(c, b, [...e[1], ...(g?.say ?? []), LETTER.last]); if (g) reward(c, b, { design: g.design })
 }
 export const sits = () => has('mi-done')
 /** It is a long way for a walk nobody sees: she comes along the last of the road when you are at the cottage, and is simply there when you are not. */
@@ -98,7 +98,7 @@ export function setupCottage(ctx: Ctx) {
   // on the bench she speaks of nothing else: one of three a Friday, and otherwise a word
   specials.unshift((x, b) => { if (b.v.id !== 'dorrit' || b.stop?.at !== 'cottage' || !has('mi-done')) return null; const i = SITTING.findIndex((_, i) => !has('mi-f' + i)), today = 'mi-day' + Math.floor(x.clock.day)
     return easy(async () => { if (i < 0 || has(today)) { await speak(x, b, [STILL[Math.floor(x.clock.day + x.clock.hour * 4) % STILL.length]]); return } const q = SITTING[i], a = q.ask[await speak(x, b, q.say, q.ask.map(a => a[0]))]; S.did = S.did.filter(k => !k.startsWith('mi-day')); did('mi-f' + i); did(today); warm('dorrit', a[2] ?? 3); await speak(x, b, a[1]) }) })
-  pellSays.push(() => has('mi-letter') && !has('mi-pell') ? async (say: Tell) => { await bit(say, STONES); did('mi-pell') } : null)
+  pellSays.push(() => has('mi-letter') && !has('mi-pell') ? async (say: Tell) => { await bit(say, { ...STONES, ask: [STONES.ask[0], STONES.ask[has('mi-done') ? 2 : 1]] }); did('mi-pell') } : null)
 }
 let slow = 0
 export function cottageTick(dt: number) {
