@@ -67,3 +67,26 @@ test('whole cells and their shadows leave out cleared plants and bring them back
   s.clear(() => false)
   check([1, 2, 3])
 })
+
+test('turns, short steps and teleports keep the same plants and offscreen shadows', t => {
+  const bag = new Bag(), geo = new BoxGeometry(1, 1, 1)
+  bag.add(0, 0, -20, 1, 0)
+  bag.add(0, 0, 19, 1, 0)
+  bag.add(0, 0, -34, 1, 0)
+  for (let j = 0; j < 72; j++) bag.add(200 + 10 * j, 0, -20, 1, 0)
+  const s = new Scatter('fern', new Scene(), [{ geo, near: 0, far: 14 }], bag, { radius: .5, cell: 6, shadow: { geo, far: 27 } })
+  t.after(() => s.dispose())
+  const cam = new PerspectiveCamera(60, 1, .1, 200)
+  function at(x, z, yaw, shown, shadows) {
+    cam.position.set(x, 0, z); cam.rotation.y = yaw; cam.updateMatrixWorld()
+    s.cull(new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).planes, cam.position)
+    const rows = d => Array.from({ length: d.n }, (_, i) => [d.buf.array[i * 8], d.buf.array[i * 8 + 2]])
+    assert.deepEqual(rows(s.draws[0]), shown)
+    assert.deepEqual(rows(s.shadow), shadows)
+  }
+  at(0, 0, 0, [], [[0, -20], [0, 19]])
+  at(0, -8, 0, [[0, -20]], [[0, -20], [0, 19], [0, -34]])
+  at(0, 7, Math.PI, [[0, 19]], [[0, -20], [0, 19]])
+  at(200, -8, 0, [[200, -20]], [[200, -20], [210, -20], [220, -20]])
+  at(0, -8, 0, [[0, -20]], [[0, -20], [0, 19], [0, -34]])
+})
