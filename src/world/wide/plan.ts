@@ -219,6 +219,8 @@ export function chalkAt(x: number, z: number, out: [number, number] = [0, 0], re
 }
 /** The walking dunes: how high the sand lies here, 0 in a hollow .. 1 on a crest. The sea wind pushes them north-east: a long bare slope behind, a steep one ahead. */
 export function duneForm(x: number, z: number) { const v = ((x * 0.8 - z * 0.6) + 20 * fbm(x * 0.021, z * 0.021, 2)) / 31, f = v - Math.floor(v); return f < 0.74 ? Math.pow(f / 0.74, 1.5) : 1 - smooth(0.74, 0.99, f) }
+/** The slope with the chalk giant (giant.ts): its middle, and the way its drawing runs along the slope. Uphill lies to the left of that. tools/wide.mjs smooths it into one even face. */
+export const GIANT = { x: 122, z: 313, yaw: 0.842, low: 7.5, rise: 0.53 }
 /** Field walls on the downs. They stop of themselves at roads, sites and the cliff's edge. */
 export const WALLS: readonly (readonly V2[])[] = [
   [[112, 352], [134, 362], [158, 366], [184, 378], [214, 380], [246, 388], [278, 402], [304, 424]],

@@ -8,6 +8,7 @@ import { clearMask, clearVersion, wideMask } from './api.ts'
 import { landAt, WIDE, WIDE_HALF, WIDE_SIZE } from '../lands.ts'
 import { STEP, WGRID, wideGrid } from '../wide/ground.ts'
 import { forestIn, wideColour } from '../wide/look.ts'
+import { GIANT_GLSL, giantUniforms } from '../wide/giant.ts'
 import { siteAt } from '../wide/soil.ts'
 import { roadDist } from '../wide/ground.ts'
 import { fields, zone } from './fields.ts'
@@ -74,6 +75,9 @@ vec3 gN; vec3 bladePos(){
   vec4 g = groundAt(xz), m = texture2D(uMeadow, xz/512.+.5);
   #endif
   if (uSward > .5) g.a = smoothstep(.02,.4,g.a);
+  #ifdef WIDE
+  if (away) { vec3 gc = giantCut(xz, .12); g.a *= 1.-smoothstep(.1,.6,gc.x); g.rgb = mix(g.rgb, g.rgb*vec3(1.55,1.34,.92)+vec3(.07,.06,.03), gc.y*.9); g.a *= 1.-.45*gc.y; } // the chalk giant (wide/giant.ts)
+  #endif
   float dist = distance(uEye, vec3(xz.x,y,xz.y));
   // Clumps: neighbours lean together and share a height, so the meadow has tufts and partings.
   vec2 cw = xz*.85 + vec2(sin(xz.y*1.7),cos(xz.x*1.9))*.35, cid = floor(cw); float ch = mix(hash2(cid), aRnd.z, .35), ca = hash2(cid+7.)*6.283;
@@ -143,8 +147,8 @@ export function createGrass(ctx: Ctx, scene: THREE.Scene) {
     const geo = patch(L.tile, Math.round(L.tile * L.tile * L.per * hq), L.seg, 31 + li), far = L.r[3] * reach, near = Math.max(0, L.r[0] * reach), max = Math.ceil((far * 2 / L.tile + 3) ** 2 * 0.75), buf = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3); buf.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('iTile', buf); geo.instanceCount = 0
     const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), own = { uTileSize: { value: L.tile }, uRange: { value: new THREE.Vector4(...L.r).multiplyScalar(reach) }, uWide: { value: L.wide / Math.sqrt(hq) }, uSward: { value: L.sward ?? 0 }, uHeight: { value: height }, uMeadow: { value: meadow }, uClear: { value: clear } }
     mat.onBeforeCompile = s => {
-      const u = ctx.uniforms; Object.assign(s.uniforms, { uTime: u.uTime, uWind: u.uWind, uPlayer: u.uPlayer, uSunDir: u.uSunDir, uSkyColor: u.uSkyColor, uNight: u.uNight, uSunColor: u.uSunColor, uEye: shared.uEye, uGroundTex: groundUniforms.uGroundTex }, own, wide, trampleUniforms)
-      s.vertexShader = (WIDE ? '#define WIDE\n' : '') + s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <beginnormal_vertex>', 'vec3 bp = bladePos(); vec3 objectNormal = gN;').replace('#include <begin_vertex>', 'vec3 transformed = bp;')
+      const u = ctx.uniforms; Object.assign(s.uniforms, { uTime: u.uTime, uWind: u.uWind, uPlayer: u.uPlayer, uSunDir: u.uSunDir, uSkyColor: u.uSkyColor, uNight: u.uNight, uSunColor: u.uSunColor, uEye: shared.uEye, uGroundTex: groundUniforms.uGroundTex }, own, wide, trampleUniforms, giantUniforms)
+      s.vertexShader = (WIDE ? '#define WIDE\n' : '') + s.vertexShader.replace('#include <common>', '#include <common>\n' + (WIDE ? GIANT_GLSL : '') + VERT).replace('#include <beginnormal_vertex>', 'vec3 bp = bladePos(); vec3 objectNormal = gN;').replace('#include <begin_vertex>', 'vec3 transformed = bp;')
         .replace('#include <shadowmap_vertex>', '#if defined( USE_SHADOWMAP )\nworldPosition.xyz += uSunDir*.12;\n#endif\n#include <shadowmap_vertex>')
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vG; varying vec4 vB; varying vec3 vGn; uniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = .3, gRamp = .3; vec3 gGlow = vec3(.95,.95,.5);\n${IGN}`)
         .replace('#include <map_fragment>', 'vec3 gg = mix(vec3(dot(vG,vec3(.3,.59,.11))), vG, 1.05)*mix(vec3(.85,.88,.92), vec3(.98,.93,.85), vB.x); float calm = 1.-.95*uNight; gg = mix(gg, mix(gg*vec3(1.2,1.06,.6), dot(gg,vec3(.3,.59,.11))*vec3(.90,1.07,.50), .85), uNight); diffuseColor.rgb = gg*(1.+calm*(.3*smoothstep(.75,1.,abs(vB.w))-.22*smoothstep(.3,0.,abs(vB.w)))*smoothstep(.4,.95,vB.z)); gAo = mix(mix(.5,1.,vB.y), .84, .92*uNight); gFill = 1.1; gThin = mix(vB.x*vB.z*.8, .25, .9*uNight); diffuseColor.rgb *= 1.+calm*.13*sign(vB.w)*smoothstep(.0,.12,abs(vB.w))*smoothstep(.4,.95,vB.z);')
