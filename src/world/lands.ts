@@ -7,6 +7,8 @@ export const WIDE_SIZE = 1024
 export const WIDE_HALF = WIDE_SIZE / 2
 /** The outer lands are being built: ?wide shows them. */
 export const WIDE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('wide')
+/** The lands that are finished. The passes and roads into the others are barred (wide/bars.ts, canGo). ?wide=all opens everything, as do the test benches (?xp=) and node. */
+export const OPEN: ReadonlySet<LandId> = new Set(typeof location === 'undefined' || new URLSearchParams(location.search).get('wide') === 'all' || new URLSearchParams(location.search).has('xp') ? ['valley', 'saltings', 'drowned', 'elderwood', 'whitecap', 'heath', 'amber'] as LandId[] : ['valley', 'saltings'] as LandId[])
 export type LandId = 'valley' | 'saltings' | 'drowned' | 'elderwood' | 'whitecap' | 'heath' | 'amber'
 /** Never negative, add up to one. */
 export type LandWeights = Record<LandId, number>

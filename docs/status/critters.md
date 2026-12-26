@@ -22,6 +22,8 @@ Checked in water, leaving it, gliding, climbing, slopes, hops, the village and t
 
 **Doorways:** indoors the lens is tied to what it can see: walking through an arch while the view turns used to leave a wall in between for up to two seconds (found by baking's blind player). Now 0 of 40,320 views, both cameras: `node tools/arch.mjs`. Whipping the view round in a doorway draws the lens in quickly.
 
+**Garden on foot:** among the beds the view lines up with their rows (the nearest of the four sides with room, at most 20 degrees a second, waits for the player's own turning), and distance and height hold still. 96 short steps from 24 places: all along a row, distance within 8 cm. `node tools/rows.mjs`.
+
 **Ember foxes** (`creatures/foxes.ts`, `createFoxes`, `node tools/foxes.mjs`): asleep by day in ash; three breaths wake one; it comes along and lights every `wick(x, z)` with its tail; by themselves at night. Events `fox-awake`, `fox-lit`. Blind judge: craft 5, style 6, appeal 6; all five points reworked since, not judged again.
 
 **Snow owlets** (`creatures/owlets.ts`, `createOwlets`): PAUSED for the bug pass. They hide, shut their eyes when you run, fly to a roost when greeted; event `owlet-found`. No check of their own, not judged, not seen on snow.

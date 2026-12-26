@@ -13,6 +13,6 @@ What is here (`src/shop/jewelry`): 13 forms, 108 designs, 4 sizes, 8 chains.
 
 Judges (8 needed in every category): earrings 6.3, rings 6.0, necklaces 6.0 (worn: 4), all after two rounds and before the work on worn pieces and metal. None passed. The other forms have not been judged.
 
-Worn has judge rounds of its own: 3.5, then 3 (craft 6, proportion 5, material 5, variety 7, style 5). After the second: belts are skinned like the body, pins and earrings are fitted against the skull, the ring closes above the paw.
+Worn has judge rounds of its own: 3.5, 3, then 4 (third round: craft 6, proportion 6, material 5, variety 7, style 5). None passed. Next, from the third judge: ring band closed round the wrist; belt gap on the bunny, pin strands cut on the owl, lock bells buried on the mouse; a clip for the owl; circlet ends behind the ears; tighter contact shadows; relief and enamel on the lock plate, clearer cabochons, thicker chains.
 
 Still to do: judge rounds; drops that swing on the bench and when worn; the "Try every design" page; a blind player at the bench; gems and metals of the wide country, and the great heart settings.
