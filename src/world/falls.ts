@@ -1,4 +1,5 @@
 /** Veil Falls: overlapping sheets that accelerate as they drop, fraying into spray, over mossy boulders, with mist and a real 42 degree rainbow. */
+import { pastHills } from './wide/hills.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { GORGE, UPPER_WATER, fbm, heightAt, noise, pathDist, rng, smooth } from './layout.ts'
@@ -94,7 +95,7 @@ void main(){ vec3 V = normalize(vP - cameraPosition), c = vec3(${FALLS_BASE.x.to
   s += .05 * smoothstep(41., 34., a); float w = smoothstep(.25, .8, vn(q.xy * .16 + uTime * .05, 512.) * .7 + vn(q.xy * .5 - uTime * .12, 512.) * .3); s = mix(s, vec3(dot(s, vec3(.33))), .30); gl_FragColor = vec4(s * uSunE * giSunFar(c) * m * w * .046, 1.); } // a trace of colour that comes and goes with the mist`
 const parts: { update(ctx: Ctx): void }[] = []
 export function createFalls(ctx: Ctx) {
-  const scene = ctx.spaces.world.scene, low = ctx.quality === 'low', U = waterUniforms, grp = new THREE.Group(); grp.name = 'Veil Falls'; scene.add(grp)
+  const scene = ctx.spaces.world.scene, low = ctx.quality === 'low', U = waterUniforms, grp = new THREE.Group(), eye = new THREE.Vector3(); let look = 0; grp.name = 'Veil Falls'; scene.add(grp)
   const sheet = (off: number, wide: number, v0: number, seed: number, open: number, lead: number, ledge: boolean) => {
     const nu = 14, nv = 54, P: number[] = [], UV: number[] = [], F: number[] = [], I: number[] = []
     for (let i = 0; i <= nu; i++) {
@@ -159,6 +160,6 @@ export function createFalls(ctx: Ctx) {
     const bmesh = new THREE.Mesh(low ? rocks(list, 3, 2, true) : rocks(list, 6, 4, true), bm); bmesh.receiveShadow = true; bmesh.name = name; grp.add(bmesh)
     const cast = shadowProxy(new THREE.Mesh(rocks(list, 2, 1, false), new THREE.MeshBasicMaterial())); cast.name = name + ':shadow'; if (low) shadowRule(cast, { within: 45 }); grp.add(cast)
   }
-  parts.push({ update(c) { uPxH.value = c.renderer.domElement.height; const d = c.player.position.distanceTo(FALLS_BASE); bow.visible = d < 260 && !low; spray.visible = d < 120 } })
+  parts.push({ update(c) { uPxH.value = c.renderer.domElement.height; const d = c.player.position.distanceTo(FALLS_BASE); if ((look -= 1) < 0) { look = 20; grp.visible = d < 300 || !pastHills(eye.setFromMatrixPosition(c.cam.camera.matrixWorld), FALLS_BASE.x, FALLS_BASE.y + 34, FALLS_BASE.z, 44) } bow.visible = d < 260 && !low; spray.visible = d < 120 } })
 }
 export function updateFalls(ctx: Ctx) { tendRock(ctx); for (const p of parts) p.update(ctx) }
