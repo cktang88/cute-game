@@ -117,9 +117,9 @@ export function openKitchen(c: Ctx) {
   }
   if (!B.jar && !flour(c)) root.append(jarCard(c)); const also = alsoHere(c); if (also.childElementCount) root.append(also); root.append(...locked)
   /* drawn again after a press: the same place on the page, and the paw on the same button. The page before it is still fading out, so it is asked first and by name */
-  const old = c.ui.openPanel === 'bake' ? page : null, place = old?.closest('.panel-body')?.scrollTop ?? 0, key = (e: Element | null) => e instanceof HTMLElement ? e.dataset.tray ?? `${e.closest('.card')?.querySelector('.h2')?.textContent}|${e.textContent}` : '', had = old?.contains(document.activeElement) ? document.activeElement as HTMLElement : null, was = key(had), nth = old && had ? focusables(old).indexOf(had) : -1
+  const old = c.ui.openPanel === 'bake' ? page : null, place = old?.scrollTop || old?.closest('.panel-body')?.scrollTop || 0, key = (e: Element | null) => e instanceof HTMLElement ? e.dataset.tray ?? `${e.closest('.card')?.querySelector('.h2')?.textContent}|${e.textContent}` : '', had = old?.contains(document.activeElement) ? document.activeElement as HTMLElement : null, was = key(had), nth = old && had ? focusables(old).indexOf(had) : -1
   c.ui.open({ id: 'bake', title: 'Baking', element: root, width: 'narrow', side: 'right' }); page = root
-  if (old) { root.closest('.panel-body')!.scrollTop = place; if (had) { const l = focusables(root); (l.find(b => key(b) === was) ?? l[Math.min(nth, l.length - 1)])?.focus({ preventScroll: true }) } }
+  if (old) { root.scrollTop = root.closest('.panel-body')!.scrollTop = place; if (had) { const l = focusables(root); (l.find(b => key(b) === was) ?? l[Math.min(nth, l.length - 1)])?.focus({ preventScroll: true }) } }
 }
 /** The range always says "Bake something": a stove that says nothing is a stove with nothing in it (a blind player gave up here). What is missing is on the page. */
 export function kitchenTick(c: Ctx) {
