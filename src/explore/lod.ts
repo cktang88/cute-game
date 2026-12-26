@@ -5,6 +5,8 @@
  */
 import * as THREE from 'three'
 import type { Ctx, Quality } from '../core/types.ts'
+import { fuseSome, type Shape } from '../core/fuse.ts'
+import { shapeOf } from '../core/lod.ts'
 import { type Attrs, type Built, type Cell, simplify } from './lodbuild.ts'
 
 /** Where each coarser level starts, metres from the eye to the edge of the cell. */
@@ -36,7 +38,19 @@ class Lod {
     const ib = this.mesh.geometry.index!; ib.clearUpdateRanges(); ib.addUpdateRange(0, o); ib.needsUpdate = true; this.mesh.geometry.setDrawRange(0, this.sec[1]); this.ready = true; return true
   }
 }
-let low = false
+let low = false, quality: Quality = 'high'
+/** The same cells and levels, for a mesh that is drawn together with others (core/fuse.ts). */
+function shape(m: THREE.Mesh): Shape | null {
+  if (m.userData.shape) return m.userData.shape()
+  const l = live.find(l => l.mesh === m); if (!l) { const s = shapeOf(m, main!); return s ?? (m.onBeforeRender === THREE.Object3D.prototype.onBeforeRender ? whole(m) : null) } const inv = new THREE.Matrix4().copy(m.matrixWorld).invert()
+  const near = (i: number) => { const c = l.cells[i], e = main!.position; return Math.max(0, Math.hypot(c.x - e.x, c.y - e.y, c.z - e.z) - c.r) }
+  return { cells: l.cells.map(c => ({ sph: new THREE.Sphere(new THREE.Vector3(c.x, c.y, c.z), c.r + (l.leaf ? .6 : .1)).applyMatrix4(inv), lv: c.lv })), level(i, pass, cam) {
+    const c = l.cells[i], d = near(i), F = FROM[quality]; let k = 0; while (k < 3 && d > F[k] * l.fine * (k < c.at ? .9 : 1.05)) k++; c.at = k
+    if (pass !== 'shadow') return pass === 'main' ? k : Math.max(2, k); const S = SHADOW[quality]
+    return 2 / cam.projectionMatrix.elements[0] < 60 && !low ? d < S[1] ? S[0] : -1 : d < S[2] && !l.small ? low && (l.leaf || k > 1) ? 3 : 2 : -1 } }
+}
+const whole = (m: THREE.Mesh): Shape => { const g = m.geometry, I = g.index!.array, d = g.drawRange; if (!g.boundingSphere) g.computeBoundingSphere(); return { cells: [{ sph: g.boundingSphere!, lv: [d.count === Infinity ? I : I.slice(d.start, d.start + d.count)] }], level: () => 0 } }
+let rest = 0
 export function addLod(mesh: THREE.Mesh, ox: number, oz: number, leaf = false, small = false, fine = 1) { if (mesh.geometry.index && mesh.geometry.index.count > 3600) jobs.push(new Lod(mesh, ox, oz, leaf, small, fine)) }
 export function dropLod(g: THREE.Object3D) { for (const a of [jobs, live]) for (let i = a.length; i--;) if (a[i].mesh.parent === g) a.splice(i, 1); for (const l of [...hands.map(h => h.l), ...done.map(d => d[0])]) if (l?.mesh.parent === g) l.dead = true }
 /** Three hands at most, so that the coarse levels are there within seconds of the start. */
@@ -48,18 +62,19 @@ function hand(): Hand | null {
   h.w.onmessage = e => { if (h.l) done.push([h.l, e.data]); h.l = null }; h.w.onerror = e => { console.warn('[explore] no levels of detail:', e.message); jobs.length = 0; h.l = null }; return h
 }
 function send(h: Hand, l: Lod) { h.l = l; h.w.postMessage({ at: l.attrs(), idx: new Uint32Array(l.mesh.geometry.index!.array), leaf: l.leaf, ox: l.ox, oz: l.oz }) }
-/** For tools/cost.mjs: true until every coarse level is in place. */
-;(globalThis as any).__lodBusy = () => jobs.length > 0 || done.length > 0 || hands.some(h => h.l)
-let turn = 0; const last = new THREE.Vector3(1e6, 0, 0)
+/** For tools/cost.mjs: true until every coarse level is in place and the small meshes are fused. */
+;(globalThis as any).__lodBusy = () => jobs.length > 0 || done.length > 0 || hands.some(h => h.l) || !fusedAll
+let turn = 0, fusedAll = false; const last = new THREE.Vector3(1e6, 0, 0)
 /** Call every frame. Makes one mesh's levels at a time, then keeps them matched to the eye. */
 export function updateLod(ctx: Ctx) {
-  main = ctx.cam.camera; low = ctx.quality === 'low'; const e = main.position
+  main = ctx.cam.camera; quality = ctx.quality; low = quality === 'low'; const e = main.position
   const jump = Math.hypot(last.x - e.x, last.z - e.z) > 12; last.copy(e)
   // the heaviest near ones first: what counts is triangles saved, by how near they are. Answers are taken up at the top of a frame, one a frame
   const got = done.shift(); if (got) { const [l, b] = got; if (!l.dead) { l.take(b); l.pick(e, ctx.quality) } }
   else if (jobs.length) { const h = hand(); if (h) { let b = 0, bw = -1; jobs.forEach((j, i) => { const w = j.full / (25 + Math.hypot(j.ox - e.x, j.oz - e.z)); if (w > bw) { bw = w; b = i } }); send(h, jobs.splice(b, 1)[0]) } }
+  else if (!hands.some(h => h.l) && ctx.time > rest) { fusedAll = fuseSome(ctx.renderer, ctx.spaces.world.scene, () => main!, shape); rest = fusedAll ? ctx.time + 20 : 0 }
   // at walking pace one buffer rewrite a frame is plenty; after a teleport, catch up at once
-  for (let i = jump ? live.length : Math.min(16, live.length); i-- > 0;) { const l = live[turn++ % live.length]; if (l.mesh.visible && l.mesh.parent?.visible && l.pick(e, ctx.quality) && !jump) break }
+  for (let i = jump ? live.length : Math.min(16, live.length); i-- > 0;) { const l = live[turn++ % live.length]; if (!l.mesh.userData.fused && l.mesh.visible && l.mesh.parent?.visible && l.pick(e, ctx.quality) && !jump) break }
 }
 /** A coarser copy of a whole geometry (animals). Vertices whose uv holds the 100 marker keep to themselves, so wings still hinge. */
 export function coarse(g: THREE.BufferGeometry, k = .1): THREE.BufferGeometry {

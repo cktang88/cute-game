@@ -5,6 +5,7 @@ import { GORGE, UPPER_WATER, fbm, heightAt, noise, pathDist, rng, smooth } from 
 import { ATMOS_GLSL } from './atmos.ts'
 import { GI_GLSL } from './gi.ts'
 import { waterUniforms } from './water.ts'
+import { fusable } from '../core/fuse.ts'
 import { shadowProxy, shadowRule } from './sun.ts'
 import { terrainMaterial } from './terrain.ts'
 import { NOISE_GLSL } from './gpu.ts'
@@ -122,7 +123,7 @@ export function createFalls(ctx: Ctx) {
   const spray = new THREE.Points(sg, new THREE.ShaderMaterial({ name: 'spray', vertexShader: sprayVert, fragmentShader: sprayFrag, uniforms: { ...U, uPxH }, transparent: true, depthWrite: false, toneMapped: false })); spray.renderOrder = 19; spray.userData.noReflect = true; grp.add(spray)
   const bow = new THREE.Mesh(new THREE.SphereGeometry(30, 24, 16), new THREE.ShaderMaterial({ name: 'rainbow', vertexShader: 'varying vec3 vP; void main(){ vP = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }', fragmentShader: bowFrag, uniforms: U, transparent: true, depthWrite: false, depthTest: false, side: THREE.BackSide, blending: THREE.AdditiveBlending, toneMapped: false })); bow.position.copy(FALLS_BASE).setY(6); bow.renderOrder = 21; bow.userData.noReflect = true; grp.add(bow)
   // boulders at the lip, in the pool and along its banks
-  const bm = terrainMaterial(ctx, false, true), spots: number[][] = [[127.1, -128.9, 2.1, 0.3], [139.6, -123.6, 2.3, 0.4], [133.9, -127.4, 0.9, -0.35], [122.2, -120.2, 2.6, 0.1], [138.2, -116.2, 2.9, 0.1], [119.2, -114.2, 2.0, 0], [136.6, -110.6, 1.7, 0], [133.8, -106.9, 1.1, -0.1], [118.2, -107.8, 1.4, 0], [127.6, -108.6, 0.9, -0.55], [123.9, -103.2, 1.1, -0.4], [128.6, -99.4, 1.3, 0], [115.2, -98.6, 1.5, 0], [130.4, -112.8, 0.8, -0.5]]
+  const bm = fusable(terrainMaterial(ctx, false, true)), spots: number[][] = [[127.1, -128.9, 2.1, 0.3], [139.6, -123.6, 2.3, 0.4], [133.9, -127.4, 0.9, -0.35], [122.2, -120.2, 2.6, 0.1], [138.2, -116.2, 2.9, 0.1], [119.2, -114.2, 2.0, 0], [136.6, -110.6, 1.7, 0], [133.8, -106.9, 1.1, -0.1], [118.2, -107.8, 1.4, 0], [127.6, -108.6, 0.9, -0.55], [123.9, -103.2, 1.1, -0.4], [128.6, -99.4, 1.3, 0], [115.2, -98.6, 1.5, 0], [130.4, -112.8, 0.8, -0.5]]
   // buttresses and mossy shelves break the wall into planes; the water threads between them
   const face = (s: number, y: number): [number, number] => { let o = -6; while (o < 16 && heightAt(LIP.x + SIDE.x * s + OUT.x * o, LIP.y + SIDE.y * s + OUT.y * o) > y) o += 0.4; return [LIP.x + SIDE.x * s + OUT.x * o, LIP.y + SIDE.y * s + OUT.y * o] }
   const crags: number[][] = [[-0.8, 21.5, 1.3, .7], [5.6, 8.0, 2.3, .6], [4.9, 18.5, 1.6, .7], [-5.8, 6.4, 2.2, .6]]

@@ -44,6 +44,7 @@ function bakeSky() {
 const F = { r: new Float32Array(0), g: new Float32Array(0), b: new Float32Array(0), x: new Float32Array(0), y: new Float32Array(0), z: new Float32Array(0), bo: new Float32Array(0), fi: new Float32Array(0) }
 /** Lamps, fires, and the glow thrown back up by patches of sun. */
 export function bakeLamps(ls: Glow[]) {
+  if (!cells.length) return // the house is still going up and no zone is open: opening one lights it
   const n = nx * ny * nz, Z = ZONES[zone]; if (F.r.length !== n) for (const k in F) (F as any)[k] = new Float32Array(n); else for (const k in F) (F as any)[k].fill(0)
   const add = (l: { x: number; y: number; z: number; e: number; r: number }, soft: number, f: (o: number, q: number, dx: number, dy: number, dz: number) => void) => {
     const lr = rooms.find(r => inRoom(r, l.x, l.z, -0.2)), i0 = Math.max(0, Math.floor((l.x - l.r - Z.x0) / STEP)), i1 = Math.min(nx - 1, Math.ceil((l.x + l.r - Z.x0) / STEP)), k0 = Math.max(0, Math.floor((l.z - l.r - Z.z0) / STEP)), k1 = Math.min(nz - 1, Math.ceil((l.z + l.r - Z.z0) / STEP))

@@ -55,7 +55,7 @@ async function talk(ctx: Ctx) {
 export function soak(ctx: Ctx) {
   if (!PANS.length) return; ctx.interactables.add({ space: 'world', position: at, radius: 9, priority: 3, prompt: () => who && S.here && !S.talking && S.wait <= 0 && ctx.player.state === 'sit' ? `Talk to ${TALKS[who.v.id][0]}` : null, interact: () => void talk(ctx) })
   ctx.save.slice('soak', { save: () => ({ said: S.said, last: S.last }), load: (d: Partial<typeof S>) => { S.said = d.said ?? {}; S.last = d.last ?? '' } })
-  dev({ group: 'Activities', label: 'Soaking, and who gets in', find: 'terraces springs soak pool talk', state: () => S.with || 'nobody', actions: { Go: c => { const q = PANS[1]; c.player.teleport(q.x - q.r - 1, q.z, Math.PI / 2) }, 'Somebody comes': () => { S.t = 99 } } })
+  dev({ group: 'Activities', label: 'Soaking, and who gets in', find: 'terraces springs soak pool talk', state: () => S.with || 'nobody', actions: { Go: c => { const q = PANS[1]; c.player.teleport(q.x - q.r, q.z, Math.PI / 2) }, 'Somebody comes': () => { S.t = 99 } } })
 }
 export function soakTick(ctx: Ctx, dt: number) {
   if (!PANS.length) return; const P = ctx.player.position; if (!who && Math.hypot(P.x - PANS[0].x, P.z - PANS[0].z) > 40) { S.t = 0; return }

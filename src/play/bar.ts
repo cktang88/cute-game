@@ -13,7 +13,7 @@ export function bar(ctx: Ctx, acts: readonly Act[] | null, move = '') {
   if (!root) { const s = el('style'); s.textContent = CSS; document.head.append(s); root = el('div', 'pl-bar'); document.body.append(root) }
   root.classList.toggle('on', !!acts); document.documentElement.classList.toggle('carried', !!acts); if (!acts) { root.replaceChildren(); return }
   root.replaceChildren(...(move ? [el('span', '', touch ? `Drag on the left: ${move}` : `${pad ? 'Left stick' : 'W A S D'}: ${move}`)] : []), ...acts.map(a => {
-    const b = el('button', '', `<b>${KEY[a.a]?.[pad ? 1 : 0] ?? ''}</b>${a.label}`); b.type = 'button'; b.tabIndex = -1; b.dataset.a = a.a; b.setAttribute('aria-label', a.label)
+    const b = el('button', '', `<b>${a.hold ? 'Hold ' : ''}${KEY[a.a]?.[pad ? 1 : 0] ?? ''}</b>${a.label}`); b.type = 'button'; b.tabIndex = -1; b.dataset.a = a.a; b.setAttribute('aria-label', a.label)
     const set = (on: boolean) => (e: Event) => { e.preventDefault(); ctx.input.simulate(a.a, on) }; b.addEventListener('pointerdown', set(true)); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, set(false)); return b
   }))
 }

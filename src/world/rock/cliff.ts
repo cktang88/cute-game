@@ -5,6 +5,7 @@
  *   settle(ctx, group, 'name', spots, { palette })        loose stones: spots of [x, z, size, height of the middle above the ground]
  */
 import * as THREE from 'three'
+import { fusable, type Shape } from '../../core/fuse.ts'
 import type { Ctx } from '../../core/types.ts'
 import { heightAt, pathDist } from '../layout.ts'
 import { clamp, rng } from '../maths.ts'
@@ -15,17 +16,19 @@ import { type Mesh, type V3, hull, mesh } from './solid.ts'
 import { type Block, type Hill, blades, placed, skinSlowly, stacking, topOf, turf } from './stack.ts'
 
 export interface Dress { palette?: Palette; /** 0..1 moss on what faces up */ mossy?: number; /** centre and reach of spray that keeps the stone dark */ wet?: [number, number, number]; /** length of the blades on the turf, 0 for none */ blade?: number; bare?: boolean }
-const eye = new THREE.Vector3(), near = new THREE.Vector3()
+const eye = new THREE.Vector3(), near = new THREE.Vector3(), loose: THREE.Mesh[] = []; let cushion: THREE.Material | null = null, blade: THREE.Material | null = null
 /** One mesh holding several levels one after another; just before each draw we point at the right one. */
 function levels(ctx: Ctx, parts: Mesh[], far: number[], mat: THREE.Material, name: string) {
   const from: number[] = [], count: number[] = [], sum = (k: keyof Mesh) => parts.reduce((n, m) => n + m[k].length, 0), P = new Float32Array(sum('P')), N = new Float32Array(sum('N')), S = new Float32Array(sum('S')), I = new Uint32Array(sum('I')); let v = 0, i = 0
   for (const m of parts) { from.push(i); count.push(m.I.length); P.set(m.P, v * 3); N.set(m.N, v * 3); S.set(m.S, v * 4); for (const k of m.I) I[i++] = k + v; v += m.P.length / 3 }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aStone', new THREE.BufferAttribute(S, 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); g.userData.first = count[0]; g.computeBoundingBox(); const m = new THREE.Mesh(g, mat), k = ctx.quality === 'high' ? 1.4 : ctx.quality === 'medium' ? 1 : .55; m.name = name; m.userData.lod = false; m.receiveShadow = true; m.matrixAutoUpdate = false
   m.onBeforeRender = (_r, _s, cam) => { const d = g.boundingBox!.clampPoint(eye.setFromMatrixPosition(ctx.cam.camera.matrixWorld), near).distanceTo(eye) * ((cam as unknown) === ctx.cam.camera ? 1 : 3); let i = 0; while (i < far.length && d > far[i] * k) i++; i < parts.length ? g.setDrawRange(from[i], count[i]) : g.setDrawRange(0, 0) }
+  // once every level is there, all tiles of one material are drawn together (core/fuse.ts)
+  m.userData.alone = true; loose.push(m); m.userData.shape = (): Shape => ({ cells: [{ sph: g.boundingSphere!, lv: from.map((f, i) => I.subarray(f, f + count[i])) }], level(_i, pass) { const d = g.boundingBox!.clampPoint(eye.setFromMatrixPosition(ctx.cam.camera.matrixWorld), near).distanceTo(eye) * (pass === 'main' ? 1 : 3); let i = 0; while (i < far.length && d > far[i] * k) i++; return i < parts.length ? i : -1 } })
   return m
 }
 function* draw(ctx: Ctx, grp: THREE.Object3D, name: string, blocks: Block[], tiles: number[][], o: Dress): Generator<void, void> {
-  const low = ctx.quality === 'low', mat = stoneMaterial(o.palette ?? PALETTES.valley, o.mossy ?? .55, o.wet), grass = turfMaterial(), leaf = turfMaterial(true)
+  const low = ctx.quality === 'low', mat = fusable(stoneMaterial(o.palette ?? PALETTES.valley, o.mossy ?? .55, o.wet)), grass = cushion ??= fusable(turfMaterial()), leaf = blade ??= fusable(turfMaterial(true))
   const shade = mesh() // the far level drawn in a little casts the shadow
   for (const [i, t] of tiles.entries()) {
     if (!t.length) continue; yield; const only = new Set(t.map(k => blocks[k])), far = mesh(); yield* skinSlowly(blocks, 2, heightAt, far, only); const b0 = shade.P.length / 3; far.P.forEach((v, k) => { shade.P.push(v - far.N[k] * .14); shade.N.push(far.N[k]) }); for (const s of far.S) shade.S.push(s); for (const k of far.I) shade.I.push(k + b0)
@@ -43,7 +46,7 @@ function* draw(ctx: Ctx, grp: THREE.Object3D, name: string, blocks: Block[], til
 const later: { x: number; z: number; go: Generator<void, void>; done(): void }[] = []
 export function tendRock(ctx: Ctx) {
   if (ctx.space.id === 'world' && !ctx.player.carried) keepOut(ctx)
-  if (!later.length) return; const p = ctx.player.position, t0 = performance.now(), most = /[?&]test=1/.test(location.search) ? 60 : 3
+  if (!later.length) { for (const m of loose.splice(0)) m.userData.alone = false; return } const p = ctx.player.position, t0 = performance.now(), most = /[?&]test=1/.test(location.search) ? 60 : 3
   let at = 0, best = 1e9; later.forEach((l, i) => { const d = Math.hypot(l.x - p.x, l.z - p.z); if (d < best - .1) { best = d; at = i } }); const l = later[at]
   do if (l.go.next().done) { l.done(); later.splice(at, 1); return } while (performance.now() - t0 < most)
 }

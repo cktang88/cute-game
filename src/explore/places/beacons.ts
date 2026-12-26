@@ -13,6 +13,7 @@ import { woodMesh } from '../oakwood.ts'
 import { L as FL } from '../../world/flora/paint.ts'
 import { clearGround } from '../../world/flora/api.ts'
 import { Batch, type P3, Place, mix3, n3, rgb, sag, spline } from '../kit.ts'
+import { gaze } from '../mend.ts'
 import * as A from '../arch.ts'
 import { L, uber, uberDouble } from '../material.ts'
 import { removeShrubs } from '../../world/flora/scatter.ts'
@@ -33,6 +34,7 @@ function lookout(p: Place, x: number, y: number, z: number, r = 2) {
   p.use(x, y, z, r, 'Look out over the valley', () => {
     const c = p.world(x, y, z); uncover(c.x, c.z, 125); state.rev++
     const near = POIS.filter(q => Math.hypot(q.x - c.x, q.z - c.z) > 30).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z)).slice(0, 6), q = near[k++ % near.length]
+    { /* and you see it: from the rail on that side, never from behind a post */ const post = Math.PI / 4, a = Math.round(Math.atan2(q.x - p.ox, q.z - p.oz) / post) * post, R = Math.hypot(x, z) + 1.4, e = p.world(Math.sin(a) * R, y + 3.4, Math.cos(a) * R); gaze(p.ctx, e, new THREE.Vector3(q.x, heightAt(q.x, q.z) + 4, q.z), 4.5, 44) }
     const d = DIR[Math.round((Math.atan2(q.x - c.x, -(q.z - c.z)) + TAU) / TAU * 8) % 8]; tone(p.ctx, 392, 1.6, .3); p.ctx.ui.toast(`To the ${d}: ${q.name}. ${k === 1 ? 'Your map fills in as far as you can see.' : q.blurb}`, { kind: 'info' })
   }, 1)
 }

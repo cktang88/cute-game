@@ -43,7 +43,7 @@ void main(){ vec2 uv = (gl_FragCoord.xy-uAt)/uSize; vec4 a = textureLod(t0, uv, 
   for (int i = 2; i < 10 && a.a < .02; i++) { a = textureLod(t0, uv, float(i)); b = textureLod(t1, uv, float(i)); }
   float k = 1./max(a.a, .004); o0 = vec4(a.rgb*k, cov); o1 = b*k; }`
 
-export interface Atlas { t0: THREE.Texture; t1: THREE.Texture; box: THREE.Vector3[]; kind: number[]; size: number; /** pictures side by side */ slots: number }
+export interface Atlas { /** gives the picture sheet back; the shapes stay the caller's */ dispose(): void; t0: THREE.Texture; t1: THREE.Texture; box: THREE.Vector3[]; kind: number[]; size: number; /** pictures side by side */ slots: number }
 export function shoot(gl: THREE.WebGLRenderer, shapes: (Shape | undefined)[], size: number, slots = SHAPES): Atlas {
   const opt = (mips: boolean) => ({ count: 2, generateMipmaps: mips, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, colorSpace: THREE.NoColorSpace }) as const
   const big = new THREE.WebGLRenderTarget(size * 2, size * 2, opt(true)), atlas = new THREE.WebGLRenderTarget(size * slots, size * VIEWS, { ...opt(false), depthBuffer: false })
@@ -60,7 +60,7 @@ export function shoot(gl: THREE.WebGLRenderer, shapes: (Shape | undefined)[], si
       if (i === LAST(shapes) && v === VIEWS - 1) for (const t of atlas.textures) t.generateMipmaps = true
       gl.setRenderTarget(atlas); gl.render(s2, cam) } })
   gl.setRenderTarget(was.rt); gl.autoClear = was.auto; gl.setClearColor(was.col, was.a); gl.shadowMap.autoUpdate = was.sh; big.dispose(); shot.dispose(); fit.dispose(); quad.geometry.dispose()
-  return { t0: atlas.textures[0], t1: atlas.textures[1], box, kind: Array.from({ length: SHAPES }, (_, i) => shapes[i]?.kind ?? 0), size, slots }
+  return { t0: atlas.textures[0], t1: atlas.textures[1], box, kind: Array.from({ length: SHAPES }, (_, i) => shapes[i]?.kind ?? 0), size, slots, dispose: () => atlas.dispose() }
 }
 const LAST = (s: unknown[]) => { let k = 0; s.forEach((q, i) => { if (q) k = i }); return k }
 
