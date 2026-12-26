@@ -1,7 +1,7 @@
 /** The kettle, and a chair for whoever it calls in. */
 import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
-import { type Placed, furn, home, kids, model, toWorld } from './home.ts'
+import { local, type Placed, furn, home, kids, model, toWorld } from './home.ts'
 import { settings } from '../core/settings.ts'
 import { room, roomAt } from './plan.ts'
 import { findSpot } from './place.ts'
@@ -47,7 +47,17 @@ function drift(dt: number) {
   geo.attributes.position.needsUpdate = geo.attributes.aT.needsUpdate = geo.attributes.aS.needsUpdate = true
 }
 // ---------------------------------------------------------------- somewhere to sit
-const seatsOf = (p: Placed): Spot[] => (furn(p).seats ?? []).map(s => { const [x, z] = toWorld(p, s.x, s.z); return { x, y: p.y + s.y, z, yaw: p.r + (s.yaw ?? 0), u: p.u } })
+/** Seats without a back have no front of their own: a stool turns any way, a bench only to its other side. */
+const ROUND = new Set(['milking-stool', 'pouffe', 'floor-cushion', 'studio-stool', 'stump-stool']), LONG = new Set(['hall-bench', 'log-bench', 'blanket-chest']), worked = (p: Placed) => { const f = furn(p); return f.kind === 'floor' && !f.seats?.length && !f.bed && (f.group === 'Tables' || f.use === 'piano' || f.use === 'bench' || p.id === 'easel') }
+/** Which way to face on a seat: as it was built, or on one without a back towards the table, or else towards the open room. */
+export function seatWay(p: Placed, s: { x: number; z: number; yaw?: number }): number {
+  const yaw = p.r + (s.yaw ?? 0), round = ROUND.has(p.id); if (!round && !LONG.has(p.id)) return yaw; const [x, z] = toWorld(p, s.x, s.z); let to = NaN, bd = 0.85
+  for (const t of home.items) if (t.room === p.room && t.u !== p.u && !home.lifted.has(t.u) && worked(t)) { const f = furn(t), [lx, lz] = local(t, x, z), hx = f.size[0] / 2, hz = f.size[2] / 2, nx = Math.max(-hx, Math.min(hx, lx)), nz = Math.max(-hz, Math.min(hz, lz)), d = Math.hypot(lx - nx, lz - nz); if (d > bd) continue; const [wx, wz] = d < 0.05 ? [t.x, t.z] : toWorld(t, nx, nz); bd = d; to = Math.atan2(wx - x, wz - z) }
+  if (!Number.isNaN(to)) return round ? to : Math.cos(to - yaw) < -0.3 ? yaw + Math.PI : yaw
+  const half = round ? 0.3 : furn(p).size[2] / 2 + 0.08, own = (c: { x: number; z: number }) => Math.hypot(c.x - p.x, c.z - p.z) < 0.03, open = (a: number) => { for (let q = half; q < 1.25; q += 0.12) { const X = x + Math.sin(a) * q, Z = z + Math.cos(a) * q; if (!roomAt(X, Z, 0.05)) return q; for (const c of ctx.spaces.house.colliders) { if ((c.y0 ?? 0) > 0.8 || own(c)) continue; if (c.kind === 'circle') { if (Math.hypot(X - c.x, Z - c.z) < c.r) return q; continue } const k = Math.cos(c.yaw ?? 0), n = Math.sin(c.yaw ?? 0), dx = X - c.x, dz = Z - c.z; if (Math.abs(dx * k - dz * n) < c.hx && Math.abs(dx * n + dz * k) < c.hz) return q } } return 1.25 }
+  let best = yaw, bo = open(yaw); if (bo > 0.75) return yaw; for (const a of round ? [1, -1, 2, -2, 3, -3, 4].map(k => k * Math.PI / 4) : [Math.PI]) { const o = open(yaw + a); if (o > bo + 0.05) { bo = o; best = yaw + a } } return best
+}
+const seatsOf = (p: Placed): Spot[] => (furn(p).seats ?? []).map(s => { const [x, z] = toWorld(p, s.x, s.z); return { x, y: p.y + s.y, z, yaw: seatWay(p, s), u: p.u } })
 /** Free seats in the kitchen, the best for company first: at a table, with another chair by it. */
 function free(): Spot[] {
   const P = ctx.player.position, K = home.items.filter(p => p.room === 'kitchen' && !home.lifted.has(p.u)), all = K.filter(p => furn(p).seats?.length && !furn(p).bed && furn(p).use !== 'bath' && !kids(p.u).length).flatMap(seatsOf).filter(s => s.y > 0.2 && s.y < 0.8 && Math.hypot(s.x - P.x, s.z - P.z) > 0.45)
