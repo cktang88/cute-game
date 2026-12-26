@@ -78,19 +78,29 @@ export function jewelTick() {
 /** Lights metal and stones as if at noon for one render elsewhere (the bench). Returns the undo. */
 export function jewelLightOverride(v: number) { const a = jewelLight.value, was = jewelFine.value, set = (x: number) => { jewelLight.value = x; for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = (amp(k) < 0.5 ? amp(k) * 1.1 : 1.05) * x }; set(v); jewelFine.value = 1; return () => { set(a); jewelFine.value = was } }
 // ---------------------------------------------------------------- smithing
-export const GRASS = ['#9db05a', '#b9c06a', '#c9bd78', '#7f9a4a'], WOOD = ['#a8937a', '#8d7862', '#c2b096']
+export const GRASS = ['#9db05a', '#b9c06a', '#c9bd78', '#7f9a4a'], WOOD = ['#d2c0a4', '#b9a689', '#e2d6bd']
 export type Stone = { g: Gem; cut: Cut }
 /** Kingfisher blue: teal at the root, deep sky at the tip, a little uneven like real enamel. */
 const BLUE = ['#0a5f8f', '#0f86b4', '#123f9c'].map(c => new THREE.Color(c))
 /** One thing the smith made: a wire, a bead, a stone. `who` is filled in only while the connection test watches. */
 type Stuff = 'metal' | 'enamel' | 'pearl' | 'silk' | 'stone'
 export interface Made { g: THREE.BufferGeometry; who: string; of: Stuff; unit: number; /** a plate with a hole sawn under each stone, which nobody can see */ sawn?: boolean; stone?: { cut: Cut; m: THREE.Matrix4; mesh: THREE.Mesh } }
+/** Turns every triangle over. */
+const flip = (g: THREE.BufferGeometry) => { const ix = g.index; if (ix) { const a = ix.array; for (let i = 0; i < a.length; i += 3) { const t = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = t } ix.needsUpdate = true; return g } for (const k in g.attributes) { const q = g.attributes[k] as THREE.BufferAttribute, a = q.array, s = q.itemSize; for (let i = s; i < a.length; i += s * 3) for (let e = 0; e < s; e++) { const t = a[i + e]; a[i + e] = a[i + s + e]; a[i + s + e] = t } } return g }
+/** A mirror also turns the triangles over, and then only the far side of a thing is drawn. */
+const lay = (g: THREE.BufferGeometry, m: THREE.Matrix4) => { g.applyMatrix4(m); return m.determinant() < 0 ? flip(g) : g }
+/** For a closed body, indexed: makes sure that its outside is outside, whichever way round its outline was drawn. */
+export function outward(g: THREE.BufferGeometry) {
+  const p = g.attributes.position, ix = g.index!, c = V(0, 0, 0), u = V(0, 0, 0), v = V(0, 0, 0), w = V(0, 0, 0); g.computeBoundingBox(); g.boundingBox!.getCenter(c); let vol = 0
+  for (let i = 0; i < ix.count; i += 3) vol += u.fromBufferAttribute(p, ix.getX(i)).sub(c).dot(v.fromBufferAttribute(p, ix.getX(i + 1)).sub(c).cross(w.fromBufferAttribute(p, ix.getX(i + 2)).sub(c)))
+  if (vol < 0) { flip(g); const n = g.attributes.normal; if (n) for (let i = 0; i < n.array.length; i++) n.array[i] *= -1 } return g
+}
 /** Something that hangs and may swing: its own rigid body, held at `pivot` by its parent. */
 export interface Unit { up: number; pivot: THREE.Vector3; free: number }
 export const watch = { on: false }
 const maker = () => watch.on ? (new Error().stack ?? '').split('\n').slice(3, 9).map(l => /at (?:new )?(?:\w+\.)?(\w+) \(/.exec(l)?.[1] ?? '').filter(w => w && !/^(put|tinted|note|Array|forge|look|processTicksAndRejections|map|forEach|from)$/.test(w)).join('<') || 'frame' : ''
 export class Smith {
-  made: Made[] = []; units: Unit[] = [{ up: -1, pivot: V(0, 0, 0), free: 0 }]; unit = 0; n = 0; glaze = false; /** the enamel in use: root, middle, tip */ paint = BLUE; /** 1 is polished; less is the dark that gathers in the depths */ shade = 1; /** seen from across a room: no insides, no backs */ worn = false; /** made of few triangles from the start, because it has many parts */ far = false; /** where the ear, or whatever carries it, goes through */ lobe = V(0, 0, 0)
+  made: Made[] = []; units: Unit[] = [{ up: -1, pivot: V(0, 0, 0), free: 0 }]; unit = 0; n = 0; glaze = false; /** the enamel in use: root, middle, tip */ paint = BLUE; /** 1 is polished; less is the dark that gathers in the depths */ shade = 1; /** seen from across a room: no insides, no backs */ worn = false; /** made of few triangles from the start, because it has many parts */ far = false; /** where the ear, or whatever carries it, goes through */ lobe = V(0, 0, 0); /** a straight post goes through the ear, not a hook */ posted = false
   note(g: THREE.BufferGeometry, of: Stuff, stone?: Made['stone']) { if (g.userData.plain) g.setAttribute('aPlain', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(1), 1)); this.made.push({ g, who: maker(), of, unit: this.unit, stone }) }
   /** What f makes hangs from `pivot` and swings by itself. */
   hang(pivot: THREE.Vector3, f: () => void, free = 1) { const was = this.unit; this.units.push({ up: was, pivot: pivot.clone(), free }); this.unit = this.units.length - 1; f(); this.unit = was }
@@ -98,7 +108,7 @@ export class Smith {
   /** Moves everything made since part `k` and swinging thing `u` sideways. */
   shift(k: number, u: number, d: THREE.Vector3, k1 = this.made.length, u1 = this.units.length) { const m = new THREE.Matrix4().makeTranslation(d.x, d.y, d.z); for (const o of this.made.slice(k, k1)) { o.g.applyMatrix4(m); o.g.computeBoundingBox(); if (o.stone) { o.stone.m.premultiply(m); o.stone.mesh.position.add(d) } } for (const q of this.units.slice(u, u1)) q.pivot.add(d) }
   /** Turns and moves everything made since part `k`: flat work is easier to make lying down. */
-  turn(k: number, m: THREE.Matrix4, u = this.units.length) { for (const q of this.units.slice(u)) q.pivot.applyMatrix4(m); for (const o of this.made.slice(k)) { o.g.applyMatrix4(m); o.g.computeBoundingBox(); if (o.stone) { o.stone.m.premultiply(m); o.stone.mesh.applyMatrix4(m) } } }
+  turn(k: number, m: THREE.Matrix4, u = this.units.length) { for (const q of this.units.slice(u)) q.pivot.applyMatrix4(m); for (const o of this.made.slice(k)) { lay(o.g, m); o.g.computeBoundingBox(); if (o.stone) { o.stone.m.premultiply(m); o.stone.mesh.applyMatrix4(m) } } }
   /** Bends everything made since part `k` round the z axis: what was flat, along x at height 0, lies along a circle of radius `q` from angle `th` (measured from the top), going right (k=1) or left. */
   bend(k: number, q: number, th: number, way: number) {
     for (const o of this.made.slice(k)) { const p = o.g.getAttribute('position') as THREE.BufferAttribute, n = o.g.getAttribute('normal') as THREE.BufferAttribute | undefined
@@ -131,7 +141,7 @@ export class Smith {
   /** Parts made inside take the enamel, when the piece is enamelled. */
   enamel(f: () => void) { this.glaze = this.finish === 'kingfisher' && this.metal !== 'grass'; f(); this.glaze = false }
   tinted(g: THREE.BufferGeometry, to: Stuff, c: (x: number, y: number, z: number, o: THREE.Color) => void, m?: THREE.Matrix4) {
-    if (m) g.applyMatrix4(m); const p = g.attributes.position, a = new Float32Array(p.count * 3), o = new THREE.Color()
+    if (m) lay(g, m); const p = g.attributes.position, a = new Float32Array(p.count * 3), o = new THREE.Color()
     for (let i = 0; i < p.count; i++) { c(p.getX(i), p.getY(i), p.getZ(i), o); a.set([o.r, o.g, o.b], i * 3) } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); this.note(g, to)
   }
   /** One head of white lavender, from `a` leaning to `b`: a green stem, and buds in rings that get smaller. */
@@ -201,7 +211,7 @@ export class Smith {
   }
   put(g: THREE.BufferGeometry, color = '#ffffff', m?: THREE.Matrix4) {
     if (this.glaze) { const k = 9.7; this.tinted(g, 'enamel', (x, y, z, o) => { const v = Math.sin(x * k + y * 4.1) * 0.5 + Math.sin(y * k * 1.3 - z * 7) * 0.5; o.copy(this.paint[1]).lerp(v > 0 ? this.paint[0] : this.paint[2], Math.abs(v) * 0.75) }, m); return }
-    if (m) g.applyMatrix4(m); const c = new THREE.Color(this.metal === 'grass' ? color : '#ffffff').multiplyScalar(this.shade), n = g.attributes.position.count, a = new Float32Array(n * 3), p = g.attributes.position
+    if (m) lay(g, m); const c = new THREE.Color(this.metal === 'grass' ? color : '#ffffff').multiplyScalar(this.shade), n = g.attributes.position.count, a = new Float32Array(n * 3), p = g.attributes.position
     for (let i = 0; i < n; i++) { const v = this.metal === 'grass' ? 0.86 + 0.28 * Math.abs(Math.sin(p.getX(i) * 31 + p.getY(i) * 47 + p.getZ(i) * 23)) : 1; a[i * 3] = c.r * v; a[i * 3 + 1] = c.g * v; a[i * 3 + 2] = c.b * v }
     g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); this.note(g, 'metal')
   }
@@ -269,7 +279,7 @@ export class Smith {
     const along = (n: number, k: number, yy: number, out: number) => new THREE.CatmullRomCurve3(ell(k, yy, 72, out), true).getSpacedPoints(n).slice(0, n), girth = Array.from({ length: 48 }, (_, i) => rimOf(cut, i / 48 * Math.PI * 2)).reduce((a, b) => a + b, 0) / 48 * Math.PI * 2
     const loft = (prof: number[][]) => {
       const N = 72, pos: number[] = [], idx: number[] = []; for (const [k, yy] of prof) for (let i = 0; i < N; i++) { const p = off(i / N * Math.PI * 2, 1, yy, 0.01, k); pos.push(p.x, p.y, p.z) }
-      for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N; idx.push(a, a + N, b, b, a + N, b + N) } const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setIndex(idx); ge.computeVertexNormals(); this.put(ge, '#fff', m)
+      for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N; idx.push(a, a + N, b, b, a + N, b + N) } const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setIndex(idx); outward(ge).computeVertexNormals(); this.put(ge, '#fff', m)
     }
     const collar = (beads: boolean) => {
       const lo = -Math.min(0.36, dp * 0.5 + 0.2)
@@ -422,7 +432,7 @@ export class Smith {
     for (const [k, l] of by) { const i = parseInt(k), of = k.slice(String(i).length) as Stuff, me = new THREE.Mesh(mergeGeometries(l)!, of === 'metal' ? metalMaterial(this.metal, q, this.finish) : extra(of as 'pearl')), p = this.units[i].pivot; if (i) me.geometry.translate(-p.x, -p.y, -p.z); me.castShadow = true; me.receiveShadow = of === 'metal' && this.metal === 'grass'; into[i].add(me) }
     if (own) return g
     const b = new THREE.Box3().setFromObject(g), s = 1 / Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z), inner = new THREE.Group(); inner.add(...g.children)
-    inner.scale.setScalar(s); inner.position.set(-(b.max.x + b.min.x) / 2 * s, -b.min.y * s, -(b.max.z + b.min.z) / 2 * s); return new THREE.Group().add(inner)
+    inner.scale.setScalar(s); inner.position.set(-(b.max.x + b.min.x) / 2 * s, -b.min.y * s, -(b.max.z + b.min.z) / 2 * s); const out = new THREE.Group().add(inner); if (this.posted) out.userData.post = this.lobe.clone().multiplyScalar(s).add(inner.position).toArray(); return out
   }
 }
 /** How far under a stone its lowest point in the middle is. */

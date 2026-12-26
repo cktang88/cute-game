@@ -1,6 +1,6 @@
 /** Necklaces. Each is a line of stiff parts and joints: a joint is where the wire of one ring lies in the wire of the next. The same code lays it on a stand or round a real neck. */
 import * as THREE from 'three'
-import { Smith, V, WOOD, circle, type Stone } from '../smith.ts'
+import { outward, Smith, V, WOOD, circle, type Stone } from '../smith.ts'
 import { SIZES, type Chain, type Detail, type Piece } from '../spec.ts'
 import { DOWN, EYE, F, LOW, UP, X, at, carve, flat, halo, hangStone, lathe, over, strand } from './parts.ts'
 
@@ -115,7 +115,7 @@ const NECKS: Record<string, { drape: [number, number]; make: (c: Neck) => void }
     const R = z(0.085, 0.115, 0.15, 0.195), H = R * 1.22, T = R * 0.36, r = R * 0.42; lay(station(s, () => s.hang(V(0, -IN, 0), () => {
       const E = s.jump(V(0, 0, 0), DOWN, X, EYE, W, EYE * 1.5, W * 1.3), c = V(0, E.y - EYE - H - 0.004, 0), up = (x: number, y: number) => 0.012 + T * Math.sqrt(Math.max(0, 1 - (x / R) ** 2 - (y / H) ** 2)) ** 0.8, p = (x: number, y: number, e = 0) => V(c.x + x, c.y + y, up(x, y) + e); s.eye(E, F, EYE, W)
       // two shells and the crack between them
-      for (const k of [1, -1]) { const g = Array.from({ length: 13 }, (_, i) => { const f = i / 12 * UP; return new THREE.Vector2(Math.cos(f), 0.012 / T + Math.sin(f) ** 0.8) }); const o = new THREE.LatheGeometry([new THREE.Vector2(0.0, 0.004 / T), new THREE.Vector2(0.97, 0.004 / T), ...g].reverse(), 60); s.put(o.applyMatrix4(new THREE.Matrix4().makeRotationX(k * UP)).scale(R, H, T).translate(c.x, c.y, 0), WOOD[0]) }
+      for (const k of [1, -1]) { const g = Array.from({ length: 13 }, (_, i) => { const f = i / 12 * UP; return new THREE.Vector2(Math.cos(f), 0.012 / T + Math.sin(f) ** 0.8) }); const o = new THREE.LatheGeometry([new THREE.Vector2(0.0, 0.004 / T), new THREE.Vector2(0.97, 0.004 / T), ...g].reverse(), 60); s.put(outward(o).applyMatrix4(new THREE.Matrix4().makeRotationX(k * UP)).scale(R, H, T).translate(c.x, c.y, 0), WOOD[0]) }
       s.wire(circle(48, t => V(c.x + Math.cos(t) * R * 0.985, c.y + Math.sin(t) * H * 0.985, 0)), 0.0052, { closed: true, wood: true }); for (const y of [-1, 0, 1]) s.put(new THREE.CylinderGeometry(0.0085, 0.0085, H * 0.13, 14).translate(c.x - R * 1.02, c.y + y * H * 0.135, 0), WOOD[0]); s.bead(V(c.x + R * 1.01, c.y, 0), 0.0125)
       s.twist(circle(56, t => p(Math.cos(t) * R * 0.86, Math.sin(t) * H * 0.86, 0.001)), R * 0.042, { closed: true }); s.set(st[0], V(c.x, c.y, up(r * 0.55, 0) + s.base(st[0], r) - 0.002), F, r, V(0, 1, 0), { back: true })
       const a0 = Math.max(s.reach(st[0], r, UP), s.reach(st[0], r, LOW)) / H; for (const k of [-1, 1]) { const y = (a0 + 0.8) / 2; if (n > 1 && a0 < 0.6) { const q = R * 0.12, g = st[n > 2 && k < 0 ? 2 : 1]; s.fit(i => s.set(g, V(c.x, c.y + k * H * (y + i * 0.012), up(q * 0.6, H * y) + s.base(g, q)), F, q, V(0, k, 0), { back: true }), 5) }

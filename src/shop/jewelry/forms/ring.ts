@@ -1,7 +1,7 @@
 /** Fifteen rings. The finger goes along z through the origin; the top is +y; `th` is measured round from the top, to the right. */
 import * as THREE from 'three'
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js'
-import { Smith, V, WOOD, circle, type Stone } from '../smith.ts'
+import { outward, Smith, V, WOOD, circle, type Stone } from '../smith.ts'
 import { isRound } from '../gems.ts'
 import { SIZES, type Detail, type Gem, type Piece } from '../spec.ts'
 import { F, UP, carve, flower, over, wide } from './parts.ts'
@@ -48,8 +48,8 @@ const RINGS: Record<string, (c: Ring) => void> = {
     const q = R0 + 0.036, Z = 0.03 + r * 0.6; for (const k of [-1, 1]) s.grains(circle(90, t => V(Math.cos(t) * q, Math.sin(t) * q, k * (Z - 0.002))), z(0.0115, 0.0125, 0.014, 0.0155), true)
   },
   signet(c) {
-    const { s, st, z } = c, W = z(0.1, 0.135, 0.175, 0.22), Y = R0 + 0.066, Rt = Math.hypot(Y, W * 1.08), a = Math.atan2(W, Y); c.band(th => 0.05 + (W - 0.05) * step(1.9 - Math.abs(th) / a * 0.95), th => 0.05 + (Rt - R0 - 0.05) * step(2.1 - Math.abs(th) / a), { lid: Y, solid: true })
-    const g = st[0], m = Math.max(...Array.from({ length: 12 }, (_, i) => s.reach(g, 0.1, i / 12 * P * 2))) / 0.1, r = W * 0.96 / m; s.set(g, V(0, Y + s.base(g, r) - 0.045, 0), V(0, 1, 0), r, F, { back: true })
+    const { s, st, z } = c, W = z(0.1, 0.135, 0.175, 0.22), Y = R0 + 0.084, Rt = Math.hypot(Y, W * 1.08), a = Math.atan2(W, Y); c.band(th => 0.05 + (W - 0.05) * step(1.9 - Math.abs(th) / a * 0.95), th => 0.05 + (Rt - R0 - 0.05) * step(2.1 - Math.abs(th) / a), { lid: Y, solid: true })
+    const g = st[0], m = Math.max(...Array.from({ length: 12 }, (_, i) => s.reach(g, 0.1, i / 12 * P * 2))) / 0.1, r = W * 0.96 / m; s.set(g, V(0, Y + s.base(g, r) - 0.032, 0), V(0, 1, 0), r, F, { back: true })
     s.twist(circle(48, t => V(Math.cos(t) * W * 0.98, Y + 0.004, Math.sin(t) * W * 0.98)), z(0.009, 0.0105, 0.0125, 0.015), { closed: true }); if (z(0, 1, 1, 1)) s.grains(circle(60, t => V(Math.cos(t) * W * 0.8, Y + 0.004, Math.sin(t) * W * 0.8)), 0.0095, true); c.shoulders(a + 0.14, 0.3)
   },
   cluster(c) {
@@ -141,9 +141,9 @@ export function rings(s: Smith, p: Piece, st: Stone[]) {
       c.top = th => { const t = Math.atan2(Math.sin(th), Math.cos(th)), q = R0 + h(t); return Math.min(q, lid / Math.max(0.2, Math.cos(t)) > 0 ? lid / Math.max(0.2, Math.cos(t)) : q) }
       c.dip = Math.max(0, Math.min(...[a, 0.2, 0.6].map(t => h(t))) - 0.014)
       const N = 132, M = 20, ps: number[] = [], ix: number[] = [], pw = (x: number, e: number) => Math.sign(x) * Math.abs(x) ** e
-      for (let u = 0; u <= N; u++) { const th = a + (b - a) * u / N, t = Math.atan2(Math.sin(th), Math.cos(th)), W = w(t), H = h(t); for (let j = 0; j < M; j++) { const g = j / M * P * 2, v = at3(th, R0 + H * (0.5 + 0.5 * pw(Math.sin(g), 0.72)), W * pw(Math.cos(g), 0.62)); ps.push(v.x, Math.min(v.y, lid), v.z) } }
+      for (let u = 0; u <= N; u++) { const th = a + (b - a) * u / N, t = Math.atan2(Math.sin(th), Math.cos(th)), W = w(t), H = h(t); for (let j = 0; j < M; j++) { const g = j / M * P * 2, v = at3(th, R0 + H * (0.5 + 0.5 * pw(Math.sin(g), o.solid && Math.sin(g) < 0 ? 0.3 : 0.72)), W * pw(Math.cos(g), 0.62)); ps.push(v.x, Math.min(v.y, lid), v.z) } }
       for (let u = 0; u < N; u++) for (let j = 0; j < M; j++) { const q = u * M + j, r = u * M + (j + 1) % M; ix.push(q, r, q + M, r, r + M, q + M) } if (!whole) for (const [u, f] of [[0, 0], [N, 1]]) for (let j = 1; j < M - 1; j++) f ? ix.push(u * M, u * M + j, u * M + j + 1) : ix.push(u * M, u * M + j + 1, u * M + j)
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setIndex(ix); s.put(toCreasedNormals(g, 0.75), WOOD[0]); s.made[s.made.length - 1].sawn = true // drilled under each stone, as a real one is
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g.setIndex(ix); s.put(toCreasedNormals(outward(g), 0.75), WOOD[0]); s.made[s.made.length - 1].sawn = true // drilled under each stone, as a real one is
     },
     put(g, th, r, zz = 0, up = 0) { const u = out(th); s.set(g, at3(th, c.top(th) - (c.grass && isRound(g.cut) ? -0.004 : 0.006) + up - (up ? 0 : c.dip) + s.seat(g, r), zz), u, r, F, { foot: true }) },
     shoulders(edge, L) {
