@@ -5,7 +5,7 @@ import type { Ctx, Interactable, System } from '../core/types.ts'
 import { settings } from '../core/settings.ts'
 import { openMirror } from '../critters/index.ts'
 import type { Engine } from '../ui/audio/engine.ts'
-import { type Placed, batches, byU, furn, home, refresh, toWorld, touch } from './home.ts'
+import { type Placed, batches, byU, furn, home, lookAgain, refresh, shownNow, toWorld, touch } from './home.ts'
 import { OPENINGS, SIDES, SPOTS, ROOMS, inRoom, owned, room, roomAt, sideOrigin, toU, type RoomId } from './plan.ts'
 import { ceilAt } from './shell.ts'
 import { snaps } from './art.ts'
@@ -18,7 +18,7 @@ import { dream, dreamsSetup, steeped } from './dreams.ts'
 import { journal } from '../ui/journal.ts'
 import { songs } from '../ui/audio/songbook.ts'
 import { oven, ovenHush, ovenPrompt, ovenUpdate, useOven } from './oven.ts'
-import { openBench } from '../shop/index.ts'
+import { openBench, openTrays } from '../shop/index.ts'
 let ctx: Ctx, mine: Interactable[] = [], seen = -1; const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 const pick = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)], say = (t: string) => ctx.ui.toast(t)
 const add = (x: number, y: number, z: number, radius: number, prompt: () => string | null, interact: () => void, priority = 0, hold?: number, rm?: RoomId) => { const i: Interactable = { space: 'house', position: V(x, y, z), radius, prompt: rm ? () => reach(rm) ? prompt() : null : prompt, interact, priority, hold }; mine.push(i); ctx.interactables.add(i) }
@@ -58,7 +58,7 @@ function piano(dt: number) {
 function pump() { const e = engine(); if (!play || !e) return; const n = play.tune.notes, now = e.ac.currentTime; const P = ctx.player.position, d = Math.hypot(P.x - play.x, P.z - play.z); play.out.gain.setTargetAtTime(1 / (1 + (d / 6) ** 2), now, 0.2); while (play.i < n.length && play.t0 + n[play.i][0] * play.tune.beat < now + 0.3) { const [b, m, l, g] = n[play.i++], t = play.t0 + b * play.tune.beat + Math.random() * 0.012, dur = l * play.tune.beat, f = hz(m); e.tone(t, { f, type: 'triangle', a: 0.003, d: 1.1 + dur, g: g * 0.2, out: play.out }); e.tone(t, { f: f * 2.003, a: 0.002, d: 0.5, g: g * 0.05, out: play.out }) } if (play.i >= n.length && now > play.t0 + play.tune.len * play.tune.beat) { music(null) } }
 // ---------------------------------------------------------------- sleeping
 async function sleep(p: Placed) {
-  const b = furn(p), f = document.getElementById('fade'), un = ctx.input.lock('sleep'), [x, z] = toWorld(p, 0, 0.1), h = ctx.clock.hour, nap = h > 6 && h < 17.5; ctx.player.sit(V(x, Math.min(0.66, b.size[1] * 0.62), z), p.r); await wait(1100); f?.classList.add('on'); await wait(1300)
+  const b = furn(p), f = document.getElementById('fade'), un = ctx.input.lock('sleep'), [x, z] = toWorld(p, 0, 0.1), h = ctx.clock.hour, nap = h > 6 && h < 17.5; ctx.player.sit(V(x, p.y + (b.seats?.[0].y ?? Math.min(0.66, b.size[1] * 0.62)), z), p.r); await wait(1100); f?.classList.add('on'); await wait(1300)
   if (nap) ctx.clock.hour = Math.min(23.9, h + 2); else { if (h > 7) { ctx.clock.day++; ctx.clock.hour = 7; ctx.events.emit('day', { day: ctx.clock.day }) } else ctx.clock.hour = 7 } for (const q of home.items) if (furn(q).fire && !nap && q.id !== 'range') { q.off = true; touch(q) } home.relight = true; refresh(true); ctx.save.write(); await wait(700); f?.classList.remove('on'); un(); say(nap ? 'Two hours, gone. No regrets.' : dream())
 }
 // ---------------------------------------------------------------- arranging finds
@@ -90,6 +90,7 @@ function sync() {
     if (f.use === 'kettle') at(() => boiling(p.u) ? null : 'Put the kettle on', () => { putOn(p); steeped() }, 0.15, 0.8)
     if (p.id === 'range') at(ovenPrompt, () => useOven(p), 0.25, 0.9)
     if (f.use === 'bench') at(() => 'Sit down at the bench', () => openBench(ctx), 0.35)
+    if (f.use === 'trays') at(() => shownNow().length ? 'Look closer' : 'Look at the empty velvet', () => { if (shownNow().length) openTrays(ctx); else say('Nothing in it yet. Whatever you make at a jeweller\u2019s bench leaves a copy here.') }, 0.3)
     if (f.use === 'globe') at(() => 'Spin the globe', () => { whirl.set(p.u, 9); say(pick(['Your finger lands in the sea. Again.', 'Somewhere warm, by the look of it.', 'You are here. Good choice.'])) }, 0.1)
     if (f.use === 'telescope') at(() => 'Look through it', () => say(pick(PEEK)), 0.1); if (f.use === 'clock') at(() => null, () => {}, 0)
     if (f.hold) at(() => f.hold!.verb, () => arrange(p), 0.05, 0.7); if (f.id.startsWith('photo-frame')) at(() => p.snap ? 'Change the photograph' : 'Frame a photograph', () => frame(p), 0.05, 0.9) }
@@ -106,7 +107,7 @@ let songT = 0, turning = false
 export const useSystem: System = { name: 'house-use', setup() {}, update(_c, dt) {
   if (!decor.on && ctx.input.pressed('photo') && !ctx.input.locked && !ctx.ui.openPanel) openCamera(ctx); if (ctx.space.id !== 'house' || !home.ready) { ovenHush(); return } if (seen !== home.rev && !decor.on) { seen = home.rev; sync(); (ctx.audio as any).fire = home.items.some(p => furn(p).fire && !p.off) ? 1 : 0 } pump(); piano(dt)
   const h = ctx.clock.hour, m = (h % 1) * 60; for (const b of batches.values()) if (b.g.visible) for (const o of b.live) { if (o.name === 'hand-h') o.rotation.z = -(h % 12) / 12 * Math.PI * 2; else if (o.name === 'hand-m') o.rotation.z = -m / 60 * Math.PI * 2; else if (o.name === 'pendulum') o.rotation.z = Math.sin(ctx.time * 3.14) * 0.1; else if (o.name === 'record') { if (turning) o.rotateY(-dt * 4.6) } else if (o.name === 'piano-stool') { const d = o.userData; d.at ??= o.position.clone(); const want = own && atPiano === d.u ? OUT : 0; d.out = (d.out ?? 0) + (want - (d.out ?? 0)) * Math.min(1, dt * 5); o.position.copy(d.at); o.translateZ(d.out) } else if (o.name === 'globe') { const w = whirl.get(o.userData.u) ?? 0; if (w > 0.02) { o.rotateY(w * dt); whirl.set(o.userData.u, w * Math.exp(-dt * 0.9)) } } }
-  if ((songT -= dt) < 0) { songT = 0.5; turning = !!songs.now }
+  if ((songT -= dt) < 0) { songT = 0.5; turning = !!songs.now; if (!decor.on && !ctx.ui.openPanel && lookAgain()) refresh() }
   teaUpdate(dt); ovenUpdate(ctx, dt)
 } }
 void byU; void ROOMS; void ceilAt; void expand; void _

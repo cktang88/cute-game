@@ -15,6 +15,13 @@ const out = await g.page.evaluate(async () => {
   const D = __play.balloon.D; go(D.x + 1, D.z + 12); G.step(14, .05); go(D.x + 1.2, D.z + 3.4); tap('KeyE'); watch('balloon: climbing in', [[4]]); watch('balloon: up, drift, down', [[15, 'Space'], [12], [8, 'KeyD'], [6, 'KeyA']]); __play.balloon.home(c); watch('balloon: taken home', [[40]])
   go(__play.boat.home.x + 40, -40); const B = __play.boat.home; for (let a = 0; a < 6.28; a += .2) { const x = B.x + Math.sin(a) * 1.8, z = B.z + Math.cos(a) * 1.8; if (c.space.groundAt(x, z, 2) > .4) { go(x, z); break } } tap('KeyE'); watch('boat: getting in', [[2]]); Object.assign(__play.boat.S, { x: 90, z: -56, yaw: 1 }); G.step(9, .05); watch('boat: rowing, turning', [[8, 'KeyW'], [5, 'KeyW', 'KeyA'], [6, 'KeyW', 'ShiftLeft'], [5, 'KeyD'], [4]]); tap('KeyE'); G.step(1, .05)
   go(112, -167); i = at('Take the string'); go(i.position.x - .9, i.position.z - .8); tap('KeyE'); watch('kite: letting it up', [[6]]); watch('kite: loops', [[4, 'KeyD'], [3], [4, 'KeyA'], [6, 'KeyW'], [3, 'KeyD']])
+  tap('KeyE'); G.step(5, .05)
+  const A = __play, H2 = A.hammock.H; go(H2.x + Math.sin(H2.yaw) * 1.3, H2.z + Math.cos(H2.yaw) * 1.3); tap('KeyE'); watch('hammock', [[4], [14, 'Space']]); tap('KeyE'); G.step(2, .05)
+  { const s = A.skip.SPOTS[0]; go(s.pos.x, s.pos.z); tap('KeyE'); watch('skipping stones', [[2], [1.1, 'Space'], [3]]); tap('KeyE'); G.step(2, .05) }
+  { const q = A.giant.path, e = q.getPointAt(0), t = q.getTangentAt(0); c.player.teleport(e.x + t.x * .4, e.z + t.z * .4, Math.atan2(t.x, t.z)); c.player.position.y = e.y + .1; G.step(1.5, .05); tap('KeyE'); watch('fallen giant: walking', [[2], [7, 'KeyW']]); G.step(5, .05) }
+  { const h = A.hush.AT; go(h.x + Math.sin(h.yaw) * 1.3, h.z + Math.cos(h.yaw) * 1.3); tap('KeyE'); watch('sitting still', [[8]]); tap('KeyE'); G.step(2, .05) }
+  { const p = A.picnic.AT; go(p.x - Math.sin(p.yaw) * 1.4, p.z - Math.cos(p.yaw) * 1.4); tap('KeyE'); watch('the blanket', [[5]]); tap('KeyE'); G.step(2, .05) }
+  { const k = A.caps.CAPS.reduce((a, b) => b.y + b.D < a.y + a.D ? b : a); go(k.x, k.z); G.step(1, .05); watch('caps: bouncing', [[8, 'Space']]) }
   return res
 })
 console.table(out); console.log(g.logs.filter(l => /PEAK/.test(l)).join('\n')); let bad = 0; for (const [n, r] of Object.entries(out)) if (r['fastest turn deg/s'] > 26 || r['fastest tilt deg/s'] > 15 || r['roll deg'] > 0.1 || r['sharpest push m/s2'] > 7 && !/getting|sitting|climbing|letting/.test(n) || r['zoom deg'] > 0.3) { bad++; console.log('too much:', n) }

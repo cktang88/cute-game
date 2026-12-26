@@ -54,7 +54,7 @@ function place() {
 function start(ctx: Ctx, cloth: Cloth, done: (() => void) | null = null) {
   if (S.on || ctx.player.carried) return; const P = ctx.player.position.clone(), w = ctx.uniforms.uWind.value, G = P.y; after = done; k = make(ctx, cloth); const wa = Math.atan2(w.x, w.y)
   Object.assign(S, { on: true, t: 0, R: 2.4, az: 0, el: 0.5, h: 0, w: wa, face: ctx.player.yaw, down: 0, tug: 0, coming: false, top: 0, hoop: 0 }); look.az = wa; look.el = 0.2; hand.set(P.x, G + 0.66, P.z); place(); for (let i = 0; i <= SEG; i++) k.was[i].copy(k.node[i].copy(at).addScaledVector(up, -0.6 - i * 0.1))
-  line.visible = reel.visible = true; quiet.hides = () => true; cam(ctx, 0); ctx.cam.focus(f); ctx.audio.play('rustle', { at: P })
+  line.visible = reel.visible = true; quiet.hides = () => true; cam(ctx, 0); ctx.cam.focus(f); if (settings.calmCamera || settings.reducedMotion) (ctx.cam as unknown as { snap?(): void }).snap?.(); ctx.audio.play('rustle', { at: P })
   const c: Carry = { off: () => stop(ctx), hands: [hl, hr], tilt: 0, at(dt, p) {
     p.set(P.x, G, P.z); const I = ctx.input, free = !I.locked && !ctx.ui.openPanel; fly(ctx, dt, free ? I.move.x : 0, free ? I.move.y : 0); if (!S.on) return S.face; if (free && S.t > 0.5 && !S.coming && I.pressed('jump')) pull(ctx); if (free && S.t > 0.5 && I.pressed('interact')) S.coming = true
     bar(ctx, S.coming ? [] : [{ a: 'jump', label: S.down ? 'Tug it up again' : 'Tug' }, { a: 'interact', label: 'Bring it in' }], S.coming ? '' : 'steer, line out, line in')
@@ -98,11 +98,13 @@ function hoops(ctx: Ctx, dt: number) {
   tone(ctx, NOTES[i], 2.2, 0.35); burst(ctx, hoop.position.x, hoop.position.y, hoop.position.z, { n: 14, reach: 3, up: 0.4 }); S.hoop++; hoop.scale.setScalar(0.01)
   if (S.hoop % 7 === 0) { KITE.rounds++; [523, 659, 784, 1047].forEach((q, n) => setTimeout(() => tone(ctx, q, 2.6, 0.3), 260 + n * 170)); if (KITE.pats < PATS.length) { KITE.pats++; ctx.ui.toast(`Seven hoops, and the wind lets you have a pattern: ${PATS[KITE.pats - 1].n}. The cloth is in the crate at Kite Overlook.`, { kind: 'good' }) } else ctx.ui.toast('Seven hoops, one after another, and nobody saw but you.', { kind: 'good' }) }
 }
+const still = new THREE.Vector3()
 /** Behind you, looking up to where both you and the kite are in the picture. */
 function cam(ctx: Ctx, dt: number) {
+  const p = ctx.player.position, steady = settings.calmCamera || settings.reducedMotion, from = steady ? still.set(p.x + Math.sin(look.az) * 0.4, p.y + 0.66, p.z + Math.cos(look.az) * 0.4) : hand // the paws turn and lift, the lens need not
   const calm = settings.calmCamera || settings.reducedMotion, e = dt ? 1 - Math.exp(-dt * (calm ? 0.5 : 1.6)) : 1, a = S.w - S.az * (calm ? 0.35 : 0.6), cl0 = Math.max(0.1, S.el * 0.42); look.az += Math.atan2(Math.sin(a - look.az), Math.cos(a - look.az)) * e; look.el += (cl0 - look.el) * e; const s = Math.sin(look.az), q = Math.cos(look.az), tall = innerWidth < innerHeight; let d = tall ? 7 : 5.6
-  const C = ctx.spaces.world.colliders; for (const o of C) if (o.kind === 'circle' && (o.y1 ?? 99) > hand.y + 0.3 && (o.y0 ?? -99) < hand.y + 1) { const lx = hand.x - o.x, lz = hand.z - o.z, along = lx * s + lz * q, off = Math.abs(lx * q - lz * s); if (along > 0.6 && along < d + 0.6 && off < o.r + 0.4) d = Math.max(2.4, along - o.r - 0.5) }
-  f.position.set(hand.x - s * d - q * 0.8, hand.y + 0.45 - look.el * 0.5, hand.z - q * d + s * 0.8); f.position.y = Math.max(f.position.y, ctx.space.groundAt(f.position.x, f.position.z, hand.y + 1) + 0.35); const c = Math.cos(look.el); const F = d + S.R; f.target.set(f.position.x + s * c * F, f.position.y + Math.sin(look.el) * F, f.position.z + q * c * F)
+  const C = ctx.spaces.world.colliders; for (const o of C) if (o.kind === 'circle' && (o.y1 ?? 99) > from.y + 0.3 && (o.y0 ?? -99) < from.y + 1) { const lx = from.x - o.x, lz = from.z - o.z, along = lx * s + lz * q, off = Math.abs(lx * q - lz * s); if (along > 0.6 && along < d + 0.6 && off < o.r + 0.4) d = Math.max(2.4, along - o.r - 0.5) }
+  f.position.set(from.x - s * d - q * 0.8, from.y + 0.45 - look.el * 0.5, from.z - q * d + s * 0.8); f.position.y = Math.max(f.position.y, ctx.space.groundAt(f.position.x, f.position.z, from.y + 1) + 0.35); const c = Math.cos(look.el); const F = d + S.R; f.target.set(f.position.x + s * c * F, f.position.y + Math.sin(look.el) * F, f.position.z + q * c * F)
 }
 /** Is there sky enough here, the way the wind blows? */
 function open(ctx: Ctx) {

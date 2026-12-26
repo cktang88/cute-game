@@ -31,7 +31,7 @@ each((x, z, k) => {
   let h = m
   const wild = smooth(6, 26, m)
   // chalk is smooth and rolling; the marsh is flat and cut by creeks; dunes march inland
-  if (W.saltings) { let e = (fbm(x * 0.014 + 8, z * 0.014, 2) - 0.5) * 13 * wild + (fbm(x * 0.03, z * 0.03, 3) - 0.5) * 1.3 * (1 - wild); const cx = x + (fbm(x * 0.02, z * 0.02 + 7, 3) - 0.5) * 70, cz = z + (fbm(x * 0.02 + 31, z * 0.02, 3) - 0.5) * 70, cr = Math.abs(fbm((cx * 0.8 + cz * 0.6) * 0.02 + 4, (cz * 0.8 - cx * 0.6) * 0.02, 2) - 0.5); e -= 1.8 * smooth(0.04, 0.006, cr) * (1 - wild) * smooth(3, 2, m); h += e * W.saltings / q }
+  if (W.saltings) { let e = (fbm(x * 0.014 + 8, z * 0.014, 2) - 0.5) * 13 * wild + (fbm(x * 0.03, z * 0.03, 3) - 0.5) * 1.3 * (1 - wild); h += e * W.saltings / q }
   const D = dunes(x, z); if (D) h += D * (P.duneForm(x, z) * (5 + 6 * noise(x * 0.02 + 30, z * 0.02)) - 3)
   if (W.drowned) { const e = ((fbm(x * 0.03 + 12, z * 0.03, 3) - 0.56) * 9 - 0.5 * smooth(3, 1.6, m)) * (1 - wild) + (fbm(x * 0.016, z * 0.016 + 5, 3) - 0.5) * 10 * wild; h += e * W.drowned / q }
   if (W.elderwood) h += ((fbm(x * 0.013 + 3, z * 0.013, 3) - 0.5) * 17 + (fbm(x * 0.05, z * 0.05 + 9, 3) - 0.5) * 5) * W.elderwood / q
@@ -102,7 +102,13 @@ const coast = () => each((x, z, k) => { const d = z - P.shoreZ(x) + (noise(x * 0
 const under = new Float32Array(NN), chalk = (first) => { const o = [0, 0]; each((x, z, k) => { P.chalkAt(x, z, o); const [d, s] = o; if (d < -62 || d > 40) return; const e = P.chalkEnds(s), top = 19 + 9 * Math.sin(s / 21) ** 2 + 3 * Math.sin(s / 9 + 1)
   under[k] = H[k]; if (d < -0.4) { if (first) H[k] = lerp(H[k], Math.max(H[k], top), smooth(-60, -9, d) * e); return }
   const slope = 1.5 + 1.6 * smooth(0.45, 0.7, noise(s * 0.11, 3)) * smooth(9, 2, d) - Math.max(0, d - 2) * 0.13; H[k] = lerp(under[k], Math.min(under[k], Math.max(slope, -9)), e * smooth(40, 26, d) * smooth(266, 250, x)); if (d < 16) H[k] = lerp(H[k], Math.max(H[k], slope), e * smooth(16, 5, d)) }) }
-waters(); coast(); waters(); chalk(true)
+// the salt marsh: a level lawn a metre above the sea, cut by winding creeks of a steady width that branch, and by pans that keep the tide
+const marsh = () => { const M = new Float32Array(NN); const F = (x, z, f, o) => fbm(x * f + o, z * f + o * 0.7, 2), away = (x, z, f, o) => { const n = F(x, z, f, o), gx = F(x + 1, z, f, o) - n, gz = F(x, z + 1, f, o) - n; return Math.abs(n - 0.5) / Math.max(0.004, Math.hypot(gx, gz)) }
+  each((x, z, k) => { if (z < 262 || x > 60 || x < -300) return; landAt(x, z, W); const h = H[k], south = z - P.shoreZ(x), in_ = smooth(0.35, 0.75, W.saltings) * smooth(-4, -18, south) * smooth(3.2, 2.2, h) * smooth(-0.1, 0.05, h); if (!in_) return
+    const lawn = Math.max(h, 0.95 + 0.5 * fbm(x * 0.05, z * 0.05 + 3, 2)), wx = x + 9 * (fbm(x * 0.045, z * 0.045 + 7, 2) - 0.5), wz = z + 9 * (fbm(x * 0.045 + 31, z * 0.045, 2) - 0.5)
+    const c1 = 2.1 * smooth(4.6, 0.8, away(wx, wz * 0.8, 0.021, 4)), c2 = 1.7 * smooth(3.1, 0.6, away(wx * 0.9, wz, 0.047, 21)), pan = 1.8 * smooth(0.6, 0.72, noise(x * 0.075 + 70, z * 0.075)); H[k] = lerp(h, lawn - Math.max(c1, c2, pan), in_); M[k] = in_ })
+  for (let n = 0; n < 2; n++) { const O = H.slice(); each((x, z, k) => { if (M[k] > 0) H[k] = lerp(O[k], (O[k] * 4 + 2 * (O[k - 1] + O[k + 1] + O[k - n] + O[k + n]) + O[k - n - 1] + O[k - n + 1] + O[k + n - 1] + O[k + n + 1]) / 16, M[k]) }) } }
+waters(); coast(); waters(); marsh(); chalk(true)
 
 // ---- 4. level ground where something will stand
 const flats = () => { for (const p of P.SITES) near([[p.x, p.z], [p.x + 0.01, p.z]], p.flat * 2.4 + 4, (k, d, _s, x, z) => { if (hyp(x, z) < 236) return; const e = d + (noise(x * 0.12, z * 0.12) - 0.5) * 3; H[k] = lerp(p.h, H[k], smooth(p.flat * 0.9, p.flat * 2.2 + 3, e)) }) }

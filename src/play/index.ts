@@ -1,5 +1,9 @@
 /** Something to do at every place (docs/refs/activities.md). Each activity has its own file; explore keeps the buildings. */
-import type { System } from '../core/types.ts'
+import type { Ctx, System } from '../core/types.ts'
+import { type Doing, doings } from '../core/doings.ts'
+import { flown } from '../explore/places/farm.ts'
+import { basin } from '../explore/places/stone.ts'
+import { running } from '../explore/places/fountain.ts'
 import { swing, swingTest, swingTick } from './swing.ts'
 import { kite, kiteTest, kiteTick } from './kite.ts'
 import { boat, boatTest, boatTick } from './boat.ts'
@@ -14,6 +18,13 @@ import { lavender, lavenderTest, lavenderTick } from './lavender.ts'
 import { soak, soakTest, soakTick } from './soak.ts'
 import { picnic, picnicTest, picnicTick } from './picnic.ts'
 import { balloon, balloonTest, balloonTick } from './balloon.ts'
+/** For the map: one line for each, at the spot where one starts. */
+function list(_: Ctx) {
+  const at = (place: string, p: { x: number; z: number } | null | undefined, text: string, when?: Doing['when']) => { if (p) doings.push({ place, x: p.x, z: p.z, text, when }) }, T = tuesdayTest.by(1)
+  at('home', balloonTest.D, 'Fly the balloon'); at('greattree', swingTest.board, 'Swing on the long rope'); at('greattree', T, 'Knock at the small door, on Tuesdays'); at('overlook', flown.pegs[0]?.at, 'Fly a kite'); at('pier', boatTest.home, 'Row out on the lake')
+  at('falls', skipTest.SPOTS[0].pos, 'Skip flat stones'); at('pier', skipTest.SPOTS[1].pos, 'Skip flat stones'); at('log', giantTest.path?.getPointAt(0), 'Walk her length with a pebble on your head'); at('grove', hushTest.AT, 'Sit still, and see who comes'); at('arches', basin, 'Sail bark boats down the channel', running)
+  at('mushrooms', capsTest.CAPS[capsTest.CAPS.length - 1], 'Bounce from cap to cap'); at('lavender', lavenderTest.pergola.at, 'Cut lavender, and tie it in bundles'); at('springs', soakTest.PANS[1], 'Soak, and talk to whoever gets in'); at('blossom', picnicTest.AT, 'Draw what you see from the blanket')
+}
 export const playSystems: System[] = [{
-  name: 'play', setup(ctx) { balloon(ctx); swing(ctx); kite(ctx); boat(ctx); tuesday(ctx); hammock(ctx); skip(ctx); giant(ctx); hush(ctx); bark(ctx); caps(ctx); lavender(ctx); soak(ctx); picnic(ctx); (window as unknown as { __play?: unknown }).__play = { balloon: balloonTest, swing: swingTest, kite: kiteTest, boat: boatTest, tuesday: tuesdayTest, hammock: hammockTest, skip: skipTest, giant: giantTest, hush: hushTest, bark: barkTest, caps: capsTest, lavender: lavenderTest, soak: soakTest, picnic: picnicTest } }, update(ctx, dt) { balloonTick(ctx, dt); swingTick(ctx, dt); kiteTick(ctx, dt); boatTick(ctx, dt); tuesdayTick(ctx, dt); hammockTick(ctx, dt); skipTick(ctx, dt); giantTick(ctx, dt); hushTick(ctx, dt); barkTick(ctx, dt); capsTick(ctx, dt); lavenderTick(ctx, dt); soakTick(ctx, dt); picnicTick(ctx, dt) },
+  name: 'play', setup(ctx) { balloon(ctx); swing(ctx); kite(ctx); boat(ctx); tuesday(ctx); hammock(ctx); skip(ctx); giant(ctx); hush(ctx); bark(ctx); caps(ctx); lavender(ctx); soak(ctx); picnic(ctx); list(ctx); (window as unknown as { __play?: unknown }).__play = { balloon: balloonTest, swing: swingTest, kite: kiteTest, boat: boatTest, tuesday: tuesdayTest, hammock: hammockTest, skip: skipTest, giant: giantTest, hush: hushTest, bark: barkTest, caps: capsTest, lavender: lavenderTest, soak: soakTest, picnic: picnicTest } }, update(ctx, dt) { balloonTick(ctx, dt); swingTick(ctx, dt); kiteTick(ctx, dt); boatTick(ctx, dt); tuesdayTick(ctx, dt); hammockTick(ctx, dt); skipTick(ctx, dt); giantTick(ctx, dt); hushTick(ctx, dt); barkTick(ctx, dt); capsTick(ctx, dt); lavenderTick(ctx, dt); soakTick(ctx, dt); picnicTick(ctx, dt) },
 }]

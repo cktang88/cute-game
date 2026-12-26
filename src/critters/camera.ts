@@ -8,6 +8,8 @@ import { MOVE } from './moves.ts'
 import { beyond, hold, pivot, place, rise, round, tether } from './indoor.ts'
 import { env, newFrame, social, Spring } from './rig.ts'
 
+/** With the steady camera: a point for the lens to keep to while the player moves freely, as when bouncing on something. Whoever sets it moves `at` slowly, and takes it away again. */
+export const perch: { eye: NonNullable<Carry['eye']> | null } = { eye: null }
 export interface Cam extends CameraApi { update(dt: number, near: Iterable<Collider>): void; snap(): void; kick(v: number): void }
 type Focus = Parameters<CameraApi['focus']>[0]
 const cl = THREE.MathUtils.clamp, T = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Vector3(), M = new THREE.Matrix4(), QT = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0)
@@ -80,11 +82,14 @@ export function createCamera(ctx: Ctx): Cam {
   }
   const IN = new THREE.Vector3(), IW = new THREE.Vector3(), IK = new THREE.Vector3(), room0 = (p0: number) => { const y = round(T, yaw, p0, dist, side, IN); return y !== null && Math.abs(y - yaw) > 0.02 ? y : null }
   /** Carried by something, with the steady camera: look at the point it gives, and get there in one slow even move, or in a cut. The horizon stays level and only the mouse turns the view. */
-  let eye: NonNullable<Carry['eye']> | null = null, eyeT = 0, pitchBy = 0, distBy = 0, eyeLift = 0, liftV = 0; const eyeBy = new THREE.Vector3()
-  const carried = (e: NonNullable<Carry['eye']>, dt: number) => {
-    if (eye !== e) { const last = eye ? 0 : room; eye = e; eyeT = e.yaw === undefined ? 0 : 1; eyeLift = liftV = 0; if (e.yaw !== undefined) api.yaw = yaw = e.yaw; eyeBy.copy(pos).addScaledVector(aim(yaw, pitch), -last).sub(e.at); pitchBy = pitch - e.pitch; distBy = last - e.dist; api.pitch = e.pitch; api.distance = e.dist; pitch = e.pitch }
+  let eye: NonNullable<Carry['eye']> | null = null, eyeT = 0, pitchBy = 0, distBy = 0, eyeLift = 0, liftV = 0, eyeD = 0, outT = 1; const outV = new THREE.Vector3(), outW = new THREE.Vector3(), outP0 = new THREE.Vector3(), outA0 = new THREE.Vector3(), eyeQ = new THREE.Quaternion(), W0 = new THREE.Vector3(), outP = new THREE.Vector3(), outA = new THREE.Vector3(), eyeBy = new THREE.Vector3()
+  /** `x` follows `to` on a critically damped spring; `r` of the way `to` itself moves is gone along with at once. */
+  const trail = (x: THREE.Vector3, v: THREE.Vector3, last: THREE.Vector3, to: THREE.Vector3, w: number, r: number, dt: number) => { if (dt < 1e-5) return; const e = Math.exp(-w * dt); for (const k of ['x', 'y', 'z'] as const) { const go = r * cl((to[k] - last[k]) / dt, -9, 9), d = x[k] + go * dt - to[k], q = v[k] - go, m = (q + w * d) * dt; x[k] = to[k] + (d + m) * e; v[k] = (q - w * m) * e + go } last.copy(to) }
+  const carried = (e: NonNullable<Carry['eye']>, dt: number) => { const first = eye !== e
+    if (eye !== e) { const last = eye ? 0 : room; eye = e; eyeT = e.yaw === undefined ? 0 : 1; eyeLift = liftV = 0; if (e.yaw !== undefined) api.yaw = yaw = e.yaw; eyeBy.copy(pos).addScaledVector(aim(yaw, pitch), -last).sub(e.at); pitchBy = pitch - e.pitch; distBy = last - e.dist; api.pitch = e.pitch; api.distance = eyeD = e.dist; pitch = e.pitch }
+    api.distance += e.dist - eyeD; eyeD = e.dist // whoever carries may let it stand further off, slowly
     eyeT = Math.min(1, eyeT + dt / 3.4); const s = 1 - eyeT * eyeT * eyeT * (eyeT * (eyeT * 6 - 15) + 10); yaw += (api.yaw - yaw) * (1 - Math.exp(-dt * 40)); pitch += (api.pitch - pitch) * (1 - Math.exp(-dt * 40)); room = dist = api.distance + distBy * s; at.copy(e.at).addScaledVector(eyeBy, s); aim(yaw, pitch + pitchBy * s); pos.copy(at).addScaledVector(D, room)
-    const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.3 - pos.y; liftV += (5 * (Math.max(0, g) - eyeLift) - 4.5 * liftV) * Math.min(dt, 0.05); eyeLift += liftV * dt; pos.y += eyeLift; T.copy(at); rot.setFromRotationMatrix(M.lookAt(pos, T, UP)); camera.position.copy(pos); camera.quaternion.copy(rot); if (Math.abs(camera.fov - settings.fov) > 0.01) { camera.fov = settings.fov; camera.updateProjectionMatrix() } camera.updateMatrixWorld(); ctx.player.object.visible = true; fresh = false
+    const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.3 - pos.y; liftV += (5 * (Math.max(0, g) - eyeLift) - 4.5 * liftV) * Math.min(dt, 0.05); eyeLift += liftV * dt; pos.y += eyeLift; T.copy(at); rot.setFromRotationMatrix(M.lookAt(pos, T, UP)); if (first) eyeQ.copy(rot).invert().premultiply(camera.quaternion) /* the way it looked a moment ago, given up slowly */; if (first) outV.set(0, 0, 0); else if (dt > 1e-5) outV.subVectors(pos, camera.position).divideScalar(dt).clampLength(0, 5); camera.position.copy(pos); camera.quaternion.copy(rot); if (s > 0) { QT.identity().slerp(eyeQ, s); camera.quaternion.premultiply(QT); W0.set(0, 0, -1).applyQuaternion(camera.quaternion).add(pos); camera.quaternion.setFromRotationMatrix(M.lookAt(pos, W0, UP)) } if (Math.abs(camera.fov - settings.fov) > 0.01) { camera.fov = settings.fov; camera.updateProjectionMatrix() } camera.updateMatrixWorld(); ctx.player.object.visible = true; fresh = false
   }
   const api: Cam = {
     camera, yaw: 0, pitch: 0.26, distance: 4.6,
@@ -97,7 +102,7 @@ export function createCamera(ctx: Ctx): Cam {
         if (tending && !was && tend < 0.01) tendBy = Math.max(0, TEND.pitch - api.pitch); tend = fresh ? +tending : cl(tend + (tending ? dt : -dt) / TEND.over, 0, 1) }
       const tk = tend * tend * (3 - 2 * tend)
       if (free) { api.yaw += look.x; look.turned += look.x; if (look.x) recentre = false; api.pitch = cl(api.pitch + look.y, -0.32, 1.25); api.distance = cl(api.distance * (1 + look.zoom * 0.12), 1.9, 13) } look.x = look.y = look.zoom = 0
-      { const e = steady && !f ? ctx.player.carried?.eye : undefined; if (e) { carried(e, dt); swing = turn = 0; goal = null; return } if (eye) { eye = null; fresh = true } }
+      { const e = steady && !f ? ctx.player.carried?.eye ?? perch.eye : undefined; if (e) { carried(e, dt); swing = turn = 0; goal = null; return } if (eye) { eye = null; outP.copy(camera.position); outA.copy(at); outT = steady && !fresh ? 0 : 1; fresh = true } }
       // come round behind whoever is moving: a critically damped turn that waits for the mouse and leaves small steering alone
       { if (free && ctx.input.pressed('recentre')) recentre = true
         const mode = settings.follow, soft = mode === 'gentle', k0 = 1, wait = soft ? 1.5 : MOVE.wait, d = Math.atan2(Math.sin(p.yaw + Math.PI - api.yaw), Math.cos(p.yaw + Math.PI - api.yaw)); rest -= dt; if (goal !== null) rest = 1.2 // it has just moved to keep you in sight
@@ -168,6 +173,9 @@ export function createCamera(ctx: Ctx): Cam {
       if (steady && !!f !== had && (fp.distanceTo(pos) > 3.5 || turned(fp, ft, pos, T) > 0.45)) k = f ? 1 : 0; had = !!f // a cut is kind to the stomach; a swing round is not
       k = settings.reducedMotion ? (f ? 1 : 0) : cl(k + (f ? dt : -dt) / 0.75, 0, 1); const q = k * k * (3 - 2 * k)
       camera.position.copy(pos).lerp(fp, q); if (inside) hold(camera.position); if (q > 0) { QT.setFromRotationMatrix(M.lookAt(fp, ft, UP)); camera.quaternion.copy(rot).slerp(QT, q) } else camera.quaternion.copy(rot)
+      if (outT < 1) { // let go again: from where the lens stood, and at the pace it had, it goes back behind you, unless that is far or a long way round
+        if (q > 0) outT = 1; else { if (outT === 0) { if (outP.distanceTo(pos) > 7 || turned(outP, outA, pos, T) > 0.6) outT = 1; outW.copy(outV); outP0.copy(pos); outA0.copy(T) }
+          if (outT < 1) { outT = Math.min(1, outT + dt / 4); const w = 1.4 + 13 * outT * outT * outT, r = outT * outT * (3 - 2 * outT); trail(outP, outV, outP0, pos, w, r, dt); trail(outA, outW, outA0, T, w, r, dt); const g = Math.max(ctx.space.groundAt(outP.x, outP.z, outP.y), ctx.space.waterAt(outP.x, outP.z)) + 0.2; W0.copy(outP); W0.y = Math.max(W0.y, g); camera.position.copy(W0); QT.setFromRotationMatrix(M.lookAt(W0, outA, UP)); camera.quaternion.copy(QT) } } }
       const F = fov + (ff - fov) * q; if (Math.abs(camera.fov - F) > 0.01) { camera.fov = F; camera.updateProjectionMatrix() }
       camera.updateMatrixWorld(); fresh = false
       p.object.visible = Math.hypot(room, tight * 1.25) > 0.75 || q > 0.4 // never look out through your own ears

@@ -9,8 +9,10 @@ What is here (`src/shop/jewelry`): 13 forms, 108 designs, 4 sizes, 8 chains.
 
 - The full count, `--n 5000 --top 40` (four workers, 4 to 6 minutes): 0 faults at the last run. Run it before pushing new designs.
 - As the player sees it: `src/shop/dev/seen.mjs` (the hero wearing pieces in the running game) and `src/shop/dev/stall.mjs` (the stall). Judge metal there, not in the dev pages, whose light is stronger.
-- Worn: fur lies flat and darker under a piece, pieces are a little larger than life, paws keep clear, and the scarf comes off for a necklace, lock or clasp. Looked at on the hero, fox, bunny, frog, owl and squirrel only.
+- Worn: earrings hang from the lower edge of the ear (frog and owl: the side of the head), pins sit in the hair in front of the left ear, the buckle is on a real belt, fur lies flat and darker under a piece, paws keep clear, and the scarf comes off for a necklace, lock or clasp. Looked at on the hero and eleven species; not on the owl since the last placement, nor on the new keepers.
 
 Judges (8 needed in every category): earrings 6.3, rings 6.0, necklaces 6.0 (worn: 4), all after two rounds and before the work on worn pieces and metal. None passed. The other forms have not been judged.
 
-Still to do: judge rounds; worn pieces on the other species; drops that swing on the bench and when worn; the "Try every design" page; a blind player at the bench; gems and metals of the wide country, and the great heart settings.
+Worn, first judge round of its own: 3.5 (before the placement above). Craft 6, proportion 5, material 5.5, variety 7, style 5.
+
+Still to do: judge rounds; drops that swing on the bench and when worn; the "Try every design" page; a blind player at the bench; gems and metals of the wide country, and the great heart settings.

@@ -234,7 +234,7 @@ void main(){
     }
   }
   col *= uLight; col += F*gemEnv(vRot*reflect(rd,n));
-  col += vec3(1.,.97,.9)*3.*uLight*smoothstep(.975,.99,dot(reflect(vRot*rd,wn),L));
+  { float sp = dot(reflect(vRot*rd,wn),L); col += vec3(1.,.97,.9)*uLight*(1.5*smoothstep(.992,.9995,sp) + .22*smoothstep(.9,1.,sp)); }
   gl_FragColor = vec4(col,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

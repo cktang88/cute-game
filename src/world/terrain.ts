@@ -13,6 +13,7 @@ import { ghosts, growForest } from './gorge.ts'
 import { landAt, WIDE, WIDE_SIZE } from './lands.ts'
 import { STEP, streamLevel, WGRID, wideGrid } from './wide/ground.ts'
 import { wideColour, wideNormals } from './wide/look.ts'
+import { createDrift } from './wide/drift.ts'
 import { createChalk } from './wide/chalk.ts'
 import { chalkNear, landHere, sandAt } from './wide/soil.ts'
 import { SKY_GLSL, skyUniforms } from './sky.ts'
@@ -122,6 +123,12 @@ vec3 terrainAlbedo(){
     float wrk = sea * smoothstep(.16, .0, abs(y - .62 + (m1 - .5) * .5 + (m2 - .5) * .28)) * smoothstep(.46, .62, tF(p * 1.9 + 5.) + (m2 - .5) * .2); s = mix(s, vec3(.075, .058, .035) * (.7 + .8 * d.w), wrk * .85 * mix(.5, 1., hug)); float sp = tN(p * 19.); s = mix(s, vec3(.66, .60, .54) * (.8 + .4 * m3), smoothstep(.90, .95, sp) * step(.55, tN(p * .7 + 9.)) * sea * smoothstep(22., 8., dist) * .6);
     col = mix(col, s, sandK); h = mix(h, .5, sandK); tRough = mix(tRough, mix(.96, mix(.6, .35, soak), damp), sandK); tFilm = film * sandK; sandN = sandK; dirt0 *= 1. - sandK; }
   #endif
+  #ifdef WIDE
+  // ---- salt mud: what the creeks and pans of the marsh are cut into, dark, cracked where it dries, shining where it does not
+  float mudK = smoothstep(.95, .5, vW.y + (m2 - .5) * .5) * smoothstep(.35, .7, vLa.x + vLa.y) * smoothstep(250., 270., p.y) * (1. - sandN) * (1. - smoothstep(.4, .8, g.a));
+  if (mudK > .01){ vec4 d = det(p * .5, 1., dx * .5, dy * .5); float low = smoothstep(.45, -.15, vW.y + (m2 - .5) * .3), weed = smoothstep(.52, .66, tF(p * .8 + 50.)) * (1. - low);
+    vec3 s = mix(vec3(.25, .215, .165), vec3(.105, .092, .075), low) * (.78 + .4 * d.w); s = mix(s, vec3(.12, .14, .045), weed * .6); col = mix(col, s, mudK); n2 = mix(n2, (d.xy * 2. - 1.) * .7 * near * (1. - low), mudK); tRough = mix(tRough, mix(.85, .32, low), mudK); tFilm = max(tFilm, mudK * low * smoothstep(.25, .08, slope) * (.35 + .65 * smoothstep(.4, .6, m2))); dirt0 *= 1. - mudK; }
+  #endif
   // ---- rock: triplanar, bedded, mossy where it faces up
   rockW = smoothstep(.17, .31, slope + (m2 - .5) * .13 + (clump - .5) * .10);
   #ifdef WIDE
@@ -189,7 +196,7 @@ vec3 terrainAlbedo(){
   #ifndef BACKDROP
   float sh = 1. - smoothstep(.45, 1.0, wet + (m2 - .5) * 1.1 + (m1 - .5) * 2.4); sh *= 1. - smoothstep(.30, .5, slope) * step(0., wet);
   #ifdef WIDE
-  sh *= 1. - smoothstep(.2, .6, vLb.z);
+  sh *= 1. - smoothstep(.2, .6, max(vLb.z, mudK));
   #endif
   #ifdef PROP
   float wl = (1. - smoothstep(.25, .8, wet + (m3 - .5) * .3)) * smoothstep(-1.6, -1., wet); col *= mix(1., .5, wl); tRough = mix(tRough, .3, wl); sh = 0.;
@@ -280,7 +287,7 @@ export function createTerrain(ctx: Ctx) {
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
   const s = ctx.spaces.world.scene; buildChunks(s, terrainMaterial(ctx), ctx.quality === 'high', heightGrid, GRID, 1)
   if (WIDE) buildChunks(s, terrainMaterial(ctx, false, false, false, true), ctx.quality === 'high', wideGrid(), WGRID, STEP, (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF, landPaint)
-  if (WIDE) createChalk(ctx)
+  if (WIDE) { createChalk(ctx); createDrift(ctx) }
   buildBackdrop(ctx, terrainMaterial(ctx, true))
 }
 /** One step coarser while the lake mirror draws: ripples hide it. */

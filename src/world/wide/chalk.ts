@@ -26,7 +26,7 @@ const bedAt = (s: number, y: number) => (y + s * 0.02 + (noise(s * 0.05, 7) - 0.
 function edges(s: number, w: number, seed: number) { const u = s / w, i = Math.floor(u), k = (j: number) => { const v = Math.sin(j * 127.1 + seed * 311.7) * 43758.5; return v - Math.floor(v) }, a = i + 0.25 + 0.5 * k(i), l = u < a ? i - 1 : i, A = l + 0.25 + 0.5 * k(l), B = l + 1.25 + 0.5 * k(l + 1); return lerp(k(l + 50), k(l + 51), (u - A) / (B - A)) - 0.5 }
 /** How far the face stands out at a place, and how much light a crease there loses. */
 function relief(s: number, y: number, seed: number, o: number[]) {
-  const big = (fbm(s * 0.06 + seed, y * 0.02, 2) - 0.5) * 2.6 + edges(s + (noise(y * 0.07, seed) - 0.5) * 3, 5.2, seed) * 2.1 + edges(s * 1.02 + y * 0.09, 2.1, seed + 9) * 0.75, wob = (noise(s * 0.09 + 5, y * 0.11 + seed) - 0.5) * 1.5
+  const big = (fbm(s * 0.06 + seed, y * 0.02, 2) - 0.5) * 2 + edges(s + (noise(y * 0.07, seed) - 0.5) * 3, 5.6, seed) * 3.3 + edges(s * 1.02 + y * 0.09, 2.1, seed + 9) * 1.05, wob = (noise(s * 0.09 + 5, y * 0.11 + seed) - 0.5) * 1.5
   // gullies that rain has cut from top to bottom, and finer flutes between them
   const g = 1 - Math.abs(2 * noise((s + wob * 1.4) * 0.17 + seed * 3, 0.5 + y * 0.012) - 1), gully = smooth(0.88, 0.99, g), f = 1 - Math.abs(2 * noise((s + wob) * 0.62 + 40, y * 0.05 + seed) - 1), flute = smooth(0.8, 0.98, f)
   // where a slab has lately come away the face is flat, sharp-edged and set back
@@ -47,7 +47,7 @@ function wall(s0: number, s1: number, ds: number, dy: number, shrink = 0) {
     for (let c = 0; c < CAP; c++) { const t = c / (CAP - 1), d = lerp(INNER, lip, t), h = wideHeight(x + nx * INNER, z + nz * INNER); put(d, (c === 0 ? h - 0.05 : lerp(h + 0.05, top, Math.min(1, t * 1.6))) - sag * t * t * t, 1, 1, 0) }
     put(lip + 0.07, top - sag - 0.16, 0.85, 1, 0.1); put(lip - 0.12, top - sag - 0.42, 0.45, 0.6, 0.4); put(Math.max(OUT - 0.3, lip - 0.5), top - sag - 0.62, 0.4, 0, 0.6)
     const foot = Math.min(wideHeight(x + nx * (OUT + 1.5), z + nz * (OUT + 1.5)), 2) - 1.4, y0 = top - sag - 0.8, rowsH = (y0 - foot) / (NY - 1)
-    for (let r = 0; r < NY; r++) { const y = y0 - r * rowsH, d = at(s, y, top); put(d, y, o[1] * lerp(0.55, 1, smooth(0.4, 3, y - foot - 1.4)), 0, top - y) } }
+    for (let r = 0; r < NY; r++) { const y = y0 - r * rowsH, d = at(s, y, top); put(d, y, o[1] * lerp(0.28, 1, smooth(-0.2, 2.6, y - foot - 1.4)), 0, top - y) } }
   for (let i = 1; i < n; i++) for (let r = 1; r < rows; r++) { const a = (i - 1) * rows + r - 1, b = a + 1, c = a + rows, d = c + 1; p.I.push(a, b, c, c, b, d) }
   return p
 }
@@ -56,18 +56,19 @@ function limb(path: readonly (readonly [number, number, number, number, number])
   const p = part(), c = new THREE.CatmullRomCurve3(path.map(q => new THREE.Vector3(q[0], q[1], q[2]))), len = c.getLength(), n = Math.ceil(len / fine), m = Math.ceil(26 / fine), o = [0, 1], t = new THREE.Vector3(), q = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3(), flat = new THREE.Vector3(path.at(-1)![0] - path[0][0], 0, path.at(-1)![2] - path[0][2]); if (flat.lengthSq() < 9) flat.set(1, 0, 0.3); flat.normalize(); v.set(-flat.z, 0, flat.x)
   for (let i = 0; i <= n; i++) { const k = i / n, f = k * (path.length - 1), j = Math.min(path.length - 2, Math.floor(f)); c.getPoint(k, q); c.getTangent(k, t); u.crossVectors(v, t).normalize(); const r1 = lerp(path[j][3], path[j + 1][3], f - j), r2 = lerp(path[j][4], path[j + 1][4], f - j)
     for (let a = 0; a <= m; a++) { const w = a / m * Math.PI * 2, cu = Math.cos(w), cv = Math.sin(w), sq = 1 / Math.pow(Math.abs(cu) ** 3 + Math.abs(cv) ** 3, 1 / 3) // squarish, as chalk breaks
-      let x = q.x + (u.x * cu * r1 + v.x * cv * r2) * sq, y = q.y + u.y * cu * r1 * sq, z = q.z + (u.z * cu * r1 + v.z * cv * r2) * sq; relief(x * 0.7 + z * 0.6 + seed, y, seed, o); const d = o[0] * 0.42 * Math.min(1, r2 / 3) - 0.8 * smooth(1.4, 0, Math.abs(y - 0.9)); x += (u.x * cu + v.x * cv) * d; z += (u.z * cu + v.z * cv) * d; y += u.y * cu * d * 0.5
+      let x = q.x + (u.x * cu * r1 + v.x * cv * r2) * sq, y = q.y + u.y * cu * r1 * sq, z = q.z + (u.z * cu * r1 + v.z * cv * r2) * sq; relief(x * 0.7 + z * 0.6 + seed, y, seed, o); const d = o[0] * 0.62 * Math.min(1, r2 / 4) - 0.8 * smooth(1.4, 0, Math.abs(y - 0.9)); x += (u.x * cu + v.x * cv) * d; z += (u.z * cu + v.z * cv) * d; y += u.y * cu * d * 0.5
       const crown = smooth(0.6, 0.95, u.y * cu) * smooth(11, 14, y); p.P.push(x, y, z); p.A.push(o[1] * lerp(0.6, 1, smooth(0.8, 3, y)), crown, crown > 0.1 ? 0.2 : 4, w * (r1 + r2) / 2 + q.x) } }
   for (let i = 0; i < n; i++) for (let a = 0; a < m; a++) { const A = i * (m + 1) + a, B = A + 1, C = A + m + 1, D = C + 1; p.I.push(A, B, C, B, D, C) }
   return p
 }
 /** Blocks that came down, sharp ones on top and round ones in the wash. */
 function blocks(ctx: Ctx, low: boolean) {
-  const R = rng(815), p = part(), g = new THREE.IcosahedronGeometry(1, low ? 1 : 3), src = g.attributes.position, v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(), key = new Map<string, number>(), ids: number[] = [], uniq: THREE.Vector3[] = []
-  for (let i = 0; i < src.count; i++) { v.fromBufferAttribute(src, i); const k = v.toArray().map(c => c.toFixed(3)).join(); let j = key.get(k); if (j === undefined) { key.set(k, j = uniq.length); uniq.push(v.clone()) } ids.push(j) }
-  for (let k = 0; k < (low ? 260 : 900); k++) { const s = R() * CHALK_LEN, drift = noise(s * 0.11, 3); if (drift < 0.3 + 0.36 * R() || chalkEnds(s) < 0.3) continue
-    const [x, z, nx, nz] = along(s), d = OUT + 1.4 + R() ** 2.6 * 13 * drift, S = (0.16 + 1.25 * R() ** 4 + 0.25 * R()) * (d > 10 ? 0.7 : 1), X = x + nx * d, Z = z + nz * d, h = wideHeight(X, Z), cuts = Array.from({ length: 11 }, () => { const c = new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).normalize(); return [c, 0.42 + 0.36 * R()] as const }), b = p.P.length / 3, round = smooth(1.1, 0.1, h); if (h < -0.8) continue; q.setFromEuler(e.set(R() * 6, R() * 6, R() * 6)); const sx = S * (0.9 + 0.6 * R()), sy = S * (0.6 + 0.3 * R())
-    for (const u of uniq) { let r = 1; for (const [c, w] of cuts) { const t = u.dot(c); if (t > 0.05) r = Math.min(r, w / t) } r = lerp(r, 0.8, round * 0.45) * (0.94 + 0.12 * noise(u.x * 3 + k, u.y * 3 + u.z * 2)); v.copy(u).multiplyScalar(r).applyQuaternion(q); const y = h + S * 0.22 + v.y * sy; p.P.push(X + v.x * sx, y, Z + v.z * S); p.A.push(smooth(-0.1, S * 0.8, y - h) * 0.6 + 0.4, 0, 6, X * 0.8 + Z * 0.6 + v.x * sx) }
+  const R = rng(815), p = part(), v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler()
+  const ball = (detail: number) => { const src = new THREE.IcosahedronGeometry(1, detail).attributes.position, key = new Map<string, number>(), ids: number[] = [], uniq: THREE.Vector3[] = []; for (let i = 0; i < src.count; i++) { v.fromBufferAttribute(src, i); const k = v.toArray().map(c => c.toFixed(3)).join(); let j = key.get(k); if (j === undefined) { key.set(k, j = uniq.length); uniq.push(v.clone()) } ids.push(j) } return { ids, uniq } }
+  const big = ball(low ? 1 : 3), small = ball(1)
+  for (let k = 0; k < (low ? 320 : 1700); k++) { const s = R() * CHALK_LEN, drift = noise(s * 0.11, 3); if (drift < 0.3 + 0.36 * R() || chalkEnds(s) < 0.3) continue
+    const [x, z, nx, nz] = along(s), d = OUT + 1.4 + R() ** 2.6 * 13 * drift, S = (0.1 + 1.7 * R() ** 5 + 0.22 * R()) * (d > 10 ? 0.7 : 1), X = x + nx * d, Z = z + nz * d, h = wideHeight(X, Z), cuts = Array.from({ length: 9 }, () => { const c = new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).normalize(); return [c, 0.36 + 0.34 * R()] as const }), b = p.P.length / 3, round = smooth(0.7, 0, h), { ids, uniq } = S < 0.42 ? small : big; if (h < -0.8) continue; q.setFromEuler(e.set(R() * 6, R() * 6, R() * 6)); const sx = S * (0.9 + 0.6 * R()), sy = S * (0.6 + 0.3 * R())
+    for (const u of uniq) { let r = 1; for (const [c, w] of cuts) { const t = u.dot(c); if (t > 0.05) r = Math.min(r, w / t) } r = lerp(r, 0.8, round * 0.45) * (0.9 + 0.2 * noise(u.x * 3 + k, u.y * 3 + u.z * 2)); v.copy(u).multiplyScalar(r).applyQuaternion(q); const y = h + S * 0.1 + v.y * sy; p.P.push(X + v.x * sx, y, Z + v.z * S); p.A.push(smooth(-0.1, S * 0.8, y - h) * 0.6 + 0.4, 0, 6, X * 0.8 + Z * 0.6 + v.x * sx) }
     for (const j of ids) p.I.push(j + b); if (S > 0.5) ctx.spaces.world.colliders.add({ kind: 'circle', x: X, z: Z, r: S * 0.95, y0: h - 1, y1: h + S * 0.75 }) }
   return p
 }
@@ -83,20 +84,23 @@ vec3 chalkAlbedo(){
   vec3 N = normalize(vWN); float dist = length(cameraPosition - vW), near = 1. - smoothstep(14., 60., dist), s = vC.w; vec2 fp = vec2(s, vW.y); if (N.y > .75) fp = vW.xz;
   float m1 = cF(vW.xz * .06 + vW.y * .05), m2 = cF(fp * .55 + 4.), m3 = cF(fp * vec2(2.6, 3.4)); vec4 g = texture(uDetail, vec3(fp * .55, 1.)), g2 = texture(uDetail, vec3(fp * .17 + .3, 1.));
   // chalk is white only where it broke last week; the rest is cream, grey-green and streaked by rain
-  vec3 c = mix(vec3(.53, .515, .50), vec3(.72, .70, .675), smoothstep(.25, .75, m2 * .6 + m1 * .4)); c *= .90 + .16 * m3; c *= mix(1., .80 + .4 * g.z, near * .7) * (.92 + .16 * g2.z);
-  float streak = cF(vec2(s * .9, vW.y * .045 + 3.)); c *= mix(vec3(1.), vec3(.70, .715, .70), smoothstep(.52, .78, streak) * .55); c = mix(c, c * vec3(1.05, .90, .68), smoothstep(.6, .82, cF(vec2(s * .5 + 7., vW.y * .08))) * .5);
+  vec3 c = mix(vec3(.59, .58, .565), vec3(.76, .745, .72), smoothstep(.25, .75, m2 * .6 + m1 * .4)); c *= .90 + .16 * m3; c *= mix(1., .80 + .4 * g.z, near * .7) * (.92 + .16 * g2.z);
+  float streak = cF(vec2(s * .9, vW.y * .045 + 3.)); c *= mix(vec3(1.), vec3(.74, .715, .685), smoothstep(.52, .78, streak) * .55); c = mix(c, c * vec3(1.05, .90, .68), smoothstep(.6, .82, cF(vec2(s * .5 + 7., vW.y * .08))) * .5);
   // flints: rows of dark knuckles along the beds
-  float bd = (vW.y + s * .012 + (cN2(vec2(s * .05, 7.)) - .5) * 1.1) / 2.5, fr = abs(fract(bd + (cN2(vec2(s * .8, floor(bd))) - .5) * .09) - .5) * 2.5 + (cN2(fp * 9.) - .5) * .09, kn = cN2(vec2(s * 4.6, floor(bd) * 7.)); float fl = smoothstep(.10, .05, fr + (1. - kn) * .13) * smoothstep(.45, .6, kn) * smoothstep(.35, .55, cN2(vec2(s * .23, floor(bd) * 3.))) * smoothstep(1., 2.2, vC.z); c = mix(c, vec3(.13, .135, .15), fl * .72 * (1. - smoothstep(90., 220., dist) * .5));
+  float bd = (vW.y + s * .012 + (cN2(vec2(s * .05, 7.)) - .5) * 1.1 + 1.1 * sin(vW.y * .53 + 1.)) / 2.5, fr = abs(fract(bd + (cN2(vec2(s * .8, floor(bd))) - .5) * .13) - .5) * 2.5 + (cN2(fp * 9.) - .5) * .09, kn = cN2(vec2(s * mix(2.6, 6.5, cH(vec2(floor(bd), 3.))), floor(bd) * 7.)); float fl = smoothstep(.10, .05, fr + (1. - kn) * .13) * smoothstep(.45, .6, kn) * smoothstep(.42, .62, cN2(vec2(s * .31, floor(bd) * 3.))) * smoothstep(1., 2.2, vC.z); c = mix(c, vec3(.13, .135, .15), fl * .72 * (1. - smoothstep(90., 220., dist) * .5));
   // buff clay under the turf, run down in tongues
   float clay = smoothstep(2.6 + (cN2(vec2(s * .6, 2.)) - .5) * 3.6, .2, vC.z); c = mix(c, mix(vec3(.30, .19, .10), vec3(.50, .36, .21), m2) * (.8 + .4 * g.z), clay * .85);
   // the sea's own band: green weed, then dark and wet
   float tideY = vW.y + (m2 - .5) * 1.5; c = mix(c, mix(vec3(.11, .15, .06), vec3(.24, .29, .13), m3), smoothstep(1.5, .5, tideY + step(5.5, vC.z) * .7) * .6); c *= mix(vec3(1.), vec3(.55, .58, .60), smoothstep(1.0, .1, tideY)); cR = mix(.93, .5, smoothstep(1., .1, tideY));
+  if (vC.z > 5.5) c *= mix(vec3(.62, .60, .57), vec3(.86, .85, .83), m2); // fallen blocks have weathered longer
   // creases hold cool shade
   c *= mix(vec3(.58, .62, .70), vec3(1.), smoothstep(.1, .85, vC.x)); 
   vec3 bump = vec3(g.x - .5, g.y - .5, g.x - .5) * .8 * near + vec3(g2.x - .5, g2.y - .5, g2.x - .5) * .5; 
   // broken faces, large and small, softest where rain has run
-  { float t1, t2, t3, keep = smoothstep(.45, .7, cF(fp * vec2(.13, .1) + 20.)), n1 = 1. - smoothstep(60., 170., dist), n2 = 1. - smoothstep(16., 55., dist); vec3 w = vW + (vec3(m2, m3, m2) - .5) * .5; vec4 A = cP(w * vec3(.42, .24, .42), t1), B = cP(w * vec3(1.5, 1.05, 1.5) + 7., t2), C = cP(w * vec3(5.5, 4.2, 5.5) + 3., t3);
-    bump += A.xyz * vec3(1., .5, 1.) * mix(.10, .34, keep) + B.xyz * mix(.08, .30, keep) * n1 + C.xyz * .20 * n2; c *= mix(1., .90 + .2 * t1, .4 + .6 * keep) * mix(1., .93 + .13 * t2, n1) * (1. - .20 * keep * n1 * smoothstep(.05, 0., B.w)) * (1. - .07 * n2 * smoothstep(.05, 0., C.w)); }
+  { float tA, tB, n1 = 1. - smoothstep(60., 170., dist), n2 = 1. - smoothstep(14., 50., dist); vec3 w = vW + (vec3(m2, m3, m2) - .5) * .35; vec4 A = cP(w * vec3(.45, .11, .45), tA), B = cP(w * vec3(1.35, .34, 1.35) + 7., tB);
+    bump += A.xyz * vec3(.34, .06, .34) + B.xyz * vec3(.20, .07, .20) * n1; c *= mix(1., .94 + .12 * tA, .7);
+    // hairline joints and crumbled grain
+    vec2 gp = fp * vec2(3.1, 1.5); float g0 = cF(gp), gx = cF(gp + vec2(.18, 0.)) - g0, gy = cF(gp + vec2(0., .18)) - g0; vec3 along = normalize(vec3(N.z, 0., -N.x) + 1e-4); bump -= (along * gx + vec3(0., 1., 0.) * gy) * 1.5 * n2; }
   float turf = smoothstep(.35, .65, vC.y + (m3 - .5) * .5) * smoothstep(-.2, .35, N.y + .3); vec3 gr = texture2D(uGroundTex, (vW.xz - N.xz * 4.) / ${WIDE_SIZE}. + .5).rgb; float gm = max(gr.g, .02); gr = mix(vec3(.17, .235, .07), gr, step(gr.r, gr.g)) * (.62 + .75 * cF(vW.xz * 3.1)) ; c = mix(c, gr * mix(vec3(.55, .6, .6), vec3(1.), smoothstep(-.1, .5, N.y)), turf);
   if (turf > .01){ vec4 tg = texture(uDetail, vec3(vW.xz * .62, 0.)); c *= mix(1., .45 + 1.1 * tg.z, turf * near); bump = mix(bump, vec3(tg.x - .5, 0., tg.y - .5) * 1.2 * near, turf); } cN = normalize(N + bump); return c;
 }`
@@ -113,8 +117,8 @@ export function createChalk(ctx: Ctx) {
   const add = (p: Part, name: string, cast?: Part) => { const m = new THREE.Mesh(mesh(p), mat); m.name = 'chalk:' + name; m.receiveShadow = true; grp.add(m); if (cast) { const c = shadowProxy(new THREE.Mesh(mesh(cast), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))); c.name = m.name + ':shadow'; grp.add(c) } else m.castShadow = true }
   const N = 4; for (let k = 0; k < N; k++) { const a = CHALK_LEN * k / N, b = CHALK_LEN * (k + 1) / N; add(wall(a, b, low ? 0.9 : 0.42, low ? 1.1 : 0.6), 'wall ' + k, wall(a, b, 1.5, 2.2, 0.9)) }
   const fine = low ? 1.3 : 0.62
-  add(limb([[214, 13, 421, 8, 6], [217, 13.5, 432, 7, 5.5], [220, 13.6, 441, 4.6, 4.6], [223, 12, 449, 3.8, 4], [225.5, 7, 454.5, 3.6, 4], [226.5, 1, 457, 4.2, 4.6], [227, -5, 458, 5.5, 5.5]], 21, fine), 'arch')
-  add(limb([[235, -5, 470, 5, 5], [235, 1, 470, 4, 4], [235.4, 7, 470, 3.6, 3.4], [235, 13, 469.6, 2.6, 2.5], [235.2, 18, 469.8, 1.5, 1.4], [235.2, 20, 469.8, 0.2, 0.2]], 33, fine), 'needle')
+  add(limb([[214, 13, 421, 8, 6], [217, 13.5, 432, 7, 5.5], [220, 14.4, 441, 4.6, 5], [222.6, 14, 449, 4.4, 5], [225.4, 10.5, 455, 5.2, 5.4], [226.4, 4, 457.4, 4.7, 5.2], [227, -5, 458, 6, 6.4]], 21, fine), 'arch')
+  add(limb([[235, -5, 470, 6, 5.4], [235, 1, 470, 4.6, 4.1], [235.4, 7, 470, 4.7, 4], [235, 12, 469.6, 4, 3.6], [235.4, 16.5, 469.8, 3.1, 2.9], [235.4, 18.6, 469.8, 2.3, 2.2], [235.4, 19.3, 469.8, 0.2, 0.2]], 33, fine), 'needle')
   add(blocks(ctx, low), 'blocks')
   // the turf that runs out over the step can be walked on, and the foot of the wall stops whoever walks the beach
   const o: [number, number] = [0, 0]; W.platforms.add((x, z) => { if (x < 80 || x > 270 || z < 372 || z > 442) return -Infinity; chalkAt(x, z, o, 8); return o[0] > INNER && o[0] < OUT + 0.5 ? topAt(o[1]) : -Infinity })

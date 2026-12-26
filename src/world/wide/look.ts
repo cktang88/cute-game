@@ -49,6 +49,8 @@ function paint(to: number) {
     const sl = slope(x, z), edge = roadDist(x, z) + (noise(x * 0.9, z * 0.9) - 0.5) * 1.1
     let cover = smooth(1.35, 2.7, edge) * (1 - smooth(0.24, 0.42, sl + (q - 0.5) * 0.1)) * smooth(0.45, 1, wet + (q - 0.5) * 0.7) * (1 - w.whitecap) * (1 - smooth(84, 98, h))
     if (d) cover *= lerp(1, smooth(0.45, 0.8, duneForm(x, z) + (b - 0.5) * 0.8) * smooth(0.36, 0.5, a) + 0.5 * smooth(0.62, 0.7, a), d); cover *= 1 - w.amber * 0.6 * smooth(0.5, 0.36, b); if (chalkNear(x, z) > 0.3) cover = 0
+    // bare shore and cliff foot throw back the light of sand, not of grass
+    if (w.saltings > 0.01) { const bare = (1 - cover) * w.saltings * smooth(3.4, 2.4, h); for (let t = 0; t < 3; t++) c[t] = lerp(c[t], SAND[t] * (h < 0.4 ? 0.55 : 0.85), bare) }
     for (let t = 0; t < 3; t++) m[k + t] = Math.round(clamp(S(c[t]), 0, 1) * 255); m[k + 3] = Math.round(clamp(cover, 0, 1) * 255)
   }
   return m
