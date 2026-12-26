@@ -1,0 +1,15 @@
+/* node src/fish/dev/boathands.mjs [touch|touch wide|pad]: the jetty's boat with real fingers on a phone, or with a gamepad: in, row, drop a line, oars, back. Pictures in .shots/b-*.jpg */
+import { open } from '../../../tools/lib.mjs'
+const which = process.argv[2] ?? 'touch', wide = process.argv[3] === 'wide', T = which === 'touch', W = wide ? 844 : 390, H = wide ? 390 : 844, g = await open(T ? { w: W, h: H, q: 'low', touch: true } : { w: 1000, h: 562, q: 'low' }), p = g.page, say = (n, v, x = '') => { console.log(v ? 'ok  ' : 'FAIL', n, x); if (!v) process.exitCode = 1 }
+const st = s => p.evaluate(s => { for (let t = 0; t < s; t += 1 / 30) __game.step(1 / 30) }, s), shot = async n => { await p.evaluate(() => { __game.render(); __game.render() }); await p.waitForTimeout(600); await p.screenshot({ path: `.shots/b-${which}${wide ? 'w' : ''}-${n}.jpg`, type: 'jpeg', quality: 88, timeout: 120000 }) }, boat = f => p.evaluate(`(b => ${f})(__fish.punt)`)
+await p.evaluate(() => { const c = __game.ctx; c.clock.hour = 11; c.player.teleport(-299.6, 692.6, Math.PI / 2); __game.step(2) })
+const c = T ? await p.context().newCDPSession(p) : null, fire = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts })
+if (!T) await p.evaluate(() => { const b = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), pad = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: b, index: 0, id: 'x' }; navigator.getGamepads = () => [pad]; window.__pad = pad })
+const press = async i => { await p.evaluate(i => { __pad.buttons[i].pressed = true }, i); await st(0.1); await p.evaluate(i => { __pad.buttons[i].pressed = false }, i); await st(0.1) }
+const tap = async sel => { const b = p.locator(sel).first(), r = await b.boundingBox(); if (!r) return say('there is ' + sel, false); say('large enough ' + sel, r.height >= 40 && r.x >= 0 && r.x + r.width <= W, JSON.stringify(r)); const q = [{ x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }]; await fire('touchStart', q); await st(0.1); await fire('touchEnd', []); await st(0.1) }
+const push = async on => { if (!T) return p.evaluate(on => { __pad.axes[1] = on ? -1 : 0 }, on); const x = Math.round(W * 0.2), y = Math.round(H * 0.62); if (on) { await fire('touchStart', [{ x, y }]); await fire('touchMove', [{ x, y: y - 30 }]); await fire('touchMove', [{ x, y: y - 70 }]) } else await fire('touchEnd', []) }
+const bar = a => T ? tap(`.pl-bar [data-a=${a}]`) : press(a === 'interact' ? 2 : a === 'secondary' ? 3 : 0)
+if (T) await tap('.prompt.on'); else await press(2); await st(1.6); say('aboard', await boat('b.S.on')); await shot('in')
+const z = await boat('b.S.z'); await push(true); await st(6); say('rows', await boat('b.S.z') > z + 4, `${z.toFixed(1)} ${(await boat('b.S.z')).toFixed(1)}`); await shot('row'); await push(false); await st(1)
+await bar('secondary'); await st(1.2); say('a line over the side', await p.evaluate(() => __fish.play.busy)); await shot('line')
+say('no errors', !g.logs.some(l => /^(error|pageerror)/.test(l))); process.exit()
