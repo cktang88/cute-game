@@ -49,16 +49,17 @@ export function partsOf(pos: ArrayLike<number>, idx: ArrayLike<number>, count: n
 export interface Shell { idx: ArrayLike<number>; of: ArrayLike<number> }
 /**
  * A coarser version nobody would call broken. Rounding is harmless to an oak, but whatever is thinner than the rounding (a book, a spoke, the rim
- * of a wheel) falls in on itself and comes out as shards. So every part is looked at afterwards: has it kept its surface, and does that still face
- * the way it did? If not it is rounded half as much, and if that does not help it stays as it was a level `before`. Only specks may go.
+ * of a wheel) falls in on itself and comes out as shards. So every part is looked at afterwards: has it kept its surface and its size, and does it
+ * still face the way it did? If not it is rounded half as much, and if that does not help it stays as it was a level `before`. Only specks may go.
  */
 export function coarsen(pos: ArrayLike<number>, nor: ArrayLike<number> | null, cell: number, P: Parts, full: Shell, before: Shell): Shell {
   const idx: number[] = [], of: number[] = []
   const round = (p: ArrayLike<number>, m: ArrayLike<number> | null, s: Shell, c: number, at: ArrayLike<number>, back?: number[]) => {
-    const from: number[] = [], t = cluster(p, m, s.idx, s.idx.length, c, from, at), kept = new Float64Array(P.n), right = new Float64Array(P.n), bad = new Uint8Array(P.n); let any = false
+    const from: number[] = [], t = cluster(p, m, s.idx, s.idx.length, c, from, at), kept = new Float64Array(P.n), right = new Float64Array(P.n), box = new Float32Array(P.n * 6), bad = new Uint8Array(P.n); let any = false; for (let i = 0; i < P.n; i++) box.fill(Infinity, i * 6, i * 6 + 3).fill(-Infinity, i * 6 + 3, i * 6 + 6)
     for (let i = 0; i < t.length; i += 3) { const j = from[i / 3], k = s.of[j / 3]; let a = s.idx[j] * 3, b = s.idx[j + 1] * 3, d = s.idx[j + 2] * 3, x = p[b] - p[a], y = p[b + 1] - p[a + 1], z = p[b + 2] - p[a + 2], u = p[d] - p[a], v = p[d + 1] - p[a + 1], w = p[d + 2] - p[a + 2]; const X = y * w - z * v, Y = z * u - x * w, Z = x * v - y * u
-      a = t[i] * 3; b = t[i + 1] * 3; d = t[i + 2] * 3; x = p[b] - p[a]; y = p[b + 1] - p[a + 1]; z = p[b + 2] - p[a + 2]; u = p[d] - p[a]; v = p[d + 1] - p[a + 1]; w = p[d + 2] - p[a + 2]; const A = y * w - z * v, B = z * u - x * w, C = x * v - y * u, dot = X * A + Y * B + Z * C; kept[k] += Math.sqrt(A * A + B * B + C * C); if (dot > 0) right[k] += dot / (Math.sqrt(X * X + Y * Y + Z * Z) || 1) }
-    for (let i = 0; i < s.of.length; i++) { const k = s.of[i]; if (!bad[k] && P.size[k] > cell * 0.75 && (kept[k] < P.area[k] * 0.6 || kept[k] > P.area[k] * 1.5 || right[k] < kept[k] * 0.75)) { bad[k] = 1; any = true } }
+      a = t[i] * 3; b = t[i + 1] * 3; d = t[i + 2] * 3; x = p[b] - p[a]; y = p[b + 1] - p[a + 1]; z = p[b + 2] - p[a + 2]; u = p[d] - p[a]; v = p[d + 1] - p[a + 1]; w = p[d + 2] - p[a + 2]; const A = y * w - z * v, B = z * u - x * w, C = x * v - y * u, dot = X * A + Y * B + Z * C; kept[k] += Math.sqrt(A * A + B * B + C * C); if (dot > 0) right[k] += dot / (Math.sqrt(X * X + Y * Y + Z * Z) || 1)
+      for (let e = 0; e < 3; e++) for (let g = 0; g < 3; g++) { const v = p[t[i + e] * 3 + g]; if (v < box[k * 6 + g]) box[k * 6 + g] = v; if (v > box[k * 6 + 3 + g]) box[k * 6 + 3 + g] = v } }
+    for (let i = 0; i < s.of.length; i++) { const k = s.of[i]; if (!bad[k] && P.size[k] > cell * 0.75 && (kept[k] < P.area[k] * 0.6 || kept[k] > P.area[k] * 1.5 || right[k] < kept[k] * 0.75 || Math.hypot(box[k * 6 + 3] - box[k * 6], box[k * 6 + 4] - box[k * 6 + 1], box[k * 6 + 5] - box[k * 6 + 2]) < P.size[k] * 0.8)) { bad[k] = 1; any = true } }
     for (let i = 0; i < t.length; i += 3) { const k = s.of[from[i / 3] / 3]; if (!bad[k]) { idx.push(back ? back[t[i]] : t[i], back ? back[t[i + 1]] : t[i + 1], back ? back[t[i + 2]] : t[i + 2]); of.push(k) } }
     return any ? bad : null
   }
