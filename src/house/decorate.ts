@@ -25,6 +25,8 @@ const GROUPS: [string, string][] = [['Seating', 'Seating'], ['Beds', 'Beds'], ['
 let ctx: Ctx, unlock: (() => void) | null = null, ui: HTMLElement | null = null, cam = { yaw: 0, pitch: 0.95, d: 7, top: false }, cur = { ...cam }, tgt = new THREE.Vector3()
 /** The thing in hand, with what stands on it. */
 interface Carry { p: Placed; from: Placed | null; before: Snap; g: THREE.Group; kids: Placed[]; paid: number; sticky: boolean; turn: number; ok: string | null; vel: THREE.Vector3; grip: [number, number]; auto: boolean; t: number; /** moved by keyboard, not by the pointer */ kb: boolean }
+/** The room as it would be written down now: what is still in the hand is not paid for and not placed, and what was lifted stands where it stood. */
+export const placed = () => { const c = carry; return !c ? home.items : c.from ? home.items.map(p => p.u === c.p.u ? c.from! : p) : home.items.filter(p => p.u !== c.p.u) }
 let carry: Carry | null = null, sel: number | null = null, hover: number | null = null
 const mouse = { x: 0, y: 0, nx: 0, ny: 0, over: false, down: null as null | { x: number; y: number; b: number; u: number | null; moved: boolean }, shift: false }, keys = new Set<string>(), ray = new THREE.Raycaster()
 // ---------------------------------------------------------------- undo
