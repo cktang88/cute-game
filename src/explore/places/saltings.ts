@@ -14,6 +14,8 @@ import { ease, forget, gaze, later, over, part } from '../mend.ts'
 import { glows } from '../fx.ts'
 import { tideMirror } from './tidemirror.ts'
 import { ninthUp } from './water.ts'
+import { lowWater, tideTable } from './lowwater.ts'
+import { fingerposts } from './fingerposts.ts'
 import { found, reward, state } from '../state.ts'
 import { type Part, puzzle, use } from '../site.ts'
 
@@ -46,7 +48,7 @@ export function saltings(ctx: Ctx) {
   // on world's own ground (?wide) the three stand where the land has made room for them
   const wide = wideReady(); if (wide) { SALT.x = SALT.z = 0; for (const [at, id] of [[HEAD, 'salt-light'], [RING, 'salt-stair'], [MIRROR, 'salt-mirror']] as const) { const q = place(id); Object.assign(at, { x: q.x, z: q.z, y: land.h(q.x, q.z) }) } }
   const lay = wide ? (c: Ctx) => { level.level = tide(c) } : bench(ctx, { ...SALT, r: 125, ground, sea: () => tide(ctx), col: (h, _x, _z, s) => s > 1.1 ? '#e6e2d3' : h > 4.5 ? s > .7 ? '#c9c79a' : '#7f9a55' : h > 1.6 ? '#cdbb86' : h > -.2 ? '#d9c79c' : '#a8936c' })
-  lighthouse(ctx); stair(ctx); tideMirror(ctx)
+  lighthouse(ctx); stair(ctx); tideMirror(ctx); if (wide) { lowWater(ctx); fingerposts(ctx) }
   const p = new Place(ctx, 'saltings', SALT.x, SALT.z, 8600, 1e9); p.movers.push((c, dt) => sea.update(c, dt), lay); p.finish()
   dev({ group: 'Go', label: 'The Saltings', find: 'sea lighthouse tide stair', actions: { Lighthouse: c => c.player.teleport(SALT.x + HEAD.x + 7, SALT.z + HEAD.z + 6, 2.6), Stair: c => c.player.teleport(SALT.x + RING.x, SALT.z + RING.z - 16, 0) } })
 }
@@ -88,7 +90,7 @@ function lighthouse(ctx: Ctx) {
   b.use('metal', '#2f5f5b'); b.lathe([[LR - .1, H + 3.6], [LR + .36, H + 3.52], [LR + .36, H + 3.6], [LR, H + 3.7]], 0, 0, 0, 30); bronze(b, .8); b.lathe([[.17, H + 5.05], [.22, H + 5.12], [.1, H + 5.24], [.26, H + 5.45], [.3, H + 5.62], [.2, H + 5.82], [.03, H + 5.95], [.025, H + 7], [0, H + 7]], 0, 0, 0, 16); b.push(0, H + 6.75, 0, .7); b.blob(.62, .17, .05, .1, 0, 0, { d: 4, amp: 0 }); b.prism([[-.42, 0], [-.85, .24], [-.72, 0], [-.85, -.24]], .04); b.pop()
   // small windows up the stair, and a door the colour of the sea
   for (const [a, y] of [[-.5, 4.6], [1.9, 8.2], [4.2, 11.4]]) { b.push(Math.sin(a) * (R(y) - .02), y, Math.cos(a) * (R(y) - .02), a, -.07); A.win(p, 0, 0, .55, 1, { arch: true, frame: '#f6f0e2', cols: 2, rows: 3, stone: true }); b.pop() }
-  b.push(Math.sin(.35) * (R0 - .06), .98, Math.cos(.35) * (R0 - .06), .35); A.door(p, 0, 0, 1.05, 2.15, '#2f7f8c', { glass: true }); b.pop(); b.push(Math.sin(.78) * (R0 + .05), .98, Math.cos(.78) * (R0 + .05), .78); A.lantern(p, 0, 2.1, .1, .8, { hang: true }); b.pop()
+  b.push(Math.sin(.35) * (R0 - .06), .98, Math.cos(.35) * (R0 - .06), .35); A.door(p, 0, 0, 1.05, 2.15, '#2f7f8c', { glass: true }); b.pop(); b.push(Math.sin(.78) * (R0 + .05), .98, Math.cos(.78) * (R0 + .05), .78); A.lantern(p, 0, 2.1, .1, .8, { hang: true }); b.pop(); b.push(Math.sin(1.02) * (R0 + .02), 1.55 + .98 * 0, Math.cos(1.02) * (R0 + .02), 1.02); tideTable(p, ctx); b.pop()
   b.pop()
   // the mirror: a clockwork table, a lamp, two dishes back to back with a bull's eye of ringed glass before each
   const q = new Batch(8611); bronze(q, .5); q.lathe([[0, 0], [.62, 0], [.66, .06], [.66, .14], [.3, .2], [.14, .3], [.12, .62], [0, .62]], 0, 0, 0, 28); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU; q.box(.09, .1, .07, Math.sin(a) * .68, .07, Math.cos(a) * .68, a) }

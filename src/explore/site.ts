@@ -74,14 +74,15 @@ function ask(ctx: Ctx, s: Site, p: Part | null) {
 }
 const text = (p: Part) => typeof p.say === 'function' ? p.say() : p.say
 
-let now: Site | null = null, key: string | number = '', t = 0, stage = 0, led = false
+let now: Site | null = null, key: string | number = '', t = 0, stage = 0, led = false, woken = false
 const shown = new Set<THREE.Mesh>()
 export function updateSites(ctx: Ctx, dt: number) {
   if (!glow) setupGlow(ctx); U.uT.value = ctx.time; const c = ctx.player.position, guide = settings.guide, out = ctx.space.id === 'world', calm = !ctx.input.locked && !ctx.ui.openPanel && ctx.player.state !== 'action'
   if ((t -= dt) < 0) { t = .25
     let best: Site | null = null, bd = 1e9; if (out) for (const s of sites) { if (s.over && !found.has('kn-' + s.id) && !s.over() && Math.hypot(c.x - s.x, c.z - s.z) < s.r) found.add('kn-' + s.id); if (s.done()) continue; let d = Math.hypot(c.x - s.x, c.z - s.z) - s.r; for (const p of s.parts) { const v = p.at(), q = Math.hypot(c.x - v.x, c.z - v.z); if (q < 13 && p.when()) d = Math.min(d, q < 7 ? q - 30 : -.1) } if (d < 0 && d < bd) { bd = d; best = s } }
     if (best !== now) { now = best; stage = 0; helping.idle = 0; key = now?.key() ?? ''; ask(ctx, now ?? sites[0], null)
-      led = false }
+      led = !woken && !!leads.now && !leads.auto /* a game opened again right here: what you chose to follow stays */ }
+    woken = true
     if (now && !led && guide !== 'off') { const l = leads.get(now.lead ?? now.id); if (l && (l.state === 'open' || l.state === 'new')) { led = true; if (leads.now !== l && leads.now?.id !== 'pin') { leads.read(l.id); leads.follow(l.id) } } } // the story opens its lead a moment after we arrive
     if (now && calm && Math.hypot(c.x - now.x, c.z - now.z) < now.r && !found.has('at-' + now.id)) { found.add('at-' + now.id); if (guide !== 'off') gaze(ctx, now.from(), now.to(), 2.4, now.fov ?? 40) }
     helping.site = now; leads.nearer ??= l => { const s = now, p = helping.part; if (!s || (s.lead ?? s.id) !== l.id) return null; if (s.riddle && stage < 2) return { x: s.x, z: s.z, r: s.riddle }; const v = p?.at(); return v ? { x: +v.x.toFixed(1), z: +v.z.toFixed(1) } : null }

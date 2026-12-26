@@ -161,7 +161,10 @@ Blind player eight, in critters' new garden view: eight of eight squares as plan
 - Walking up to a person, the key is theirs: the meadow offers nothing while somebody stands within a few steps in front of you (58 of 144 places offered a flower before, 11 now; behind you it works as ever). Once a rock is struck it keeps the key.
 
 ## The downs of the Saltings (`downs.ts`, `tools/downstest.mjs`)
-- 206 finds: field mushrooms in rings of six clumps, flints that ring at the first tap and split at the second (four in ten hold quartz, two or three in ten a shepherd's crown, else flint) and lie there open for three days, lark feathers standing in the turf, wild strawberries on banks that fall to the south.
-- Along all twelve roads on alternate sides, nowhere more than 30 m without one; some further out for those who leave the road. `shore.ts` keeps, draws and hands them out. The ground is cleared under each.
+- About 240 finds: field mushrooms in rings of six clumps, flints that ring at the first tap and split at the second (four in ten hold quartz, two or three in ten a shepherd's crown, else flint) and lie there open for three days, lark feathers standing in the turf, wild strawberries on banks that fall to the south.
+- `keptFree` leaves the chalk giant, the sledge runs, the sheepfold, the dew pond and the walls alone. Along all twelve roads on alternate sides, nowhere more than 30 m without one; some further out for those who leave the road. `shore.ts` keeps, draws and hands them out. The ground is cleared under each.
 - Uses: mushrooms and strawberries to eat, bake, sell; the others for shelves and the stall.
+
+## Rare finds, seen from afar
+- Player seven passed five of six at 2 to 17 m. Bigger models, wings and halos alone still drowned among the flowers. Now each stands in a narrow shaft of light with dust climbing in it (`shafts` in `halo.ts`, fades out within 13 m), on a mossy hummock of its own with no other flower on it, a third larger than it is in the bag; five butterflies circle over it, a sixth flies out to you, turns in front of you and goes back; two notes from 26 m; all have a glow after dark. No mark on the map.
 

@@ -30,7 +30,7 @@ export function step(p: Placed, dx: number, dy: number, yaw: number, fine: boole
   const f = furn(p), d = fine ? FINE : STEP, was = [p.x, p.y, p.z, p.r, p.win].join(); const moved = () => [p.x, p.y, p.z, p.r, p.win].join() !== was
   if (f.kind === 'window') { const l = windows(), i = l.findIndex(w => w.o.id === p.win && w.r.id === p.room); if (!l.length) return false; dress(p, l[(i + (dx || dy) + l.length) % l.length]); return moved() }
   if (f.kind === 'wall') {
-    const r = room(p.room), { s, u } = hung(p), c = p.y + f.size[1] / 2; if (dy) { onWall(p, r, s, u, c - dy * (fine ? 0.02 : 0.1), true); return moved() }
+    const r = room(p.room), { s, u } = hung(p), c = p.y + f.size[1] / 2; if (dy) { onWall(p, r, s, u, c - dy * (fine ? FINE : 0.1), true); return moved() }
     const a = SIDES[s].yaw, k = Math.cos(a - yaw) < -0.02 ? -dx : dx, L = sideLen(r, s), h = f.size[0] / 2 + 0.05; let v = u + k * d
     if (v > L - h + 0.001 || v < h - 0.001) { if (Math.abs(u - (k > 0 ? L - h : h)) > 0.02) v = k > 0 ? L - h : h; else { if (r.ceil === 'open') return false; const n = sides[(sides.indexOf(s) + k + 4) % 4]; onWall(p, r, n, k > 0 ? h : sideLen(r, n) - h, c, true); return moved() } }
     onWall(p, r, s, v, c, true); if (!moved()) onWall(p, r, s, u + k * (f.size[0] / 2 + 0.3), c, true); return moved()

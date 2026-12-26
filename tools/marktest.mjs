@@ -3,7 +3,7 @@
 //   silent   stood within 2 m of it, and nothing was offered        walled   could not get within 2 m from there (fine for some sides, not for all)
 //   off      the lead's mark is that many metres from the thing one has to touch
 import { open } from './lib.mjs'
-const [part = 'sites', only = ''] = process.argv.slice(2), g = await open({ w: 480, h: 320, q: 'low' })
+const [part = 'sites', only = ''] = process.argv.slice(2), g = await open({ w: 480, h: 320, q: 'low', params: '&wide=all' })
 g.page.on('console', m => { const t = m.text(); if (t.startsWith('mark ')) console.log(t.slice(5)) })
 const n = await g.page.evaluate(async ([part, only]) => {
   const G = __game, c = G.ctx, P = c.player, { interaction } = await import('/src/core/interact.ts'), { helping } = await import('/src/explore/site.ts'), { leads } = await import('/src/core/leads.ts'), { devEntries } = await import('/src/core/dev.ts'), pick = only ? only.split(',') : null
