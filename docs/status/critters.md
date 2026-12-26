@@ -139,5 +139,8 @@ List: `docs/bugs.md`, "Movement and camera". All of it with simulated keys, mous
 - After the bell they follow the way the player came, through a gate and round a wall. With a wall behind them they go along it. At the opening of the fold they go in.
 - `tools/homeward.mjs`: the whole way from the hare through the gate to the fold, 205 m, by simulated actions. All seven home in 412 s of playing: five by the bell, In a Minute by the umbrella (230 s), Yes carried.
 - Dev panel: 'Downland sheep, by the lighthouse'.
-- Open: the shop's flock (`src/shop/flock.ts`) still makes the old breed, so in a normal game these sheep and the bell are not to be met yet; nobody has listened to the sounds in place; the buttons on a touch screen have not been looked at; about 17,000 triangles a sheep at high quality and no coarse copy for far away; no fresh judge has seen them.
+- Three levels by distance from the camera (`sort` in `sheep.ts`): about 16,700, 6,100 and 2,500 triangles a sheep, changing at about 6 and 16 m; low quality starts at the second. The shop's flock seen from (106,412): 48,000 triangles in 11 calls with one shadow pass (was 250,000 in 26).
+- Event 'down-bell' with `all`: for 14 s every head comes up and turns to the bells on Kite Down, and Thank You walks over to look, no further than the wall if it is in the fold.
+- Unexplained: in two of some ten runs the finest level had more triangles than it should (body 8,108 instead of 5,008). 423 builds in the browser and 1,859 of a similar shape in Node were all alike, and the sheep looked right.
+- The shop's flock is of this breed now. Open: nobody has listened to the sounds in place; the buttons on a touch screen have not been looked at; no fresh judge has seen them.
 - Not begun: hares, skylarks.

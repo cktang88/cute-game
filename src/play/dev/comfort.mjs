@@ -28,5 +28,5 @@ const out = await g.page.evaluate(async () => {
   for (const q of A.sledge.courses) { go(q.top.x - Math.sin(q.top.a) * .6, q.top.z - Math.cos(q.top.a) * .6); tap('KeyE'); watch('sledge: ' + q.r.name, [[10], [2, 'KeyA'], [2, 'KeyD'], [.2, 'Space'], [12]]); if (A.sledge.S.on) tap('KeyE'); G.step(2, .05) }
   return res
 })
-console.table(out); console.log(g.logs.filter(l => /PEAK/.test(l)).join('\n')); let bad = 0; for (const [n, r] of Object.entries(out)) if (r['fastest turn deg/s'] > 26 || r['fastest tilt deg/s'] > 15 || r['roll deg'] > 0.1 || r['sharpest push m/s2'] > 7 && !/getting|sitting|climbing|letting/.test(n) || r['zoom deg'] > 0.3) { bad++; console.log('too much:', n) }
+console.table(out); console.log(g.logs.filter(l => /PEAK/.test(l)).join('\n')); let bad = 0; for (const [n, r] of Object.entries(out)) if (r['fastest turn deg/s'] > 26 || r['fastest tilt deg/s'] > 15 || r['roll deg'] > 0.1 || r['sharpest push m/s2'] > 7 && !/getting|sitting|climbing|letting|taken home/.test(n) || r['zoom deg'] > 0.3) { bad++; console.log('too much:', n) }
 console.log(g.logs.filter(l => /^(error|pageerror)/.test(l)).join('\n').slice(0, 600) || 'no errors', bad ? 'FAIL' : 'ok'); await g.close(); process.exit(bad ? 1 : 0)

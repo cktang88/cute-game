@@ -25,8 +25,9 @@ export const FACES = [
   { size: 0.74, wool: '#fffdf6', face: '#fff4e8', ear: 0.1, eye: 1.2 },        // Yes
 ] as const
 
-export function downShapes(low: boolean) {
-  const q = low ? 1.7 : 1, T = new THREE.Color(), R = rng(88), n = V(0, 0, 0)
+/** 0 for close by, 1 for a few metres off (and for low quality), 2 for afar. The bumps are the same ones, so nobody changes shape. */
+export function downShapes(level: number) {
+  const low = level > 0, q = [1, 1.7, 2.7][level], T = new THREE.Color(), R = rng(88), n = V(0, 0, 0)
   const bumps = (c: THREE.Vector3, r: THREE.Vector3, m: number, s: number, k: number, keep: (n: THREE.Vector3) => boolean = () => true): Part[] => { const out: Part[] = []; for (let i = 0; i < m; i++) { const y = 1 - 2 * (i + 0.5) / m, w = Math.sqrt(1 - y * y), t = i * 2.39996; n.set(Math.cos(t) * w + (R() - 0.5) * 0.24, y + (R() - 0.5) * 0.24, Math.sin(t) * w + (R() - 0.5) * 0.24).normalize(); if (!keep(n)) continue; const e = s * (0.7 + 0.6 * R()); out.push({ bone: 0, a: [c.x + n.x * r.x, c.y + n.y * r.y, c.z + n.z * r.z], r: [e, e, e], k }) } return out }
   const wool = (y0: number, y1: number) => (x: number, y: number) => T.copy(WOOL).lerp(SHADE, 0.75 * ss(y1, y0, y) + 0 * x)
   const B = V(0, 0.335, -0.025), BR = V(0.222, 0.198, 0.27)
@@ -37,14 +38,15 @@ export function downShapes(low: boolean) {
   const cap = sculpt([{ bone: 0, a: [0, 0.045, 0.03], r: [0.114, 0.106, 0.098] }, ...bumps(H, HR, 64, 0.031, 0.014, v => !open(v)), { bone: 0, a: [0, 0.142, 0.1], r: [0.046, 0.034, 0.04], k: 0.02 }, { bone: 0, a: [0.034, 0.15, 0.068], r: [0.036, 0.032, 0.036], k: 0.014 }, { bone: 0, a: [-0.036, 0.146, 0.07], r: [0.036, 0.032, 0.036], k: 0.014 }], 0.0165 * q, wool(-0.09, 0.05), [], 0.9)
   const face = new Field(skull), on = (x: number, y: number, out = 0.001) => { const h = face.ray([x * 1.3, y, 0.5], [-x * 0.3 / 0.34, 0, -1])!; return V(h.p[0] + h.n[0] * out, h.p[1] + h.n[1] * out, h.p[2] + h.n[2] * out) }
   // the smile runs up into the cheeks; a line goes down to it from the nose
-  const K = low ? 8 : 14, half = (s: number) => tube(Array.from({ length: K + 1 }, (_, i) => { const t = i / K; return on(s * t * 0.042, -0.042 - 0.009 * Math.sin(t * Math.PI) + 0.017 * t * t) }), t => 0.0017 + 0.0009 * Math.sin(t * Math.PI), K, 5), line = tube([on(0, -0.022), on(0, -0.032), on(0, -0.042)], () => 0.0018, 4, 5)
+  const K = [14, 8, 4][level], half = (s: number) => tube(Array.from({ length: K + 1 }, (_, i) => { const t = i / K; return on(s * t * 0.042, -0.042 - 0.009 * Math.sin(t * Math.PI) + 0.017 * t * t) }), t => 0.0017 + 0.0009 * Math.sin(t * Math.PI), K, 5), line = tube([on(0, -0.022), on(0, -0.032), on(0, -0.042)], () => 0.0018, 4, 5)
   const nose = on(0, -0.006, -0.004)
   const head = sculpt(skull, 0.0135 * q, (x, y, z) => { const ax = Math.abs(x); T.copy(FACE).lerp(MUZZLE, 0.95 * ss(0.085, 0.035, Math.hypot(x * 0.9, (y + 0.022) * 1.1)) * ss(0.1, 0.15, z)); return T.lerp(BLUSH, 0.5 * ss(0.034, 0.008, Math.hypot(ax - 0.09, (y + 0.02) * 1.2)) * ss(0.06, 0.1, z)) },
-    [[half(1), MOUTH, 0.6], [half(-1), MOUTH, 0.6], [line, MOUTH, 0.6], [at(ball(0.0165, 1.35, 0.82, 0.6, 16), nose.x, nose.y, nose.z), NOSE, 0.32], ...[1, -1].flatMap(s => [[leaf(s, 0), (x: number) => T.copy(C('#eda193')).lerp(FACE, ss(0.17, 0.22, Math.abs(x))), 0.75], [leaf(s, 1), FACE, 0.75]] as [THREE.BufferGeometry, THREE.Color, number][])], 0.75)
+    [[half(1), MOUTH, 0.6], [half(-1), MOUTH, 0.6], [line, MOUTH, 0.6], [at(ball(0.0165, 1.35, 0.82, 0.6, [16, 12, 7][level]), nose.x, nose.y, nose.z), NOSE, 0.32], ...[1, -1].flatMap(s => [[leaf(s, 0), (x: number) => T.copy(C('#eda193')).lerp(FACE, ss(0.17, 0.22, Math.abs(x))), 0.75], [leaf(s, 1), FACE, 0.75]] as [THREE.BufferGeometry, THREE.Color, number][])], 0.75)
   const bud = sculpt([{ bone: 0, a: [0, 0.35, -0.31], r: [0.042, 0.05, 0.036] }, { bone: 0, a: [0, 0.31, -0.325], r: [0.034, 0.04, 0.03], k: 0.02 }], 0.02 * q, wool(0.26, 0.36), [], 0.9)
   const leg = sculpt([{ bone: 0, a: [0, 0.03, 0], b: [0, -0.07, 0], r: [0.04, 0.032] }, { bone: 0, a: [0, -0.085, 0], r: [0.036, 0.026, 0.036], k: 0.014 }, { bone: 0, a: [0, -0.125, 0.006], r: [0.028, 0.026, 0.032], k: 0.008 }], 0.0145 * q, (_, y) => T.copy(WOOL).lerp(FACE, ss(-0.07, -0.1, y)).lerp(HOOF, ss(-0.11, -0.116, y)), [], 0.75)
-  return { core: body, head, bud, leg, wool: new THREE.PlaneGeometry(1e-4, 1e-4) as THREE.BufferGeometry, cap, seed: looseSeed(), eye: eyeBall(low), eyeAt: on(0.066, 0.027, -0.0265) }
+  return { core: body, head, bud, leg, wool: new THREE.PlaneGeometry(1e-4, 1e-4) as THREE.BufferGeometry, cap, seed: looseSeed(), eye: level > 1 ? ball8() : eyeBall(low), eyeAt: on(0.066, 0.027, -0.0265) }
 }
+const ball8 = () => sculpt([{ bone: 0, a: [0, 9, 0], r: [0.006, 0.006, 0.006] }], 0.03, () => C('#2a1418'), [[ball(0.0435, 1, 1.05, 0.95, 10), C('#2a1418'), 0.5]])
 /** Dense wool: curls a couple of centimetres across, darker between them. From afar they melt into one soft surface. */
 export const fleece = () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }); m.onBeforeCompile = s => {
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; varying mat3 vT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO = position; vT = normalMatrix * mat3(instanceMatrix);')

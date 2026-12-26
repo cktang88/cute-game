@@ -1,10 +1,11 @@
 /* The Chalk Hare with real keys: take the plough, cut, a roll goes down the hill, leave it, the rest lets go, the flint, the eye, the picture; saved. Says how many minutes the whole of it is.
-   node src/play/dev/hare.mjs [fps=20] */
+   node src/play/dev/hare.mjs [fps=20] [-]      - : no pictures, much faster */
 import { open } from '../../../tools/lib.mjs'
 const fps = +(process.argv[2] ?? 20), g = await open({ w: 1100, h: 680, q: 'medium' }), P = g.page; let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'pass' : 'FAIL', n, v ? '' : JSON.stringify(x)) }
 const step = async s => { for (let t = 0; t < s; t += .5) await P.evaluate(([s, f]) => __game.step(s, 1 / f), [Math.min(.5, s - t), fps]) }, key = async (k, s = .1) => { await P.keyboard.down(k); await step(s); await P.keyboard.up(k); await step(.1) }
 const st = () => P.evaluate(async () => { const { leads } = await import('/src/core/leads.ts'), l = leads.get('hare'), H = __play.hare, c = __game.ctx, p = c.player.position; return { says: document.querySelector('.prompt.on')?.textContent, bar: document.querySelector('.pl-bar.on')?.textContent, on: H.S.on, done: H.done(), parts: H.parts(), cut: H.S.cut, r: H.S.r, rolls: H.rolls, said: H.SAVE.said, lead: l.status(), step: l.steps().find(s => !s.done)?.text, view: H.S.view, eye: H.SAVE.eye, held: __play.held(), p: [p.x, p.y, p.z].map(v => +v.toFixed(1)) } })
-const shot = async n => { await P.evaluate(() => { for (let i = 0; i < 4; i++) __game.render() }); await P.waitForTimeout(400); await P.screenshot({ path: `.shots/hare-${n}.jpg`, type: 'jpeg', quality: 90, timeout: 120000 }) }
+const blind = process.argv[3] === '-'; if (blind) await P.evaluate(() => { __game.ctx.renderer.render = () => {} })
+const shot = async n => { if (blind) return; await P.evaluate(() => { for (let i = 0; i < 4; i++) __game.render() }); await P.waitForTimeout(400); await P.screenshot({ path: `.shots/hare-${n}.jpg`, type: 'jpeg', quality: 90, timeout: 120000 }) }
 await P.evaluate(() => { const c = __game.ctx, S = __play.hare.SAVE; c.clock.hour = 10.5; c.player.teleport(S.x - .9, S.z + .6, 2) }); await step(3); let s = await st(); ok('the plough answers', /turf plough/.test(s.says ?? ''), s); await shot('a-plough')
 await key('KeyE'); await step(1); s = await st(); ok('in the paws', s.on && s.held.carried, s); await shot('b-held')
 /* walks to a point of the drawing with whichever keys lead there */

@@ -57,8 +57,22 @@ Check: `node src/play/dev/shells.mjs`.
 ## On the plains
 | Place | What one does | State | Test |
 |---|---|---|---|
-| The downs behind the Chalk Gap | **The Chalk Hare**: walk with a turf plough; the turf comes up in one long roll ahead of you, white chalk stays behind, full rolls tumble down the hill. Limb by limb it turns out to be a hare 56 m long (462 m2, three minutes at the very best, five and more as one really walks). Left where you like, kept. The last tenth lets go by itself; then the flint is rolled up to the eye, and one still picture from the road | done (figure and ground: wide country; tool and end: play) | `node src/play/dev/hare.mjs` |
+| The downs behind the Chalk Gap | **The Chalk Hare**: walk with a turf plough; the turf comes up in one long roll ahead of you, white chalk stays behind, full rolls tumble down the hill. Limb by limb it turns out to be a hare 56 m long (462 m2, 2.4 minutes for a walker that never dawdles, measured by `harewhole.mjs`). Left where you like, kept. The last tenth lets go by itself; then the flint is rolled up to the eye, and one still picture from the road | done (figure and ground: wide country; tool and end: play) | `node src/play/dev/hare.mjs` |
 | Three slopes of the downs (a fourth waits in the Amberlands until they open) | **Down the grass on a tea tray**: take a tray from the rack, seven, four or six gates, a turf step to hop off, a bell at the bottom; steer, brake with the feet, hop. No clock. Left alone it finds its way to the bell. After the first ride the tray is in the bag and goes down any steep grass; every gate of a run raises its flags for good, all runs paint a hare on the tray. The lens keeps to a slow point of its own: no dip, roll or bounce | done (play) | `node src/play/dev/sledge.mjs`, `comfort.mjs`, `break.mjs 20 sledge` |
+
+## Every activity has an end (the blind player's first wish)
+A held picture is `src/play/still.ts`: a cut there, five seconds or any key, a cut back.
+| Activity | Its end |
+|---|---|
+| Lavender | the bundle on the beam from below, its ribbon, when it is dry, how many still fit |
+| Lamplight caps | the hollow from above when nearly all are lit |
+| Fallen Giant | the pile of pebbles, one more on it |
+| Shells | the arch, after the first and after the last |
+| Chalk Hare | the whole hare from the road |
+| Hushwood | who came, and that something lies where they stood |
+| Balloon, boat, swing, hammock | one line: how high, how far, a new height of your own, it rocks on by itself |
+| Kite, skipping, picnic, tray | as before: height, hops and a float on the water, the drawing kept, the bell |
+Bark boats, honey and the soaking have no picture of their own yet.
 
 ## The valley's threads (from `regions.md`)
 | Thread | State | Test |

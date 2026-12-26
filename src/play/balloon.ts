@@ -16,6 +16,7 @@ import { bar } from './bar.ts'
 
 type Mode = /** on the deck */ 'moored' | /** nobody near: it stands high, to be seen from afar */ 'wait' | /** somebody is climbing in */ 'board' | 'fly' | /** going somewhere */ 'go' | /** coming down there */ 'land' | /** they are stepping over the rim */ 'out' | /** on its way back alone */ 'back'
 const TAU = Math.PI * 2, FLOOR = 0.50, RIM = 1.17, LOW = 18, HIGH = 86, sm = THREE.MathUtils.smoothstep, cl = THREE.MathUtils.clamp, v = new THREE.Vector3()
+/** how high this time, over the ground */ let peak = 0
 const S = { mode: 'moored' as Mode, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, heat: 0, t: 0, yaw: 0, low: 0, lowT: 0, aboard: false }
 const from = new THREE.Vector3(), to = { x: 0, z: 0, name: '' }, handL = new THREE.Vector3(), handR = new THREE.Vector3(); let floor = 0, edge = 0, flame: THREE.Mesh, roar: Held | null = null, cam0 = [4.6, 0.26], left = 0, seen = new Set<string>()
 const wall = { kind: 'circle' as const, x: 0, z: 0, r: 1.12, y0: 0, y1: 0, noClimb: true }
@@ -46,7 +47,7 @@ function board(ctx: Ctx) {
 /** What holds the player from the first step to the last. */
 function ride(ctx: Ctx): Carry {
   let hop = false, yaw = ctx.player.yaw; const rig = (ctx.player as Player).rig
-  const eye = new THREE.Vector3(S.x, S.y + 1.5, S.z), c: Carry = { speed: 0, eye: settings.calmCamera || settings.reducedMotion ? { at: eye, dist: 9, pitch: 0.12 } : undefined, off() { S.aboard = false; hud(ctx, false); ctx.cam.distance = cam0[0]; ctx.cam.pitch = cam0[1]; if (S.mode !== 'moored') { S.mode = S.mode === 'board' ? 'moored' : 'back'; S.t = 0 } roar?.stop(); roar = null }, at(dt, p) {
+  const eye = new THREE.Vector3(S.x, S.y + 1.5, S.z), c: Carry = { speed: 0, eye: settings.calmCamera || settings.reducedMotion ? { at: eye, dist: 9, pitch: 0.12 } : undefined, off() { S.aboard = false; hud(ctx, false); if (peak > 15 && S.y - ctx.spaces.world.groundAt(S.x, S.z) < 3) ctx.ui.toast(`Down again. ${Math.round(peak)} metres up, at the highest, and everything is the size it was before.`, { kind: 'info' }); peak = 0; ctx.cam.distance = cam0[0]; ctx.cam.pitch = cam0[1]; if (S.mode !== 'moored') { S.mode = S.mode === 'board' ? 'moored' : 'back'; S.t = 0 } roar?.stop(); roar = null }, at(dt, p) {
     const turn = (a: number, k: number) => { const d = a - yaw; yaw += (d - Math.round(d / TAU) * TAU) * (1 - Math.exp(-dt * k)) }
     eye.set(S.x, S.y + 1.5, S.z)
     if (S.mode === 'board') {
@@ -63,7 +64,7 @@ function ride(ctx: Ctx): Carry {
       if (k >= 1) { p.y = g; ctx.player.position.copy(p); ctx.player.yaw = yaw; ctx.player.carry(null); ctx.audio.play('land', { at: p, volume: 0.4 }) } return yaw
     }
     // at the rim, looking where the camera looks
-    turn(ctx.cam.yaw + Math.PI, 5); const s = Math.sin(yaw), q = Math.cos(yaw), y = S.y + FLOOR; p.set(S.x + s * 0.42, y, S.z + q * 0.42)
+    peak = Math.max(peak, S.y - craft.is!.y); turn(ctx.cam.yaw + Math.PI, 5); const s = Math.sin(yaw), q = Math.cos(yaw), y = S.y + FLOOR; p.set(S.x + s * 0.42, y, S.z + q * 0.42)
     const grip = (o: THREE.Vector3, side: number) => o.set(S.x + s * 0.98 + q * 0.24 * side, S.y + RIM + 0.02, S.z + q * 0.98 - s * 0.24 * side); c.hands = [grip(handL, 1), S.heat > 0.3 && S.mode === 'fly' ? handR.set(S.x + s * 0.2 - q * 0.16, S.y + FLOOR + 1.25, S.z + q * 0.2 + s * 0.16) : grip(handR, -1)]
     return yaw
   } }

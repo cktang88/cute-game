@@ -1,4 +1,5 @@
 /** What is to be found in the Saltings (the downs' own things are shaped and sown in downs.ts). What the sea leaves, and where to look for it: oysters on the flats that only low tide shows, a line of frosted glass and shells where the last high water stopped, salt dried in the hollows above it, samphire on the mud. New every tide or two. Carnelian stands in the rock under the chalk (seams.ts). Only in the wide country. */
+import { holdup } from './holdup.ts'
 import * as THREE from 'three'
 import type { Interactable, ItemDef, System, Ctx } from '../core/types.ts'
 import { heightAt, rng } from '../world/layout.ts'
@@ -6,7 +7,7 @@ import { land, WIDE } from '../world/lands.ts'
 import { tide, wideReady } from '../world/wide/ground.ts'
 import { shoreZ } from '../world/wide/plan.ts'
 import { landHere, soil, soilAt } from '../world/wide/soil.ts'
-import { isClear } from '../world/flora/api.ts'
+import { clearGround, isClear } from '../world/flora/api.ts'
 import { Batch } from './batch.ts'
 import { after, burst, chipBurst, collect, ease, sound, tween } from './fx.ts'
 import { at, C, hash1, mix, n3, ring, Sculpt, ss, TAU, type RGB } from './geo.ts'
@@ -94,7 +95,9 @@ function place() {
 }
 const look = (f: Find, lod: 0 | 1 | 2 | 3) => f.kind === 'oyster' ? shoreParts(full(f) ? 'oyster1' : 'oyster0', lod, f.v)! : f.kind === 'glass' ? shoreParts('glass' + Math.round(f.x * 3 + 900) % 4, lod, f.v)! : f.kind === 'ring' ? shoreParts('clump', lod, f.v)! : f.kind === 'flint' ? shoreParts(out(f) ? 'nodule' : `split${held(f)}`, lod, f.v)! : f.kind === 'feather' ? shoreParts('plume', lod, f.v)! : f.kind === 'berry' ? shoreParts('bank', lod, f.v)! : f.kind === 'shell' ? shoreParts('scallop', lod)! : f.kind === 'salt' ? shoreParts('pan', lod, f.v)! : shoreParts('patch', lod, f.v)!
 const SIZE: Record<Kind, number> = { oyster: 1.15, glass: 1.35, shell: 0.36, salt: 0.95, samphire: 1.25, ring: 1.35, flint: 1.15, feather: 1.3, berry: 1.35 }, SAY: Record<Kind, string> = { oyster: 'Open the oyster', glass: 'Pick up the sea glass', shell: 'Pick up the shell', salt: 'Scrape up the salt', samphire: 'Pick samphire', ring: 'Pick field mushrooms', flint: 'Tap the flint', feather: 'Pick up the feather', berry: 'Pick wild strawberries' }
-function gain(f: Find, id: string, n = 1) { const p = new THREE.Vector3(f.x, f.y + 0.15, f.z); for (let i = 0; i < n; i++) collect(id, p.clone(), { delay: i * 0.12, model: model(id, 1), size: id === 'pearl' ? 0.3 : 0.34, up: 0.5, hang: 0.22 }) }
+/** Held up, if it is the first one. */
+const first = (id: string, p: THREE.Vector3) => { const m = ctx.items.model(id); m.position.copy(p); m.scale.setScalar(0.4); ctx.spaces.world.scene.add(m); if (holdup.first(id, m, p.clone(), id === 'pearl' ? 0.36 : 0.5)) return true; m.removeFromParent(); return false }
+function gain(f: Find, id: string, n = 1) { const p = new THREE.Vector3(f.x, f.y + 0.15, f.z); if (id === 'pearl' && first(id, p)) return; for (let i = 0; i < n; i++) collect(id, p.clone(), { delay: i * 0.12, model: model(id, 1), size: id === 'pearl' ? 0.3 : 0.34, up: 0.5, hang: 0.22 }) }
 /** What the flint held on the day it was opened. */
 const held = (f: Find) => inFlint(f.x, f.z, f.back)
 let busy = false
@@ -107,7 +110,7 @@ function use(f: Find) {
     let k = 0; const tap = () => { void ctx.player.act('strike', p); after(0.3, () => { k++; sound('mine', p, 1.5 + k * 0.25, 0.7); chipBurst(p, k > 1 ? '#3a4149' : '#efe7d6', { n: 5 + k * 5, speed: 1.6 + k * 0.7, up: 2.4 + k * 0.6, size: 0.05 }); burst('spark', p, { n: 5 * k, speed: 2, up: 1.6, size: 0.09, life: 0.3, colors: ['#fff2b8', '#ffb45a'] })
       if (k < 2) { tween(0.35, t => { f.pop = 1 + 0.09 * Math.sin(t * 26) * (1 - t); dirty = true }, () => { f.pop = 1; after(0.12, tap) }); return }
       f.back = ctx.clock.day + AGAIN.flint; const h = held(f); f.q.setFromAxisAngle(UP, Math.atan2(ctx.player.position.x - f.x, ctx.player.position.z - f.z)); /* it opens towards you */ dirty = true; busy = false; if (f.it) { ctx.interactables.delete(f.it); f.it = undefined } tween(0.3, t => { f.pop = ease.back(0.6 + 0.4 * t); dirty = true }, () => { f.pop = 1; dirty = true })
-      if (h) { sound('gem', p, h === 1 ? 1.2 : 0.8, 0.9); sound('discover', p, 1.2, 0.5); burst('spark', p, { n: 22, speed: 1.9, up: 2.6, size: 0.15, life: 0.8, colors: ['#ffffff', h === 1 ? '#cfe4f6' : '#ffe2a8'] }); const id = h === 1 ? 'quartz' : 'shepherds-crown'; collect(id, p.clone(), { size: 0.4, up: 0.8, hang: 0.55, model: h === 1 ? undefined : model(id) }) } else gain(f, 'flint') }) }
+      if (h) { sound('gem', p, h === 1 ? 1.2 : 0.8, 0.9); sound('discover', p, 1.2, 0.5); burst('spark', p, { n: 22, speed: 1.9, up: 2.6, size: 0.15, life: 0.8, colors: ['#ffffff', h === 1 ? '#cfe4f6' : '#ffe2a8'] }); const id = h === 1 ? 'quartz' : 'shepherds-crown'; if (!first(id, p)) collect(id, p.clone(), { size: 0.4, up: 0.8, hang: 0.55, model: h === 1 ? undefined : model(id) }) } else gain(f, 'flint') }) }
     tap(); return }
   ctx.player.act(f.kind === 'salt' ? 'dig' : f.kind === 'oyster' ? 'pull' : 'pick', p); if (f.kind === 'oyster') tween(0.62, t => { f.pop = 1 + 0.07 * Math.sin(t * 40) * t; dirty = true }, () => { f.pop = 1; pay() }); else after(0.32, pay)
 }
@@ -116,6 +119,10 @@ const M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3()
 let looked = false
 function clearOfWalls() {
   looked = true; const W = ctx.spaces.world, near = [...W.colliders].filter(c => c.z > 250); for (let i = finds.length; i--;) { const f = finds[i]; const own = f.kind === 'ring' || f.kind === 'flint' || f.kind === 'feather' || f.kind === 'berry'; if (!own && isClear(f.x, f.z) || Math.abs(W.groundAt(f.x, f.z, f.y + 8) - f.y) > 0.25 || near.some(c => c.kind === 'circle' ? Math.hypot(c.x - f.x, c.z - f.z) < c.r + 0.8 : Math.hypot(c.x - f.x, c.z - f.z) < Math.hypot(c.hx, c.hz) + 0.5)) finds.splice(i, 1) }
+  // Only clear the salt crusts that survived the placement checks. Doing it
+  // earlier would make each crust look like an obstacle to its own site.
+  // The coast's grass mask has metre-wide cells.
+  for (const f of finds) if (f.kind === 'salt') clearGround(f.x, f.z, 0.75 * SIZE.salt * f.s + 0.9)
 }
 function refresh() {
   const p = ctx.player.position, q = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1, R = REACH * q; batch.begin()
