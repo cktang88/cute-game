@@ -166,7 +166,7 @@ export class Scatter {
         const s = src[a + 3]; if (s <= 0) continue
         const x = src[a], y = src[a + 1], zz = src[a + 2], d2 = Math.sqrt((x - e.x) ** 2 + (y - e.y) ** 2 + (zz - e.z) ** 2)
         if (out && d2 > 3) { const r = R * s, w = r * 1.25 + 0.8 + d2 * 0.03; let off = false; for (let i = 0; i < 5; i++) { const p = planes[i], n = p.normal; if (n.x * x + n.y * (y + r) + n.z * zz + p.constant < -w) { off = true; break } } if (off) continue }
-        const dl = this.stretch > 1 ? d2 / Math.min(this.stretch, Math.max(1, s)) : d2; for (const d of D) if (dl > d.near && dl < d.far + 0.8) one(src, a, d)
+        const dl = this.stretch > 1 ? d2 / Math.min(this.stretch, Math.max(1, s)) : d2; for (const d of D) if (dl > d.near && dl < d.far + (this.few && d === D[0] ? 0 : 0.8)) one(src, a, d)
       }
     }
     for (const d of D) { d.geo.instanceCount = d.n; flush(d); d.mesh.visible = d.n > 0 }
