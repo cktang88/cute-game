@@ -89,15 +89,15 @@ export class CupSim {
     const T = TUNE, rad = T.r0 + T.r1 * Math.sqrt(q) * fl, sp = p ? Math.hypot(p.vx, p.vy) : 0; this.busy += (sp - this.busy) * Math.min(1, dt * (sp > this.busy ? 9 : 3)); const b = THREE.MathUtils.smoothstep(this.busy, 0.12, 0.8), strength = q * T.grow * (2.3 - 1.3 * b) * fl * fl - T.pull * sink
     src.set(p?.x ?? 0, p?.y ?? 0, strength, rad)
     const thrust = T.thrust * (0.22 + 0.78 * b) * q * fl * (1.15 - 0.3 * stiff), drag = 0.35 * fl + T.drag * (1 - fl)
-    ;(M.force.uniforms.uJet.value as THREE.Vector4).set((p?.vx ?? 0) * drag, (p?.vy ?? 0) * drag + thrust, q > 0 ? 14 : 0, rad * T.reach)
+    ;(M.force.uniforms.uJet.value as THREE.Vector4).set((p?.vx ?? 0) * drag * /* the cut goes through, it does not sweep aside */ (0.35 + 0.65 * fl), (p?.vy ?? 0) * drag + thrust, q > 0 ? 14 : 0, rad * T.reach)
     this.guard(() => {
       const swap = (a: THREE.WebGLRenderTarget[]) => { const t = a[0]; a[0] = a[1]; a[1] = t }
-      M.force.uniforms.tV.value = this.vel[0].texture; M.force.uniforms.dt.value = dt; M.force.uniforms.damp.value = T.damp * (0.6 + 0.8 * stiff); this.pass(M.force, this.vel[1]); swap(this.vel)
+      M.force.uniforms.tV.value = this.vel[0].texture; M.force.uniforms.dt.value = dt; M.force.uniforms.damp.value = T.damp * (0.6 + 0.8 * stiff) * /* milk that is not being poured on comes to rest: old swirls would curl the cut */ (1 + 2.5 * (1 - fl)); this.pass(M.force, this.vel[1]); swap(this.vel)
       M.diverge.uniforms.tV.value = this.vel[0].texture; this.pass(M.diverge, this.div); M.jacobi.uniforms.tD.value = this.div.texture
       for (let i = 0; i < 12; i++) { M.jacobi.uniforms.tP.value = this.prs[0].texture; this.pass(M.jacobi, this.prs[1]); swap(this.prs) }
       M.project.uniforms.tP.value = this.prs[0].texture; M.project.uniforms.tV.value = this.vel[0].texture; this.pass(M.project, this.vel[1]); swap(this.vel)
       const a = M.advect.uniforms; a.tC.value = this.dye[0].texture; a.tV.value = this.vel[0].texture; a.dt.value = dt; (a.uSrc.value as THREE.Vector4).copy(src); (a.uDrop.value as THREE.Vector4).set(q > 0 ? THREE.MathUtils.smoothstep(fl, 0.35, 0.8) : 0, Math.max(0, stiff - 0.5) * 2 + (milk.froth ?? 0), sink * 5, 0.42)
-      /* the stream drags threads of crema in with it: thin rings, never quite regular */ this.age += dt * (0.4 + q); if (q > 0.05 && fl > 0.6) { if (this.dry > 0.2) this.laid = 0; this.dry = 0; this.laid += dt } else this.dry += dt; { const g = this.age; a.uRing.value = q < 0.45 ? 0 : THREE.MathUtils.smoothstep(this.laid, 0.2, 0.45) * (1 - THREE.MathUtils.smoothstep(b, 0.05, 0.4)) * Math.pow(0.5 + 0.5 * Math.sin(g * 10.5 + 1.6 * Math.sin(g * 3.1) + 0.8 * Math.sin(g * 7.3)), 3.2) * Math.max(0.35, Math.exp(-Math.max(0, this.laid - 1.3) * 1.1)) } this.pass(M.advect, this.dye[1]); swap(this.dye)
+      /* the stream drags threads of crema in with it: thin rings, never quite regular */ this.age += dt * (0.4 + q); if (q > 0.05 && fl > 0.6) { if (this.dry > 0.2) this.laid = 0; this.dry = 0; this.laid += dt } else this.dry += dt; { const g = this.age; a.uRing.value = q < 0.45 ? 0 : THREE.MathUtils.smoothstep(this.laid, 0.6, 0.95) * (1 - THREE.MathUtils.smoothstep(b, 0.05, 0.4)) * Math.pow(0.5 + 0.5 * Math.sin(g * 10.5 + 1.6 * Math.sin(g * 3.1) + 0.8 * Math.sin(g * 7.3)), 3.2) * Math.max(0.35, Math.exp(-Math.max(0, this.laid - 1.3) * 1.1)) } this.pass(M.advect, this.dye[1]); swap(this.dye)
       M.sharpen.uniforms.k.value = T.sharp; M.sharpen.uniforms.eps.value = T.eps; M.sharpen.uniforms.cu.value = Math.min(0.2, T.skin * dt * this.n * this.n / 409600); M.sharpen.uniforms.tC.value = this.dye[0].texture; this.pass(M.sharpen, this.dye[1]); swap(this.dye)
     })
   }
