@@ -185,7 +185,8 @@ vec3 gem(vec3 vP){
   { float y = max(lit.r,max(lit.g,lit.b)); lit *= mix(.38, 1.25, smoothstep(.06,.85,y)); } // white beside black, not one even tone
   // never let a stone go dead: a little of its own colour lives inside
   lit += uColor*uColor * (.07 + .17*uGlow) * uLight * (.6 + .8*max(dot(vRot*n, normalize(vec3(.4,.8,.4))),0.)) + T*uColor*.25*uLight;
-  { vec3 low = uColor * uLight * (.11 + .24*max(dot(vRot*n, normalize(vec3(.4,.8,.4))),0.)); lit = max(lit, low); } // in the shade its darkest facet is still its own colour
+  { vec3 wn = vRot*n, deep = uColor * mix(vec3(1.), uColor / max(uColor.r, max(uColor.g, uColor.b)), .6); float own = fract(sin(dot(floor(n*7.+.5), vec3(12.9,78.2,37.7)))*43758.5); lit = max(lit, deep * uLight * (.07 + .16*own + .16*max(wn.y, 0.)));
+    lit += (deep*.9 + .12) * uLight * smoothstep(.93, .985, dot(wn, normalize(eye + vec3(-.30,.62,.10)))) * (1.-uMilk); } // in the shade its darkest facet is still its own colour
   vec3 frosted = mix(uColor, vec3(.86,.84,.82), .35) * (.3 + .62*max(dot(vRot*n,normalize(vec3(.5,.75,.4))),0.)) * (.75+.5*nz(vP*4.)) * uLight;
   if (uMilk > 0.) { vec3 wn = vRot*n, L = normalize(vec3(.5,.75,.42)); float wrap = clamp((dot(wn,L)+.6)/1.6,0.,1.), deep = nz(vP*2.6+vRot[0]), cl = .8+.3*nz(vP*5.+3.);
     vec3 body = uColor*(.22+.72*wrap)*cl*uLight + uBill*pow(max(dot(normalize(vRot*vP+vec3(0,.35,0)),normalize(vec3(-.35,.6,.75))),0.),3.)*(.6+.8*deep)*uLight; lit = mix(lit, body, uMilk); }

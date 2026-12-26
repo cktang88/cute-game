@@ -47,7 +47,7 @@ export function dress(ctx: Ctx) {
     if (!s) continue
     const g = new THREE.Group(), m = new THREE.Group(), pc = decode(s.id), inner = ctx.items.model(s.id)
     if (s.id.startsWith('bk_')) { m.add(batch(ctx, s.id, s.n ?? 1)); m.position.y = 0.004; g.add(m) }
-    else if (pc) { m.add(display(inner, pc.form)); m.position.y = 0.004; g.add(m) }
+    else if (pc) { m.add(display(inner, pc.form, pc.design)); m.position.y = 0.004; g.add(m) }
     else { m.add(inner); const bb = new THREE.Box3().setFromObject(m), sz = bb.getSize(new THREE.Vector3()), k = Math.min(0.34 / Math.max(sz.y, 0.01), 0.36 / Math.max(sz.x, sz.z, 0.01)); m.scale.multiplyScalar(k); m.position.y = -bb.min.y * k + 0.004; m.rotation.y = -0.3 + (i % 3) * 0.3; g.add(m) }
     const t = tag(s.kept ? 'kept' : s.price); t.position.set(i % 2 ? 0.19 : -0.19, -0.046, 0.12); t.rotation.y = i % 2 ? -0.2 : 0.2; g.add(t)
     g.traverse(o => { o.castShadow = true; o.receiveShadow = true; o.userData.noReflect = true }); g.position.copy(at(SPOTS[i].p.x, SPOTS[i].p.y, SPOTS[i].p.z)); ctx.spaces.world.scene.add(g); keep('goods', g); shown[i] = g; pop[i] = 0.01

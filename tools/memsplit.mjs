@@ -1,5 +1,5 @@
 /* What the page's memory is made of: script heap, array buffers, sound, canvases, what was handed to the graphics card (by kind and by who made the biggest), and Chrome's own account of every process.
-   node tools/memsplit.mjs [save=tools/saves/rich.json] [walk=1] [house=10] [arrays=1] [q=low|medium|high] [w= h=] [dist=folder nobuild=1]     (npx vite build --minify false gives the names)     walk: first a round through the valley and the house     house: so many visits home, then two house moves
+   node tools/memsplit.mjs [save=tools/saves/rich.json] [walk=1] [house=10] [arrays=1] [q=low|medium|high] [w= h=] [settle=0] [dist=folder nobuild=1]     (npx vite build --minify false gives the names)     walk: first a round through the valley and the house     house: so many visits home, then two house moves
    The graphics process here draws in software, so its size is no measure of a real card; the "given to the card" figures are exact sums of what the game asks for. */
 import { readFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
@@ -21,7 +21,11 @@ await p.addInitScript(() => {
   const mk = document.createElement; document.createElement = function (n, ...a) { const e = mk.call(this, n, ...a); if (String(n).toLowerCase() === 'canvas') { const r = new WeakRef(e); r.who = who(); M.canvases.push(r) } return e }; const OC = window.OffscreenCanvas; window.OffscreenCanvas = class extends OC { constructor(...a) { super(...a); M.canvases.push(new WeakRef(this)) } }
 })
 await g.reload(); await g.begin(); await sleep(6000)
+/* until everything is built, joined and stored small: before that the page holds what it is building with. settle=0 leaves it out */
+const settle = async () => { if (o.settle === '0') return; const t = Date.now(); for (let quiet = 0; quiet < 4 && Date.now() - t < 200000;) { await sleep(1000); quiet = await p.evaluate(() => { __game.step(.5, .1); return !__lodBusy() && !globalThis.__leanBusy?.() }) ? quiet + 1 : 0 } console.log(`settled after ${((Date.now() - t) / 1000).toFixed(0)} s`) }
+await settle()
 if (o.walk) { const KB = p.keyboard, shut = async () => { for (let i = 0; i < 8 && await p.evaluate(() => __game.ctx.ui.openPanel); i++) { await KB.press('Escape'); await sleep(300) } }; for (const [x, z] of [[-20, 75], [92, 112], [47, -58], [-130, 60], [160, 125], [95, 310], [60, 560]]) { await shut(); await p.evaluate(([x, z]) => __game.ctx.player.teleport(x, z, 0), [x, z]); await sleep(4000) } for (const k of ['i', 'j', 'm', 'h']) { await shut(); await KB.press(k); await sleep(1500) } await shut(); await p.evaluate(() => __game.ctx.enter('house', 0, 0)); await sleep(6000); await p.evaluate(() => __game.ctx.enter('world', -4, 76)); await sleep(6000) }
+if (o.walk) await settle()
 if (o.house) { for (let i = 0; i < +o.house; i++) { await p.evaluate(() => __game.ctx.enter('house', 0, 0)); await sleep(3000); await p.evaluate(() => __game.ctx.enter('world', -4, 76)); await sleep(2500) } await p.evaluate(() => __game.ctx.enter('house', 0, 0)); await sleep(3000); const was = await p.evaluate(() => __house.home.ctx && __house.STYLES.map(s => s.id)); for (const id of was.slice(-2)) { await p.evaluate(id => __house.go(id), id); await sleep(9000) } }
 const cdp = await p.context().newCDPSession(p); await cdp.send('HeapProfiler.enable'); await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.collectGarbage'); await sleep(1000)
 const h = await cdp.send('Runtime.getHeapUsage'), m = await p.evaluate(() => {

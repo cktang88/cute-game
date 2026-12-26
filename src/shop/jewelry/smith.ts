@@ -46,7 +46,11 @@ export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
           { vec3 sky = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, smoothstep(-.35, .45, rd.y)); room *= mix(vec3(1.), sky / max(.001, dot(sky, vec3(.3, .6, .1))), .38); } // the place it is in: blue from above, warm or green from below
         #endif
         room *= mix(.42, 1., smoothstep(.12, .8, dot(vColor.rgb, vec3(.34)))); room = mix(room, room*.55 + textureLod(uStudio, su, 5.).rgb*.42 + textureLod(uStudio, su, 12.).rgb*.3, jwBroad) * mix(vec3(.2,.125,.09), vec3(1.), jwRelief); { float y = dot(room, vec3(.3,.55,.15)); room *= mix(.62, 1.12, smoothstep(.12, .95, y)); } // // little gets into a corner, and less gets out
-        float tiny = smoothstep(.35, 1.1, turn); vec3 calm = textureLod(uStudio, su, 5.).rgb * .75 + textureLod(uStudio, su, 12.).rgb * .8; room = mix(room, calm, tiny * .8); reflectedLight.directSpecular *= 1. - .85 * tiny; vec3 own = mix(material.specularColorBlended, diffuse * .92, tiny * .7); // too small to hold a picture: one quiet colour, not sparks
+        #if NUM_DIR_LIGHTS > 0
+          { // a light side and a dark side, whatever the room says, and the light side has the colour of the sun: gold and silver both turn warm in the evening
+            vec3 sun = directionalLights[0].color; float sl = max(sun.r, max(sun.g, sun.b)), side = smoothstep(-.35, .85, dot(normal, directionalLights[0].direction)); vec3 hue = sl > .05 ? sun / sl : vec3(1.); room *= mix(vec3(.43,.38,.39) * mix(vec3(1.), hue, .6), hue * 1.12, side); }
+        #endif
+        float tiny = smoothstep(.35, 1.1, turn); vec3 calm = textureLod(uStudio, su, 5.).rgb * .75 + textureLod(uStudio, su, 12.).rgb * .8; calm *= clamp(dot(room, vec3(.3,.55,.15)) * 1.5, .5, 1.05); room = mix(room, calm, tiny * .8); reflectedLight.directSpecular *= 1. - .85 * tiny; vec3 own = mix(material.specularColorBlended, diffuse * .92, tiny * .7); // too small to hold a picture: one quiet colour, not sparks
         reflectedLight.indirectSpecular = mix(own, vec3(1.), fr * .6 * (1. - tiny)) * room * envMapIntensity; } // even a flat face keeps some of the room's light`)
     // old gold: a soft skin of hammer marks and sand, fixed to the piece
     if (!old) { // not a mirror: a hand has been over it
@@ -55,7 +59,7 @@ export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
     CARRY(sh)
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', CHASE).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + RELIEF + '{ vec3 q = vObj*58.; vec3 a = sin(q+sin(q.yzx*.63)*1.7), b = sin(vObj*610.+sin(vObj.zxy*370.)*2.)*(1.-smoothstep(.0008,.004,fwidth(vObj.x)+fwidth(vObj.y))); normal = normalize(normal + a*.06 + b*.035); }')
   }
-  if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal9' + (old ? '-old' : '')
+  if (m !== 'grass') r.customProgramCacheKey = () => 'jw-metal11' + (old ? '-old' : '')
   mats.set(k, r); return r
 }
 /** Pearl, enamel and silk: the things a piece is made of that are neither metal nor stone. */

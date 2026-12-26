@@ -9,7 +9,9 @@ import { half, HALVES } from './half.ts'
 
 const seen = new WeakSet<THREE.BufferGeometry>(), todo: THREE.Mesh[] = [], LEAST = 1500
 export const leanStats = { shapes: 0, saved: 0 }
-let next = 4
+let next = 4, first = true
+/** For tools: true until the first round is through. */
+;(globalThis as { __leanBusy?: () => boolean }).__leanBusy = () => first || todo.length > 0
 const still = (a: THREE.BufferAttribute) => a.isBufferAttribute && !(a as unknown as THREE.InstancedBufferAttribute).isInstancedBufferAttribute && a.usage === THREE.StaticDrawUsage && a.version === 0
 function lean(m: THREE.Mesh) {
   const g = m.geometry, many = !!(m as unknown as { isMany?: boolean }).isMany, now: [THREE.BufferAttribute, THREE.TypedArray][] = []
@@ -20,6 +22,6 @@ function lean(m: THREE.Mesh) {
 }
 /** Every frame. `busy`: something is still being built. */
 export function leanSome(ctx: Ctx, busy: boolean, ms = 1.5) {
-  if (!todo.length) { if (busy || ctx.time < next) return; next = ctx.time + 6; for (const s of Object.values(ctx.spaces)) s.scene.traverse(o => { const m = o as THREE.Mesh, g = m.geometry; if (m.isMesh && g?.attributes?.position && !(m as unknown as { isFuse?: boolean }).isFuse && !seen.has(g)) { seen.add(g); if (g.attributes.position.count >= LEAST) todo.push(m) } }); return }
+  if (!todo.length) { if (busy || ctx.time < next) return; next = ctx.time + 6; for (const s of Object.values(ctx.spaces)) s.scene.traverse(o => { const m = o as THREE.Mesh, g = m.geometry; if (m.isMesh && g?.attributes?.position && !(m as unknown as { isFuse?: boolean }).isFuse && !seen.has(g)) { seen.add(g); if (g.attributes.position.count >= LEAST) todo.push(m) } }); first = false; return }
   const t = performance.now(); while (todo.length && performance.now() - t < ms) lean(todo.pop()!)
 }
