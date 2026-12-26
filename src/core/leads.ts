@@ -114,7 +114,7 @@ export const leads = {
         read.clear(); for (const i of d.r) read.add(i); fresh = false; out = new Set(d.u); posted = d.p ?? 0; old = !d.u; had = new Map()
         // Older saves did not distinguish an automatic suggestion from the player's choice.
         followed = d.f; none = d.n; auto = d.a ?? false
-        want = d.w !== undefined && (d.w !== null || !auto) ? d.w : none ? '' : followed === 'pin' ? null : followed; if (want !== 'workbox') auto = false // what the game had chosen by its old rules stays as the mark
+        want = d.w !== undefined && (d.w !== null || !auto) ? d.w : none ? '' : followed === 'pin' || auto && followed !== 'workbox' /* what the game had chosen by its old rules, nobody remembers choosing */ ? null : followed; if (want !== 'workbox') auto = false
       },
     })
   },

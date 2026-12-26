@@ -46,8 +46,8 @@ test('a job that is gone from an older save leaves nothing marked, and one can p
   after.morning(); assert.equal(after.leads.get('footbridge').unread, false); after.leads.follow('footbridge'); assert.equal(after.leads.now.id, 'footbridge')
 })
 
-test('what the game had chosen in an older save stays, as the mark', async () => {
-  const a = await start({ f: 'fishing', a: true, w: null, n: false, r: [] }); assert.equal(a.leads.now.id, 'fishing'); a.morning(); assert.equal(a.leads.now.id, 'fishing'); assert.equal(a.leads.propose('board', true), false)
+test('what the game had chosen in an older save is let go; what the player had chosen stays', async () => {
+  const a = await start({ f: 'fishing', a: true, w: null, n: false, r: [] }); assert.equal(a.leads.now, null); assert.equal(a.leads.propose('board', true), true); const b = await start({ f: 'fishing', a: false, w: 'fishing', n: false, r: [] }); assert.equal(b.leads.now.id, 'fishing')
 })
 
 test('an older save with a valid selection keeps it', async () => {
