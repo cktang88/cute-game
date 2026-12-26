@@ -9,6 +9,8 @@ import { uiIcon } from '../ui/icons.ts'
 import { ART, INK, paint } from './mapart.ts'
 import { kiteIcon, placeIcon, youIcon } from './mapicons.ts'
 import { reveal } from './places/farm.ts'
+import { stops } from '../travel/road.ts'
+import { w as wagon } from '../travel/wagon.ts'
 import { FOG, PINS, state } from './state.ts'
 import { addPin, bigMarks, goTo, letGo, marksLoaded, miniMarks, miniSetup, movePin, type Sel, setupMarks, sidePage, where } from './marks.ts'
 import { leads } from '../core/leads.ts'
@@ -30,6 +32,11 @@ export function uncover(x: number, z: number, r: number) {
   for (let j = Math.max(0, cj - n); j <= Math.min(FOG - 1, cj + n); j++) for (let i = Math.max(0, ci - n); i <= Math.min(FOG - 1, ci + n); i++) if ((i * 4 + 2 - HALF - x) ** 2 + (j * 4 + 2 - HALF - z) ** 2 < r * r && !state.fog[j * FOG + i]) { state.fog[j * FOG + i] = 1; hit = true }
   if (hit) state.rev++
 }
+const shownAt = (x: number, z: number) => !!state.fog[Math.floor((z + HALF) / 4) * FOG + Math.floor((x + HALF) / 4)]
+/** The wagon's bell posts, once you have been there, and the wagon while it is on its way to you or under you. */
+const BELL = '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="11" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.6"/><path d="M12 5c-3 0-4 2.200-4 5 0 2.600-.8 3.700-1.800 4.800h11.600C16.800 13.700 16 12.600 16 10c0-2.800-1-5-4-5z" fill="#e0a63a" stroke="#1d2f52" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="17" r="1.700" fill="#1d2f52"/></svg>'
+const CART = '<svg viewBox="0 0 32 32" width="34" height="34"><circle cx="16" cy="16" r="15" fill="#f4b83a" stroke="#1d2f52" stroke-width="2"/><path d="M7 12h18l-2 8H9z" fill="#b8563c" stroke="#1d2f52" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="22" r="3" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.8"/><circle cx="21" cy="22" r="3" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.8"/></svg>'
+const pic = (svg: string) => { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); return i }, bellPic = pic(BELL), cartPic = pic(CART), rolls = () => wagon.mode === 'come' || wagon.mode === 'ride'
 export function explored() { let n = 0; for (let j = 0; j < FOG; j++) for (let i = 0; i < FOG; i++) if (state.fog[j * FOG + i] && inBounds(i * 4 + 2 - HALF, j * 4 + 2 - HALF)) n++; return n / walkable }
 /** Smooth the fog grid into the target mask. */
 const tmp = new Float32Array(FOG * FOG), tm2 = new Float32Array(FOG * FOG)
@@ -90,7 +97,7 @@ async function walkTo(q: Poi) {
 }
 
 // ------------------------------------------------------------------ the panel
-let view = { k: 1, x: 0, z: 0 }, pick: string | null = null, open: { root: HTMLElement; side: HTMLElement; inner: HTMLElement; sheet: HTMLElement; you: HTMLElement; way: HTMLElement; marks: Map<string, HTMLElement>; fresh: Set<string> } | null = null, sel: Sel = {}, laid: HTMLElement[] = []
+let view = { k: 1, x: 0, z: 0 }, pick: string | null = null, open: { cart: HTMLElement; root: HTMLElement; side: HTMLElement; inner: HTMLElement; sheet: HTMLElement; you: HTMLElement; way: HTMLElement; marks: Map<string, HTMLElement>; fresh: Set<string> } | null = null, sel: Sel = {}, laid: HTMLElement[] = []
 const seenOnMap = new Set<string>(), pct = (v: number) => `${((v + HALF) / 512 * 100).toFixed(3)}%`
 function finishArt() { if (art) return; painter ??= paint(); let r = painter.next(); while (!r.done) r = painter.next(); art = r.value }
 let sheetC: HTMLCanvasElement | null = null
@@ -102,9 +109,10 @@ export function openMap(at?: string, look?: { x: number; z: number }) {
   const mark = (x: number, z: number, cls: string, html = '') => { const m = el('div', 'mk ' + cls, html); m.style.left = pct(x); m.style.top = pct(z); inner.append(m); return m }
   const marks = new Map<string, HTMLElement>(), fresh = new Set<string>()
   for (const q of POIS) if (state.places.has(q.id)) { const m = mark(q.x, q.z, 'mk-p'); m.append(btn(`${placeIcon(q.id)}<span>${esc(q.name)}</span>`, () => { ctx.audio.play('ui-click'); pick = pick === q.id ? null : q.id; sel = {}; draw() }, '')); if (!seenOnMap.has(q.id)) { m.classList.add('pop'); seenOnMap.add(q.id) } marks.set(q.id, m) }
+  for (const s of stops) if (shownAt(s.px, s.pz)) mark(s.px, s.pz, 'mk-stop', `<i>${BELL}</i>`); const cart = mark(0, 0, 'mk-cart', `<i>${CART}</i>`); cart.style.display = 'none'
   const you = mark(p.x, p.z, 'mk-you', `<i>${youIcon}</i>`), way = mark(0, 0, 'mk-way', `<i>${kiteIcon}</i>`)
   const tools = el('div', 'map-tools'); const z = (f: number) => () => { zoom(f); ctx.audio.play('ui-click') }; for (const [t, l, f] of [['+', 'Closer', z(1.45)], ['−', 'Further', z(1 / 1.45)]] as const) { const b = btn(t, f, ''); b.setAttribute('aria-label', l); tools.append(b) } sh.append(tools)
-  open = { root, side, inner, sheet: sh, you, way, marks, fresh }; pick = at && state.places.has(at) ? at : null; sel = {}; laid = []
+  open = { cart, root, side, inner, sheet: sh, you, way, marks, fresh }; pick = at && state.places.has(at) ? at : null; sel = {}; laid = []
   const inWorld = ctx.space.id === 'world', h = poi('home'); view = { k: 1, x: inWorld ? p.x : h.x, z: inWorld ? p.z : h.z }; const me = open; if (look) { view = { k: 2.4, x: look.x, z: look.z }; const l = leads.list().find(q => q.spot && Math.hypot(q.spot.x - look.x, q.spot.z - look.z) < 1 && q.id !== 'pin'); if (l) sel = { lead: l.id }; else mark(look.x, look.z, 'mk-here', '<i></i>') }
   if (!inWorld) { you.style.left = pct(h.x); you.style.top = pct(h.z) }
   // drag, wheel, click
@@ -166,7 +174,9 @@ function drawMini() {
   if (art) { mx.setTransform(c * s, n * s, -n * s, c * s, MS / 2, MS / 2); mx.drawImage(shown, -HALF - p.x, -HALF - p.z, 512, 512) }
   mx.setTransform(1, 0, 0, 1, 0, 0)
   const pos = (x: number, z: number) => { const dx = x - p.x, dz = z - p.z; return [(dx * c - dz * n) * s, (dx * n + dz * c) * s] }
+  const put = (i: HTMLImageElement, X: number, Z: number, r: number) => { const [x, y] = pos(X, Z); if (Math.hypot(x, y) < MS / 2 - 10 && i.complete && i.naturalWidth) mx.drawImage(i, MS / 2 + x - r, MS / 2 + y - r, r * 2, r * 2) }; for (const s of stops) if (shownAt(s.px, s.pz)) put(bellPic, s.px, s.pz, 14)
   for (const q of POIS) if (state.places.has(q.id)) { const [x, y] = pos(q.x, q.z); if (Math.hypot(x, y) < MS / 2 - 14) { const i = imgs.get(q.id)!; if (i.complete && i.naturalWidth) mx.drawImage(i, MS / 2 + x - 25, MS / 2 + y - 25, 50, 50) } }
+  if (rolls()) put(cartPic, wagon.x, wagon.z, 20)
   north.style.transform = `translate(${(n * R).toFixed(1)}px,${(-c * R).toFixed(1)}px)`
   me.style.transform = `rotate(${(Math.PI - ctx.player.yaw + a).toFixed(3)}rad)`
   if (state.way) { let [x, y] = pos(state.way[0], state.way[1]); const l = Math.hypot(x, y) * f, k = Math.min(1, R / (l || 1)) * f; mway.style.display = ''; mway.style.transform = `translate(${(x * k).toFixed(1)}px,${(y * k).toFixed(1)}px)` } else mway.style.display = 'none'
@@ -207,7 +217,7 @@ export function updateMap(c: Ctx, dt: number) {
   const p = c.player.position, out = c.space.id === 'world'
   if (out && Math.hypot(p.x - lx, p.z - lz) > 3) { lx = p.x; lz = p.z; uncover(p.x, p.z, 24 + clamp((p.y - 14) * .9, 0, 22)); for (const q of POIS) if (!state.places.has(q.id) && Math.hypot(p.x - q.x, p.z - q.z) < q.r) discover(q) }
   if (c.input.pressed('map') && (open || (!c.input.locked && !c.ui.openPanel) || c.ui.openPanel)) openMap()
-  if (open) { if (wet < 1) { wet = Math.min(1, wet + dt / 2.2); develop(smooth(0, 1, wet)) } const y = open.you.firstElementChild as HTMLElement; y.style.transform = `rotate(${(Math.PI - c.player.yaw).toFixed(3)}rad)` }
+  if (open) { if (wet < 1) { wet = Math.min(1, wet + dt / 2.2); develop(smooth(0, 1, wet)) } const y = open.you.firstElementChild as HTMLElement; y.style.transform = `rotate(${(Math.PI - c.player.yaw).toFixed(3)}rad)`; const k = open.cart.style; k.display = rolls() ? '' : 'none'; if (rolls()) { k.left = pct(wagon.x); k.top = pct(wagon.z) } }
   else if (art && fogRev !== state.rev && tick % 20 === 0) { soak(); develop(1) } else if (art && shownWet !== 1) develop(1)
   if (!open && out && tick % 2 === 0) drawMini()
   flyKite()
