@@ -59,7 +59,7 @@ export function pairTick(ctx: Ctx, dt: number) {
   if (!Q.b) { if (open && d < 190 && (Q.wait -= dt) < 0) { Q.wait = 2; if (d > 45 || Q.day !== ctx.clock.day) come(ctx) } return }
   if (Q.b.busy !== 'cafe') { go(ctx); return } if (!Q.held && (d > 230 || !open && d > 60 || ctx.space.id !== 'world')) { go(ctx); return }
   if (Q.held) {
-    Q.k = Math.min(1, Q.k + dt / 1.1); const o = Q.side * (0.36 + 0.3 * cl(Q.b.rig?.height ?? 0.9, 0.5, 1.1)) /* paw to paw, small or tall */, turn = S.turned, tx = S.x + Math.cos(S.yaw + turn) * o, tz = S.z - Math.sin(S.yaw + turn) * o, f = 1 - Math.exp(-dt * (3 + 22 * Q.k * Q.k))
+    Q.k = Math.min(1, Q.k + dt / 1.1); const o = Q.side * (0.42 + 0.26 * cl(Q.b.rig?.height ?? 0.9, 0.5, 1.1)) /* paw to paw, small or tall */, turn = S.turned, tx = S.x + Math.cos(S.yaw + turn) * o, tz = S.z - Math.sin(S.yaw + turn) * o, f = 1 - Math.exp(-dt * (3 + 22 * Q.k * Q.k))
     const px = Q.x, pz = Q.z; Q.x += (tx - Q.x) * f + S.vx * dt * (1 - f); Q.z += (tz - Q.z) * f + S.vz * dt * (1 - f); Q.yaw += wrap(S.yaw + turn - Q.yaw) * (1 - Math.exp(-dt * 9)); Q.v = Math.hypot(Q.x - px, Q.z - pz) / Math.max(dt, 1e-4); Q.m += S.speed * dt
     sport.lean = S.edge * cl(0.3 + S.speed * 0.09, 0, 1); sport.pace = cl(S.speed / 14, 0, 1); sport.stride = S.stroke >= 0 ? 1 : Math.max(0, (sport.stride ?? 0) - dt * 4); sport.glide = 0; sport.spin = cl(S.spin / 5, 0, 1) * 0.4
     const w = Q.w!; if (Q.said < 3 && Q.m > [26, 66, 108][Q.said]) say(ctx, w.say[Q.said++]); if (!onIce(S.x, S.z) || !onIce(Q.x, Q.z) && S.speed < 0.5) letGo(ctx, true)
