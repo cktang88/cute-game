@@ -28,5 +28,5 @@ function lump(g: THREE.Group, items: ItemsApi, id: string) {
 }
 export function buildFind(f: 'boot' | 'bottle' | 'gem', items: ItemsApi, gem: string): FishModel {
   const g = new THREE.Group() as FishModel; if (f === 'boot') boot(g); else if (f === 'bottle') bottle(g); else lump(g, items, gem)
-  g.traverse(o => { o.castShadow = true }); g.userData = { bend: new THREE.Vector4(), glow() {}, droop() {} }; return g
+  g.traverse(o => { o.castShadow = true }); g.userData = { bend: new THREE.Vector4(), glow() {}, grip() {}, droop() {} }; return g
 }

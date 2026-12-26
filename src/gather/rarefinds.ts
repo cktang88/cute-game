@@ -4,7 +4,7 @@ import { settings } from '../core/settings.ts'
 import type { Ctx, Interactable, System } from '../core/types.ts'
 import { pickable } from '../world/flora/api.ts'
 import { heightAt, inBounds, pathDist, slopeAt, smooth, waterAt } from '../world/layout.ts'
-import { after, burst, busy, chipBurst, ease, ringPop, sound, take, tween } from './fx.ts'
+import { after, burst, busy, chipBurst, ease, owe, ringPop, sound, take, tween } from './fx.ts'
 import { at, C, mix, Sculpt, ss } from './geo.ts'
 import { haloAdd } from './halo.ts'
 import { plantMat } from './materials.ts'
@@ -68,7 +68,7 @@ function pick(l: Live) {
     if (i !== said) { said = i; if (i) pl.act('pluck', f); sound('rustle', f, 0.7 + i * 0.18, 0.8); if (big) sound('dig', f, 0.6 + i * 0.12, 0.6); chipBurst(f, '#6b452c', { n: 4 + i * 4, speed: 1.2, up: 2, size: big ? 0.08 : 0.05 }) } }, () => {
     const from = l.root.position.clone(), m = l.root, spin = m.rotation.y; ctx.interactables.delete(l.it); live.splice(live.indexOf(l), 1); wildDirty(); held = { m, s: S }; m.rotation.set(0, spin, 0)
     sound('pluck', f, big ? 0.5 : 0.8, 1); sound('discover', f, r.great ? 0.8 : 1, 0.9); sound('gem', f, r.great ? 0.9 : 1.25, 0.6); burst('spark', f, { n: r.great ? 40 : 24, speed: 2.4, up: 3.2, size: 0.16, life: 1, colors: ['#ffe08a', '#fffdf0', r.halo?.[0] ?? ctx.items.get(r.id).color] }); ringPop(f, '#ffe9a8', big ? 2.4 : 1.5); if (big) burst('dust', f, { n: 12, speed: 2, up: 1, size: 0.6, colors: ['#8a6545'] })
-    found[r.id] = (found[r.id] ?? 0) + 1; const it = ctx.items.get(r.id); after(0.3, () => caption(it.name, first ? it.desc : ''))
+    const here = owe(r.id); found[r.id] = (found[r.id] ?? 0) + 1; const it = ctx.items.get(r.id); after(0.3, () => caption(it.name, first ? it.desc : ''))
     // turned to you, up on both paws
     const foot = p.clone(), yaw0 = pl.yaw, L = new THREE.Vector3(), R = new THREE.Vector3(), face = calm ? yaw0 : Math.atan2(eye.x - foot.x, eye.z - foot.z) + 0.3 * side, turn = Math.atan2(Math.sin(face - yaw0), Math.cos(face - yaw0)), top = 0.97 + (big ? 0 : 0.05); let u = 0
     pl.carry({ at(dt, q) { u = Math.min(1, u + dt / 0.4); q.copy(foot); return yaw0 + turn * ease.io(u) }, hands: [L, R] })
@@ -77,7 +77,7 @@ function pick(l: Live) {
     if (!calm) { const D = 2.7 + S * 0.9, ex = eye.x - foot.x, ez = eye.z - foot.z, h = Math.hypot(ex, ez) || 1, e2 = new THREE.Vector3(foot.x + ex / h * D, 0, foot.z + ez / h * D); e2.y = Math.max(heightAt(e2.x, e2.z), waterAt(e2.x, e2.z), foot.y - 0.4) + 1.2; ctx.cam.focus({ position: e2, target: new THREE.Vector3(foot.x, foot.y + 0.64 + S * 0.32, foot.z), fov: 42 }) }
     tween(0.46, k => { over(0); m.position.lerpVectors(from, v, ease.out(k)); m.position.y += Math.sin(k * Math.PI) * 0.45; m.scale.setScalar(S * (1 + 0.2 * Math.sin(k * Math.PI))); grip() }, () => {
       sound('land', foot, 1.5, 0.3); tween(first ? 2.2 : 1.1, k => { m.position.copy(over(Math.sin(k * 14) * 0.035 * (1 - k * 0.6))); const w = Math.exp(-k * 9) * Math.cos(k * 40) * 0.14; m.scale.set(S * (1 + w), S * (1 - w), S * (1 + w)); m.rotation.y = spin + k * 1.6; m.rotation.z = Math.sin(k * 14) * 0.05; grip(); if (Math.random() < 0.14) burst('spark', v.copy(m.position).setY(m.position.y + S * 0.5), { n: 1, speed: 0.7, up: 0.5, size: 0.1, radius: S * 0.6, life: 0.8, colors: ['#fff0b8'] }) }, () => {
-        if (!calm) ctx.cam.focus(null); pl.carry(null); caption(); tween(0.32, k => { m.position.set(p.x, p.y + top - 0.6 * k * k, p.z); m.scale.setScalar(S * (1 - k * 0.8)) }, () => { m.removeFromParent(); held = null; free(); take(r.id, 1, p.clone().setY(p.y + 0.6)); ctx.events.emit('rare:found', { id: r.id, first }) })
+        if (!calm) ctx.cam.focus(null); pl.carry(null); caption(); tween(0.32, k => { m.position.set(p.x, p.y + top - 0.6 * k * k, p.z); m.scale.setScalar(S * (1 - k * 0.8)) }, () => { m.removeFromParent(); held = null; free(); here(); take(r.id, 1, p.clone().setY(p.y + 0.6)); ctx.events.emit('rare:found', { id: r.id, first }) })
       })
     })
   })

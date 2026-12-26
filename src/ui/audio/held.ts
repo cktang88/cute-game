@@ -2,7 +2,7 @@
 import type { Held, HeldName } from '../../core/types.ts'
 import { rnd, type Engine } from './engine.ts'
 import type { Strip } from './strip.ts'
-const BASE: Record<HeldName, number> = { lens: 0.62, grind: 0.52, pump: 0.3, drip: 0.45, steam: 0.3, pour: 0.42, whisk: 0.55, oven: 0.75, reel: 1, line: 0.055, wagon: 0.8, stir: 0.22, fizz: 0.22 }, mix = (a: number, b: number, k: number) => a + (b - a) * k, unit = (x: number) => Math.min(1, Math.max(0, x))
+const BASE: Record<HeldName, number> = { lens: 0.62, grind: 0.52, pump: 0.3, drip: 0.45, steam: 0.3, pour: 0.42, whisk: 0.55, oven: 0.75, reel: 1, line: 0.055, wagon: 0.8, stir: 0.22, fizz: 0.22 }, mix = (a: number, b: number, k: number) => a + (b - a) * k, unit = (x: number) => Math.min(1, Math.max(0, x || 0))
 export const HELD = Object.keys(BASE) as HeldName[]
 export function hold(e: Engine, strip: Strip, name: HeldName): Held {
   const ac = e.ac, t0 = () => ac.currentTime; let src: AudioBufferSourceNode | null = null, over = false, next = 0

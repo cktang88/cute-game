@@ -77,6 +77,10 @@ export const note = (n: number) => 2 ** (SCALE[Math.min(SCALE.length - 1, n)] / 
 const sound = (s: Sfx, at: THREE.Vector3, pitch = 1, volume = 1) => ctx.audio.play(s, { at, pitch, volume })
 export { sound }
 /** Into the bag, now: a note that climbs while the run lasts, and one extra for every sixth, or sooner after bread. */
+/** What is yours but still in the air. It is saved with the game, so closing the page at that moment loses nothing: on loading, you simply have it. `id` may be 'petals'. Call the answer when it has arrived; `part` when some of it has. */
+const owed = new Set<{ id: string; n: number }>()
+export function owe(id: string, n = 1) { const t = { id, n }; owed.add(t); return (part = Infinity) => { t.n -= part; if (!(t.n > 0)) owed.delete(t) } }
+export const oweSlice = (c: Ctx) => c.save.slice<[string, number][]>('owed', { save: () => [...owed].map(t => [t.id, t.n]), load: l => { owed.clear(); for (const [id, n] of l) if (id === 'petals') c.inventory.petals += n; else if (c.items.has(id)) c.inventory.add(id, n) } })
 /** When a square of the garden was last worked: nothing else asks for the same key in the middle of it. */
 export const hands = { worked: -99 }
 export function take(id: string, count: number, p: THREE.Vector3, silent = false) {
@@ -90,7 +94,7 @@ let carry = 0
 /** The item pops out of `from`, hangs a moment, then arcs into the player. Chains raise the pitch; every sixth in a run brings one more. */
 export function collect(id: string, from: THREE.Vector3, o: { n?: number; delay?: number; size?: number; up?: number; hang?: number; silent?: boolean; model?: THREE.Object3D; quiet?: boolean } = {}) {
   const m = o.model ?? buildItem(id, 1), S = o.size ?? 0.46, a0 = Math.random() * 6.28, out = 0.18 + Math.random() * 0.16, sx = Math.cos(a0) * out, sz2 = Math.sin(a0) * out, up = o.up ?? 0.75, hang = o.hang ?? 0.26, D = hang + 0.3, start = from.clone(), space = ctx.space, scene = space.scene
-  m.visible = false; scene.add(m); carry++
+  m.visible = false; scene.add(m); carry++; const here = owe(id, o.n ?? 1)
   tween(D, k => {
     m.visible = true; const t = k * D; if (t < hang) { // pop: stretch up, squash at the top
       const h = t / hang, y = ease.out(h) * up; m.position.set(start.x + sx * h, start.y + y, start.z + sz2 * h); const st = 1 + 0.35 * Math.cos(h * Math.PI) * (1 - h * 0.4), s = S * ease.back(Math.min(1, h * 2.4)); m.scale.set(s / Math.sqrt(st), s * st, s / Math.sqrt(st)); m.rotation.set(0, a0 + h * 2.2, (1 - h) * 0.3)
@@ -99,7 +103,7 @@ export function collect(id: string, from: THREE.Vector3, o: { n?: number; delay?
       m.position.lerpVectors(q0, chest, e); m.position.y += Math.sin(h * Math.PI) * 0.28; const s = S * (1 - 0.72 * e); m.scale.set(s * 0.88, s * 1.2, s * 0.88); m.rotation.y = a0 + 2.2 + h * 5
     }
   }, () => {
-    scene.remove(m); carry--; take(id, o.n ?? 1, m.position, o.silent)
+    scene.remove(m); carry--; here(); take(id, o.n ?? 1, m.position, o.silent)
   }, o.delay ?? 0)
 }
 export const carrying = () => carry
@@ -113,7 +117,7 @@ export const glint = {
 export const fxSystem: System = {
   name: 'gather-fx',
   setup(c) {
-    ctx = c; const g = new THREE.BufferGeometry(), dyn = (a: Float32Array, n: number) => { const b = new THREE.BufferAttribute(a, n); b.setUsage(THREE.DynamicDrawUsage); return b }
+    ctx = c; oweSlice(c); const g = new THREE.BufferGeometry(), dyn = (a: Float32Array, n: number) => { const b = new THREE.BufferAttribute(a, n); b.setUsage(THREE.DynamicDrawUsage); return b }
     P.fill(-999); g.setAttribute('position', dyn(P, 3)); g.setAttribute('aK', dyn(K, 4)); g.setAttribute('aC', dyn(CO, 3)); pts = new THREE.Points(g, pointMat); pts.frustumCulled = false; pts.renderOrder = 5; pts.visible = false; c.spaces.world.scene.add(pts)
     const s = new Sculpt(1); s.ball(0.5, (_u, v, p) => mix(C('#c9c3ba'), C('#ffffff'), v * 0.6 + hash1(Math.round(p[0] * 9)) * 0.4), { nu: 7, nv: 5, f: (x, y, z) => 0.62 + 0.55 * hash1(Math.round(x * 3) * 7 + Math.round(y * 3) * 13 + Math.round(z * 3) * 29) }); chipMesh = new THREE.InstancedMesh(s.geometry(), plantMat, CN); chipMesh.frustumCulled = false; chipMesh.castShadow = true; chipMesh.count = CN; chipMesh.visible = false; c.spaces.world.scene.add(chipMesh)
     for (let i = 0; i < CN; i++) { chips.push({ p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Euler(i, i * 2, 0), w: new THREE.Vector3(), t: 0, s: 0, f: 0 }); chipMesh.setColorAt(i, tc.set('#fff')) }

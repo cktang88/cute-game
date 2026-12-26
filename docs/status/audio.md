@@ -38,3 +38,8 @@ Ears: developer mode, Music (Mix, scenes, held sounds). Barnaby's search calls `
 - Bread: `dough`, `dent`, `oil`, `crust`. Ground: `step-sand`, `step-snow` (recorded), for critters to choose.
 - Walked in the running game with `?wide`: woods in the valley, gulls from the Chalk Gap, surf 0.12 at the lighthouse to 0.55 at the mirror with the tide out. That needs the distance to the sea, which wide country is asked for; until then all the Saltings hear a middling surf.
 - Nobody has listened.
+
+## Bug pass: 26 December
+- `node tools/audio-life.mjs` (40 s): held sounds, music, hidden tab, volume, slow machines. Faults and their state are in `docs/bugs.md`, Sound.
+- A held sound is let go when nobody calls set() for half a second, and comes back with the next set(). `ctx.audio.tone(f, len, vol, kind)` for puzzles that sing.
+- Everything made for the Saltings and for bread is wired. `held('fizz')` is the one sound nobody uses.

@@ -9,7 +9,7 @@ import { createTerrain, updateTerrain } from './terrain.ts'
 import { createGi, updateGi } from './gi.ts'
 import { giField } from './fields.ts'
 import { createSun, updateSun } from './sun.ts'
-import { createWater, updateWater } from './water.ts'
+import { createWater, createWideWater, updateWater } from './water.ts'
 import { createMist, updateMist } from './mist.ts'
 import { setupLamps, updateLamps } from './lamps.ts'
 import { updateLeadLight } from './leadlight.ts'
@@ -19,7 +19,7 @@ import { createFalls, updateFalls } from './falls.ts'
 import { landAt, WIDE } from './lands.ts'
 import { shoreZ } from './wide/plan.ts'
 import { tide } from './wide/ground.ts'
-import { halfColour, wideColour } from './wide/look.ts'
+import { partColour, wideColour } from './wide/look.ts'
 import { useLands } from '../ui/audio/lands.ts'
 export { createPipeline } from './pipeline.ts'
 
@@ -33,7 +33,8 @@ export const worldSystems: System[] = [
     update(ctx, dt) { updateDaylight(ctx, dt); updateWeather(ctx, dt); updateLeadLight(ctx, dt); if (ctx.space.id === 'world') updateSky(ctx, dt) } },
   { name: 'terrain', setup(ctx) { createTerrain(ctx) }, update(ctx) { if (ctx.space.id === 'world') { updateTerrain(ctx, eye.setFromMatrixPosition(ctx.cam.camera.matrixWorld)); updateContact(ctx) } } },
   { name: 'water', setup(ctx) { createWater(ctx); createFalls(ctx); createShore(ctx); createMist(ctx) }, update(ctx, dt) { if (ctx.space.id === 'world') { updateWater(ctx, dt); updateFalls(ctx); updateMist(ctx, ctx.cam.camera.position) } } },
-  ...(WIDE ? [{ name: 'outer colours', setup() { halfColour() } }, { name: 'outer colours 2', setup() { wideColour() } }] : []), // each big map in a step of its own, so the loading bar never stands still
+  ...(WIDE ? [{ name: 'outer water', setup(ctx: Ctx) { createWideWater(ctx) } }] : []),
+  ...(WIDE ? [1, 2, 3, 4].map(k => ({ name: 'outer colours ' + k, setup() { if (k < 4) partColour(k); else wideColour() } })) : []), // each big map in a step of its own, so the loading bar never stands still
   { name: 'light map', setup() { giField() } },
   { name: 'light', setup(ctx) { createSun(ctx); createGi(ctx) }, update(ctx, dt) { if (!opted) optOut(ctx); if (!lit) { lit = true; setupLamps(ctx) } updateLamps(ctx, dt); updateSun(); if (ctx.space.id === 'world') updateGi() } },
 ]

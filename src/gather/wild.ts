@@ -14,7 +14,7 @@ import { buildItem, hungParts, itemParts } from './models.ts'
 import { fruitDefs } from '../bake/fruit.ts'
 import { bushFruit, bushModel, stageModel, type Woody } from './plants.ts'
 import { bunch, eyeDist, eyeMoved, grove, hangAt, replant, seedOf, setupOrchard, TREES, treeMatrix, treeShape, type Standing } from './orchard.ts'
-import { after, burst, busy, chipBurst, collect, contact, ease, glint, note, sound, tween } from './fx.ts'
+import { after, burst, busy, chipBurst, collect, contact, ease, glint, note, owe, sound, tween } from './fx.ts'
 type Kind = 'item' | 'patch' | 'lily' | 'bush' | 'tree'
 export interface Spawn { key: string; id: string; kind: Kind; x: number; y: number; z: number; yaw: number; s: number; v: number; days: number; night: boolean; luck: number; rare: number; back: number; r: number
   /** squash 0..1, wobble */ sq: number; wob: number; amp: number; dir: number; grow: number; fruit?: number[]; it?: Interactable; on: boolean }
@@ -177,12 +177,12 @@ function shake(s: Spawn) {
   contact('shake', p, () => {
     s.wob = 0; s.amp = tree ? 0.17 : 0.2; dirty = true; sound('rustle', p, tree ? 0.85 : 1.15); const left = s.fruit!.map((f, i) => f ? i : -1).filter(i => i >= 0), take = left.sort((a, b) => hash1(a + s.v) - hash1(b + s.v)).slice(0, tree ? 10 : 5), H = shape(s).h * s.s
     burst('leaf', pos(s, H * 0.7), { n: tree ? 34 : 10, speed: tree ? 1.6 : 1.2, up: 0.5, radius: tree ? 1.3 : 0.5, size: 0.13, life: tree ? 1.8 : 0.8, gravity: 1.3, colors: plantColors })
-    take.forEach((i, n) => after(0.05 + n * (tree ? 0.09 : 0.07) + Math.random() * 0.04, () => {
-      s.fruit![i] = 0; dirty = true; const q = anchor(s, i, new THREE.Vector3()), size = (tree ? TREES[s.id].fruit : bushFruit(s.id)) * s.s
+    const all = left.length <= take.length; take.forEach((i, n) => { const here = all ? owe(s.id) : null; after(0.05 + n * (tree ? 0.09 : 0.07) + Math.random() * 0.04, () => {
+      here?.(); s.fruit![i] = 0; dirty = true; const q = anchor(s, i, new THREE.Vector3()), size = (tree ? TREES[s.id].fruit : bushFruit(s.id)) * s.s
       if (tree && !low) { const dx = ctx.player.position.x - q.x, dz = ctx.player.position.z - q.z; q.y -= size * 0.5; dropFruit(s.id, q, size * 1.4 /* easier to spot in the grass */, new THREE.Vector3(dx * 0.12 + Math.random() - 0.5, 0.6, dz * 0.12 + Math.random() - 0.5)); sound('pick', q, 0.7 * note(n), 0.35) }
       else collect(s.id === 'tea-leaves' && ctx.clock.hour >= 5 && ctx.clock.hour < 10 /* with the dew on */ ? 'perfect-tea-leaves' : s.id, q, { size: 0.34, up: 0.5, hang: 0.2 })
-    }))
-    if (left.length <= take.length) { s.back = ctx.clock.day + s.days; s.on = false }
+    }) })
+    if (all) { s.back = ctx.clock.day + s.days; s.on = false }
   }, 0.42)
 }
 /** One, by hand: the fruit you point at, if it hangs low enough to reach on your toes. The rest stays for the shake. */

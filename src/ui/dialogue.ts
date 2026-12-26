@@ -15,7 +15,7 @@ export class Dialogue {
     const card = el('div', 'dlg-card'); card.append(this.bust, this.who, this.say, this.more); this.box.append(this.opts, card); this.box.setAttribute('role', 'dialog'); this.box.setAttribute('aria-live', 'polite'); root.append(this.box)
     card.onclick = () => this.advance()
     this.say.addEventListener('scroll', () => this.reached())
-    addEventListener('keydown', e => { if (!this.t) return; const n = +e.key; if (this.t.asked && n >= 1 && n <= this.t.choices.length) { e.preventDefault(); this.choose(n - 1) } })
+    addEventListener('keydown', e => { if (!this.t || this.ctx.ui.openPanel) return; const n = +e.key; if (this.t.asked && n >= 1 && n <= this.t.choices.length) { e.preventDefault(); this.choose(n - 1) } })
   }
   /** How much of a long line is still out of sight below. */
   private get below() { const s = this.say; return s.scrollHeight - s.clientHeight - s.scrollTop }
@@ -42,7 +42,7 @@ export class Dialogue {
   }
   private since = 0; private frames = 0; private down = false
   /** A press meant to hurry the line must not answer it: replies count only once they have been up a moment. */
-  private choose(i: number) { if (performance.now() - this.since < 400 || this.frames < 4 || this.down) return; this.ctx.audio.play('ui-click'); this.end(i) }
+  private choose(i: number) { if (!this.t?.asked || performance.now() - this.since < 400 || this.frames < 4 || this.down) return; this.ctx.audio.play('ui-click'); this.end(i) }
   advance() { const t = this.t; if (!t) return; if (!t.full) this.complete(); else if (this.below > 6) { this.say.scrollBy({ top: this.say.clientHeight - 40, behavior: settings.reducedMotion ? 'auto' : 'smooth' }) } else if (t.asked) return; else if (t.i < t.lines.length - 1) { this.ctx.audio.play('ui-hover'); this.line() } else this.end() }
   /** Jump to the last line, or to the question. */
   skip() { const t = this.t; if (!t || t.asked) return; if (t.choices.length) { if (t.i < t.lines.length - 1) { t.i = t.lines.length - 2; this.line() } this.complete(); this.say.scrollTop = 1e5; this.reached(); return } if (t.i < t.lines.length - 1) { t.i = t.lines.length - 2; this.line(); this.complete() } else if (!t.full) this.complete(); else this.end() }
@@ -52,6 +52,8 @@ export class Dialogue {
     setTimeout(() => { if (this.t) return; const n = this.queue.shift(); if (n) this.begin(n); else { this.box.classList.remove('on'); this.opts.innerHTML = ''; document.documentElement.classList.remove('talking'); this.unlock?.(); this.unlock = null } }, 30)
   }
   update(dt: number) { this.frames++; if (this.down && !this.ctx.input.down('interact') && !this.ctx.input.down('jump')) this.down = false;
+    // a panel that lay over the question took the keyboard with it: give it back, or Enter would do nothing
+    if (this.t?.asked && this.frames > 4 && document.activeElement === document.body && !this.ctx.ui.openPanel) (this.opts.firstChild as HTMLElement | null)?.focus()
     const t = this.t; if (!t || t.full) return; if ((t.wait -= dt) > 0) return
     let moved = false
     while (t.wait <= 0 && t.shown < t.text.length) {
