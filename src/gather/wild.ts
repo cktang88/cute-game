@@ -185,19 +185,32 @@ function shake(s: Spawn) {
     if (left.length <= take.length) { s.back = ctx.clock.day + s.days; s.on = false }
   }, 0.42)
 }
+/** One, by hand: the fruit you point at, if it hangs low enough to reach on your toes. The rest stays for the shake. */
+function pickOne(s: Spawn, i: number) {
+  if (busy() || !s.fruit![i]) return; const q = anchor(s, i, new THREE.Vector3()); contact('pick', q, () => {
+    s.fruit![i] = 0; s.wob = 0; s.amp = 0.04; s.dir = Math.atan2(s.z - ctx.player.position.z, s.x - ctx.player.position.x); dirty = true; sound('pick', q, 1, 0.8); burst('leaf', q, { n: 3, speed: 0.6, up: 0.4, size: 0.1, life: 0.9, gravity: 1.3, colors: plantColors })
+    collect(s.id === 'tea-leaves' && ctx.clock.hour >= 5 && ctx.clock.hour < 10 ? 'perfect-tea-leaves' : s.id, q, { size: 0.4, up: 0.15, hang: 0.3 }); if (!s.fruit!.some(Boolean)) { s.back = ctx.clock.day + s.days; s.on = false }
+  }, 0.42)
+}
+/** The hanging fruit a ray touches, or -1. */
+function fruitAlong(s: Spawn, ray: THREE.Ray): number { const p = ctx.player.position; let b = -1, bd = 0.3; for (let i = 0; i < s.fruit!.length; i++) if (s.fruit![i]) { anchor(s, i, REST); if (REST.y - p.y > 2.7 || Math.hypot(REST.x - p.x, REST.z - p.z) > 2.6) continue; const d = ray.distanceToPoint(REST); if (d < bd) { bd = d; b = i } } return b }
+/** For the tests: one that can be reached from here. */
+export function lowFruit(s: Spawn) { const p = ctx.player.position; for (let i = 0; i < s.fruit!.length; i++) if (s.fruit![i]) { const q = anchor(s, i, new THREE.Vector3()); if (q.y - p.y < 2.5 && Math.hypot(q.x - p.x, q.z - p.z) < 2.2) return q } return null }
 function makeInteract(s: Spawn): Interactable {
   const nm = ctx.items.get(s.id).name.toLowerCase(), big1 = s.kind === 'tree' || s.kind === 'bush', label = s.kind === 'tree' && TREES[s.id].bush ? `Pick ${/s$/.test(nm) ? nm : nm.replace(/y$/, 'ie') + 's'}` : s.kind === 'tree' ? `Shake the ${TREES[s.id].name}` : s.kind === 'bush' ? `Pick ${nm.replace(/y$/, 'ies')}` : `${VERB[s.id] ?? 'Pick'} ${nm}`
-  return { space: 'world', position: pos(s, big1 ? 0.6 : 0.2), get radius() { return aim.s === s && !big1 ? 4 : s.kind === 'tree' ? s.r * s.s + 1.5 : s.kind === 'bush' ? 1.7 : s.kind === 'lily' ? 2.2 : 1.55 }, get priority() { return aim.s === s ? aim.near : s.kind === 'tree' ? -0.05 : 0 }, prompt: () => s.on && !s.sq && (big1 ? s.fruit!.some(Boolean) : true) ? label : null, interact: () => big1 ? shake(s) : aim.use(s, () => pick(s)) }
+  return { space: 'world', position: pos(s, big1 ? 0.6 : 0.2), get radius() { return aim.s === s && !big1 ? 4 : s.kind === 'tree' ? s.r * s.s + 1.5 : s.kind === 'bush' ? 1.7 : s.kind === 'lily' ? 2.2 : 1.55 }, get priority() { return aim.s === s ? aim.near : s.kind === 'tree' ? -0.05 : 0 }, prompt: () => s.on && !s.sq && (big1 ? s.fruit!.some(Boolean) : true) ? big1 && aim.s === s && aim.fruit >= 0 ? `Pick ${/s$/.test(nm) ? 'some' : /^[aeiou]/.test(nm) ? 'an' : 'a'} ${nm}` : label : null, interact: () => big1 ? aim.s === s && s.fruit![aim.fruit] ? pickOne(s, aim.fruit) : shake(s) : aim.use(s, () => pick(s)) }
 }
 /** The find being pointed at, how strongly it asks, and what a press on one does: meadow.ts sets these. */
-export const aim = { s: null as Spawn | null, near: 0, use: (_s: Spawn, pick: () => void) => pick() }
+export const aim = { s: null as Spawn | null, /** which fruit of a tree or bush, or -1 */ fruit: -1, near: 0, use: (_s: Spawn, pick: () => void) => pick() }
 const REST = new THREE.Vector3()
 function* around(x: number, z: number) { const cx = Math.floor((x + HALF) / CELL), cz = Math.floor((z + HALF) / CELL); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) yield* grid.get((cx + i) * 64 + cz + j) ?? [] }
 /** The find a ray passes closest to, trees and bushes by their middle, as far as each can be reached. */
 export function spawnAlong(ray: THREE.Ray, reach: number): { s: Spawn; t: number } | null {
   const p = ctx.player.position; let best: { s: Spawn; t: number } | null = null
   const test = (s: Spawn) => { if (!s.on || s.sq) return; const large = s.kind === 'tree' || s.kind === 'bush', d = Math.hypot(s.x - p.x, s.z - p.z); if (d > (large ? s.r * s.s + 1.5 : reach) || large && !s.fruit!.some(Boolean)) return; REST.set(s.x, s.y + (s.kind === 'tree' ? 1.2 : s.kind === 'bush' ? 0.6 : 0.3 * s.s), s.z); const t = REST.sub(ray.origin).dot(ray.direction); REST.set(s.x, s.y + (s.kind === 'tree' ? 1.2 : s.kind === 'bush' ? 0.6 : 0.3 * s.s), s.z); if (t > 0 && ray.distanceToPoint(REST) < (large ? 0.6 : 0.36) && (!best || t < best.t)) best = { s, t } }
-  for (const s of around(p.x, p.z)) test(s); for (const s of big) test(s); return best
+  for (const s of around(p.x, p.z)) test(s); for (const s of big) test(s); const hit = best as { s: Spawn; t: number } | null; aim.fruit = -1
+  if (!hit || hit.s.fruit) for (const s of big) if (s.on && s.kind === 'tree' && !TREES[s.id].bush /* berries come by the handful */ && Math.hypot(s.x - p.x, s.z - p.z) < s.r * s.s + 3) { const i = fruitAlong(s, ray); if (i >= 0) { aim.fruit = i; anchor(s, i, REST); return { s, t: REST.sub(ray.origin).dot(ray.direction) } } }
+  return best
 }
 export function spawnNear(x: number, z: number, r: number, id: string): Spawn | null { let best: Spawn | null = null, bd = r; for (const s of around(x, z)) { const d = Math.hypot(s.x - x, s.z - z); if (s.on && !s.sq && s.id === id && d < bd) { bd = d; best = s } } return best }
 export const pickSpawn = (s: Spawn, quick: boolean) => pick(s, quick)
