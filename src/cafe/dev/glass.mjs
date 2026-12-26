@@ -1,0 +1,7 @@
+/* node src/cafe/dev/glass.mjs latte2,americano [w] [h]   the glass by itself: one picture each in .shots/glass-*.png */
+import { createServer } from 'vite'; import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'
+const pw = createRequire('/opt/node22/lib/node_modules/')('playwright'), [names = 'latte2', w = 900, h = 560] = process.argv.slice(2); mkdirSync('.shots', { recursive: true })
+const server = await createServer({ logLevel: 'error', cacheDir: '/tmp/mosswick-vite-cups', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null } }); await server.listen()
+const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: +w, height: +h } }); p.on('console', m => /error|warn/.test(m.type()) && !/GPU stall/.test(m.text()) && console.log(m.text().slice(0, 1400))); p.on('pageerror', e => console.log(e.message))
+await p.goto(`http://127.0.0.1:${server.httpServer.address().port}/src/cafe/dev/glass.html?test`); await p.waitForFunction('window.__ready', null, { timeout: 60000 })
+for (const n of names.split(',')) { const t = Date.now(), o = await p.evaluate(n => { const [a, e] = n.split('@'); return show(a, e && JSON.parse(decodeURIComponent(e))) }, n); await p.screenshot({ path: `.shots/glass-${n.split('@')[0]}.png` }); console.log(n, o, Date.now() - t, 'ms') } console.log('cost', JSON.stringify(await p.evaluate(() => cost()))); await b.close(); await server.close()

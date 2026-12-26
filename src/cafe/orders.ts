@@ -1,6 +1,7 @@
 import type { Drink } from './drink.ts'
+import { MENU, type MenuId } from './menu/recipes.ts'
 /** What each neighbour asks for, and what they say to what they get. First drafts in the shop stream's voices; theirs to correct. */
-export interface Order { kind: 'coffee' | 'matcha' | 'milk'; milk: boolean; ask: string[]; /** their usual, once they have been a few times */ usual?: string; /** plain thanks */ ok: string[]; /** for a picture on top */ art: string; /** for something that went a little wrong */ odd: string; bye: string; /** a turn in their story, said once: see regulars.ts */ news?: string }
+export interface Order { /** something from the slate */ menu?: MenuId; kind: 'coffee' | 'matcha' | 'milk'; milk: boolean; ask: string[]; /** their usual, once they have been a few times */ usual?: string; /** plain thanks */ ok: string[]; /** for a picture on top */ art: string; /** for something that went a little wrong */ odd: string; bye: string; /** a turn in their story, said once: see regulars.ts */ news?: string }
 export const ORDERS: Record<string, Order> = {
   tilly: { kind: 'coffee', milk: true, ask: ['Coffee. With milk in. The big cup.', 'I have been up since the flour. Coffee, and milk.'], usual: 'The same. I liked it, so I stopped looking.', ok: ['Mm. That is hot, and it is mine.', 'Good. I will be a while.'], art: 'There is a drawing on it. I will drink round it.', odd: 'It is different. I do not mind different.', bye: 'That is me. Back to the stones.' },
   osric: { kind: 'coffee', milk: false, ask: ['Forgive me, might I have a coffee? Black. I have a pier to stay awake for.', 'A small dark coffee, if the machine is not busy with somebody more important.'], usual: 'The usual, if I may be said to have one. I have never had a usual.', ok: ['Oh. I do beg your pardon. I believe I am awake.', 'Thank you. It is exactly the colour of ten past nine.'], art: 'You have drawn on it. Forgive me, I shall need a moment.', odd: 'It is very bracing. I feel I ought to apologise to it.', bye: 'I must go and see to the lamps. Twenty-two of them, and they do fret.' },
@@ -16,4 +17,4 @@ export const ORDERS: Record<string, Order> = {
 }
 /** Went a little wrong: worth a remark, never a complaint about the petals. */
 export const isOdd = (d: Drink) => !!d.shot && /^(Two coffees|Bright and sharp|Dark and bitter|A very small)/.test(d.shot.taste) || !!d.milk && d.milk.milk.coarse > 0.5 || !!d.tea && (d.tea.tea.coarse > 0.6 || d.tea.tea.heat > 90)
-export const priceOf = (d: { kind: string; milk: boolean }) => d.kind === 'milk' ? 14 : (d.kind === 'matcha' ? 16 : 13) + (d.milk ? 5 : 0)
+export const priceOf = (d: { kind: string; milk: boolean; menu?: MenuId }) => d.menu ? 13 + MENU[d.menu].more : d.kind === 'milk' ? 14 : (d.kind === 'matcha' ? 16 : 13) + (d.milk ? 5 : 0)
