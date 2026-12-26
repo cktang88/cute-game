@@ -11,7 +11,7 @@ import { persona } from './personas.ts'
 import { gliderFor, toolMesh, type Charm } from './props.ts'
 import { KEEPERS, B, BONES } from './species.ts'
 import { gearFor, IX, snowBody, type Gear } from './snow.ts'
-import { dress, wearMaterial } from './wear.ts'
+import { dress, wearMaterial } from './wear.ts'; import { inTheWay, thinned } from './veil.ts'
 
 /** Things every critter shares: who is looking, and what they stand on. Filled in by the player system. */
 export const env = { camera: null as THREE.PerspectiveCamera | null, quality: 'high' as Quality, ground: null as null | ((x: number, z: number, y: number) => number) }
@@ -76,7 +76,7 @@ const MOODS = {
 /** raise, tilt with the inner end up, strength. Never tilted the other way: that is a scowl. */
 const BROWS = { neutral: [0, 0.05, 0], happy: [0.75, 0.12, 0.7], surprised: [1.25, 0.08, 0.95], sad: [0.55, 0.62, 0.95], sleepy: [0.25, 0.22, 0.45], smug: [0.5, 0.02, 0.7] } as const
 /** A head this big on a body this short is what makes them read as young at any distance. */
-const HEAD = 1.1, SIZE = 0.94
+const HEAD = 1.1, SIZE = 0.94, /** acts that only say something; the others have work to do near the face or far off */ GESTURE = /^(talk|wave|cheer|greet|shrug|bow|nod)/
 let serial = 0
 /** every villager's body in being, for developer mode */
 export const living = new Set<CritterRigX>()
@@ -97,8 +97,8 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body)
   // the soft dark patch a body makes on the ground, which the sun's shadow alone never gives
   const shade = new THREE.Mesh(shadeGeo, shadeMat()); shade.position.y = 0.012; shade.rotation.x = -Math.PI / 2; shade.renderOrder = 1; root.add(shade)
-  const fu = createFurUniforms(), fa = createFaceUniforms(), mSkin = furMaterial(fu, false), mFur = furMaterial(fu, true), mLock = furMaterial(fu, false, true), mEye = eyeMaterial(fa), mBits = wearMaterial(fu)
-  let who = persona(look, hero), mMouth = mouthMaterial(fa, false), b!: Body, bones: THREE.Bone[] = [], skel!: THREE.Skeleton, L = { ...look }
+  const fu = createFurUniforms(), fa = createFaceUniforms(), thin = { value: 0 }, mSkin = thinned(furMaterial(fu, false), thin), mFur = thinned(furMaterial(fu, true), thin), mLock = thinned(furMaterial(fu, false, true), thin), mEye = thinned(eyeMaterial(fa), thin), mBits = thinned(wearMaterial(fu), thin)
+  let who = persona(look, hero), mMouth = thinned(mouthMaterial(fa, false), thin), b!: Body, bones: THREE.Bone[] = [], skel!: THREE.Skeleton, L = { ...look }
   let skin!: THREE.SkinnedMesh, fur: THREE.SkinnedMesh | null = null, locks: THREE.SkinnedMesh | null = null, bits!: THREE.SkinnedMesh, eyes!: THREE.SkinnedMesh, mouth: THREE.SkinnedMesh | null = null, glass: THREE.SkinnedMesh | null = null
   let limbs: Record<'aL' | 'aR' | 'lL' | 'lR', Limb>, restF: THREE.Vector3
   const sphere = new THREE.Sphere(new THREE.Vector3(0, 0.6, 0), 1.5)
@@ -119,7 +119,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
     const save = root.matrix.clone(), par = root.parent; par?.remove(root); const op = root.position.clone(), or = root.rotation.clone(), os = root.scale.clone(); root.position.set(0, 0, 0); root.quaternion.identity(); root.scale.set(1, 1, 1); root.updateMatrixWorld(true)
     skel = new THREE.Skeleton(bones); root.position.copy(op); root.rotation.copy(or) /* the angles, not the quaternion: read back from one, a turn past 90 degrees comes as x and z upside down, and then yaw alone makes them walk backwards */; root.scale.copy(os); root.matrix.copy(save); par?.add(root)
     skin = mesh(b.skins[0], mSkin, true); castRough(skin); shadowRule(skin, { far: false }); fur = d.skin === 'skin' ? null : mesh(b.furNear, mFur, false); locks = b.locks ? mesh(b.locks, mLock, false) : null
-    { const g = eyeGeometry(b, who); eyes = mesh(simplify(g, g.index!.count, 0.011, g.userData.parts), mEye, false) } if (!d.mouth.hidden) { mMouth.dispose(); mMouth = mouthMaterial(fa, !!d.mouth.wide); const mg = mouthGeometry(b); mouth = mesh(simplify(mg, mg.index!.count, 0.009), mMouth, false); mouth.renderOrder = 1 } else mouth = null
+    { const g = eyeGeometry(b, who); eyes = mesh(simplify(g, g.index!.count, 0.011, g.userData.parts), mEye, false) } if (!d.mouth.hidden) { mMouth.dispose(); mMouth = thinned(mouthMaterial(fa, !!d.mouth.wide), thin); const mg = mouthGeometry(b); mouth = mesh(simplify(mg, mg.index!.count, 0.009), mMouth, false); mouth.renderOrder = 1 } else mouth = null
     const P = new Pieces(), G = new Pieces(); dress(b, W, P, G, who); trimmings(b, L, P); bits = mesh(P.build(), mBits, true); shadowRule(bits, { far: false }); { let a = 0, n = 0; bits.onBeforeShadow = (_r, _o, _c, _s, g) => { a = g.drawRange.start; n = g.drawRange.count; pick(g, true) }; bits.onAfterShadow = (_r, _o, _c, _s, g) => g.setDrawRange(a, n) } glass = G.idx.length ? mesh(G.build(), lens, false) : null; if (glass) { glass.renderOrder = 2; glass.receiveShadow = false }
     { const h = d.parts.find(q => q.bone === B.handL && q.tag === 'hand'), k = h ? (h.r as readonly number[])[0] / 0.05 : 0; if (!h || d.antlers || d.horns || d.skin === 'feather') fu.uToe.value.set(9, 0, 0); else fu.uToe.value.set(R.handL[0] + 0.041 * k, R.handL[1] - 0.02, 0.0143 * k); fu.uPaw.value.set(R.handL[0], R.handL[1], R.handL[2], !h || d.antlers || d.horns || d.skin === 'feather' ? 0 : k) }
     fu.uMaskTex.value = b.mask; { const e = b.eyes[0]; fu.uEyeP.value.set(Math.abs(e.p.x), e.p.y, e.p.z, e.r * who.eye); fu.uBrowP.value.set(who.cock ?? 0, who.thick ?? 1); fa.uWho.value.set(who.flat, who.slit ?? 0, who.glow ?? 1); fu.uBrow.value.w = d.id === 'redpanda' || d.id === 'fox' ? 1 : d.id === 'sloth' || d.id === 'bear' ? -2 : (KEEPERS as string[]).includes(d.id) ? -1 : 0 } { const e = b.eyes[0]; fu.uCheek.value.set(e.p.x * 1.08, e.p.y - e.r * 1.75, e.p.z - 0.01) } if (W.hat) fu.uHat.value.set(d.top - 0.012, W.hat === 'flowers' ? 0.17 : 0.16); else fu.uHat.value.set(9, 0); fu.uWrap.value.set(W.scarf ? 1 : 0, !L.bag ? 0 : L.bag === 'pack' || L.bag === 'basket' ? 2 : 1); fu.uHeadC.value.set(...d.hc); fu.uDens.value = 18 * (d.dens ?? 1); fu.uPattern.value = d.pattern === 'spots' ? 1 : d.pattern === 'tabby' ? 2 : 0; fu.uSkin.value = d.skin === 'skin' ? 1 : 0
@@ -261,7 +261,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       const sq = cl(sp.squash.to(air * cl(Math.abs(api.vy) * 0.012, 0, 0.09) + (low ? -0.1 : 0), dt) + g('squash') + w1 * amp * Math.cos(ph * 2 - 0.25) * 0.05 + calmB * br * 0.013 * (1 + sl * 0.9), -0.34, 0.28); const f = b.def.phys, K = L.size * SIZE * f.size, kw = K * f.wide / Math.sqrt(1 + sq); body.scale.set(kw, K * f.tall * (1 + sq), kw)
       body.position.set(0, sw * -0.02, 0); body.rotation.set(0, 0, 0)
       if (sk > 0.001) { // the whole of them goes over onto the edge, and round and round in the snow
-        const n = snow.now, kh = body.scale.y; body.rotation.order = 'ZYX'; body.rotation.set(snow.over, n[IX.bYaw] * sk, n[IX.bRoll] * sk); body.position.y += sk * kh * (n[IX.up] + (gear ? gear.kind === 'skate' ? 0.045 : sport?.kind === 'lift' ? 0 : 0.024 : 0))
+        const n = snow.now, kh = body.scale.y; body.rotation.order = 'ZYX'; body.rotation.set(snow.over, n[IX.bYaw] * sk, n[IX.bRoll] * sk); body.position.y += sk * kh * (n[IX.up] + (gear ? gear.kind === 'skate' ? 0.045 : sport?.kind === 'lift' ? 0 : 0.024 : 0) * (snow.lie(0, SF) + snow.lie(1, SF)) * 0.5)
         if (snow.over) { T1.set(0, 0.3 * kh, 0); T2.copy(T1).applyQuaternion(body.quaternion); body.position.add(T1).sub(T2) }
       }
       // ---- feet
@@ -313,7 +313,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         const own = api.hold ? null : api.arms?.[Lft ? 0 : 1], grip = api.hold?.hands?.[Lft ? 0 : 1] ?? own, gk = Lft ? (gripL += ((grip ? 1 : 0) - gripL) * (1 - Math.exp(-dt * 9))) : (gripR += ((grip ? 1 : 0) - gripR) * (1 - Math.exp(-dt * 9)))
         if (grip) { root.updateWorldMatrix(true, false); if (own) T2.copy(own); else root.worldToLocal(T2.copy(grip)).divideScalar(L.size); (Lft ? GRL : GRR).copy(T2.applyMatrix4(M2)) } if (gk > 0.01) h.lerp(Lft ? GRL : GRR, gk)
         // what runs through the paw: a bar somebody names, the handle of a tool, the umbrella's
-        const i = Lft ? 0 : 1, world = api.hold ? api.hold.bars?.[i] : null, mine = api.hold ? null : api.bars?.[i], swung = !Lft && !!tool && !!act && HANDLED.test(toolKind), hung = !Lft && gl > 0.5 && !api.lifted && !api.hold; const poling = !!gear?.poles.length && !grip; let bar: THREE.Vector3 | null = null
+        const i = Lft ? 0 : 1, world = api.hold ? api.hold.bars?.[i] : null, mine = api.hold ? null : api.bars?.[i], swung = !Lft && !!tool && !!act && HANDLED.test(toolKind), hung = !Lft && gl > 0.5 && !api.lifted && !api.hold; const poling = !!gear?.poles.length && !grip && snow.poles > 0.5; let bar: THREE.Vector3 | null = null
         if (poling) { POLES[i].set(side * -0.1, 0.8, 0.52 + 0.3 * snow.now[IX.wind]).normalize(); bar = BAR.copy(POLES[i]).transformDirection(M2) } else if (world) { root.updateWorldMatrix(true, false); bar = BAR.copy(world).transformDirection(M3.copy(root.matrixWorld).invert()).transformDirection(M2) } else if (mine) bar = BAR.copy(mine).transformDirection(M2); else if (swung) bar = BAR.set(-Math.sin(leanOut()), Math.cos(leanOut()) * Math.cos(g('tool')), Math.cos(leanOut()) * Math.sin(g('tool'))); else if (hung) bar = BAR.copy(STAFF).transformDirection(M2)
         const shut = (closed[i] += ((bar && fu.uPaw.value.w ? 1 : 0) - closed[i]) * (1 - Math.exp(-dt * 11))); if (Lft) fu.uGrip.value.x = shut; else fu.uGrip.value.y = shut
         const w = g('w'); if (act && w > 0.001) {
@@ -322,6 +322,10 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
           h.lerp(T1, w)
         }
         const lb = Lft ? limbs.aL : limbs.aR, hand = bones[Lft ? B.handL : B.handR]
+        if (!grip && !(act && actName !== '' && !GESTURE.test(actName)) && gl < 0.5 && sw < 0.5 && sl < 0.3) { // short arms: no further than they go (stretched, the fur comes in strips), and never into the cheek or the eye
+          const hr = b.def.headR, cx = head.position.x, cy = head.position.y + (b.def.hc[1] - R.head[1]) * head.scale.y, cz = head.position.z + (b.def.hc[2] - R.head[2]) * head.scale.z, rx = hr[0] * head.scale.x + 0.045, ry = hr[1] * head.scale.y + 0.045, rz = hr[2] * head.scale.z + 0.05, most = (lb.l1 + lb.l2) * 1.12
+          for (let n = 0; n < 4; n++) { W1.subVectors(h, lb.a); if (W1.length() > most) h.copy(lb.a).add(W1.setLength(most)); const qx = (h.x - cx) / rx, qy = (h.y - cy) / ry, qz = (h.z - cz) / rz, q = qx * qx + qy * qy + qz * qz; if (q >= 1) break; if (Math.abs(h.x) > 0.2) h.x = cx + side * rx * Math.sqrt(Math.max(0, 1 - qy * qy - qz * qz)); else h.y = cy - ry * Math.sqrt(Math.max(0, 1 - qx * qx - qz * qz)); if (n > 0) h.y -= 0.03 }
+        }
         solve(lb, lb.a, h, bones[Lft ? B.armL : B.armR], bones[Lft ? B.foreL : B.foreR], hand, 1.32)
         const fore = bones[Lft ? B.foreL : B.foreR], held = !!bar && !!fu.uPaw.value.w; if (held) { // across the handle, and the handle in the bend of the paw
           T1.copy(lb.d2).applyQuaternion(fore.quaternion); lieOn(LIE[i], bar!, T1, side); if (!swung && (grip || hung || poling)) { h.addScaledVector(inside(T2, LIE[i], side, fu.uPaw.value.w), -shut); solve(lb, lb.a, h, bones[Lft ? B.armL : B.armR], fore, hand, 1.32) } }
@@ -329,13 +333,13 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         // palms face back when the arms hang, forward when raised
         const face = cl(1 - (h.y - (0.355 + lg - cr)) * 4, 0, 1) * (1 - g('w') * 0.7) * (1 - sw); hand.quaternion.multiply(Q1.setFromAxisAngle(lb.d2, side * face * 2.4))
         if (shut > 0.01) hand.quaternion.slerp(LIE[i], shut)
-        if (gear?.poles.length) { const q = gear.poles[i]; q.position.copy(hand.position); if (held) q.position.addScaledVector(inside(T2, hand.quaternion, side, fu.uPaw.value.w), shut); q.position.applyMatrix4(M1); q.quaternion.setFromUnitVectors(T1.set(0, 1, 0), POLES[i]) }
+        if (gear?.poles.length) { const q = gear.poles[i]; q.visible = snow.poles > 0.02; q.scale.setScalar(Math.max(0.02, snow.poles)); q.position.copy(hand.position); if (held) q.position.addScaledVector(inside(T2, hand.quaternion, side, fu.uPaw.value.w), shut); q.position.applyMatrix4(M1); q.quaternion.setFromUnitVectors(T1.set(0, 1, 0), POLES[i]) }
         if (sl > 0.01) { Q2.setFromUnitVectors(lb.d2, T1.set(0, -0.55, 0.83)); Q1.setFromRotationMatrix(M3.extractRotation(M2)).multiply(Q2); hand.quaternion.slerp(Q1, sl) }
       }
       if (tool && act) { tool.position.copy(bones[B.handR].position); if (closed[1] > 0.01 && HANDLED.test(toolKind)) tool.position.addScaledVector(inside(T1, bones[B.handR].quaternion, -1, fu.uPaw.value.w), closed[1]); tool.rotation.set(g('tool'), 0, HANDLED.test(toolKind) ? leanOut() : 0); if (toolKind === 'can') { tool.position.y -= 0.05 } }
       // ---- what is on the feet
-      if (gear) { const g0 = gear; g0.feet.forEach((q, i) => { const f = bones[i ? B.footR : B.footL]; q.quaternion.copy(f.quaternion); q.position.set(0, -restF.y, 0).applyQuaternion(f.quaternion).add(f.position) })
-        if (g0.board) { const f = bones[B.footL], o = bones[B.footR]; T1.subVectors(f.position, o.position).normalize(); snow.foot(0, SF); g0.board.quaternion.setFromUnitVectors(T2.set(1, 0, 0), T1).multiply(SQ.setFromAxisAngle(T2, SF.toe)).multiply(Q1.setFromAxisAngle(T3.set(0, 1, 0), Math.PI / 2)); g0.board.position.addVectors(g0.feet[0].position, g0.feet[1].position).multiplyScalar(0.5) } }
+      if (gear) { const g0 = gear; g0.feet.forEach((q, i) => { const f = bones[i ? B.footR : B.footL]; q.quaternion.copy(f.quaternion); q.position.set(0, -restF.y, 0).applyQuaternion(f.quaternion).add(f.position); const on = snow.lie(i ? 1 : 0, SF); if (on < 1) { q.position.lerp(T1.set(SF.x, -0.03, SF.z), 1 - on); q.quaternion.slerp(SQ.setFromEuler(SE.set(0, SF.yaw, 0)), 1 - on) } }); g0.group.scale.setScalar(Math.max(0.01, snow.shown))
+        if (g0.board) { T1.subVectors(g0.feet[0].position, g0.feet[1].position).normalize(); snow.foot(0, SF); g0.board.quaternion.setFromUnitVectors(T2.set(1, 0, 0), T1).multiply(SQ.setFromAxisAngle(T2, SF.toe)).multiply(Q1.setFromAxisAngle(T3.set(0, 1, 0), Math.PI / 2)); g0.board.position.addVectors(g0.feet[0].position, g0.feet[1].position).multiplyScalar(0.5) } }
       // ---- glider
       if (gl > 0.02 && !glider) { glider = gliderFor(L, STEM); body.add(glider) }
       if (glider) { glider.visible = gl > 0.02 && !api.lifted; if (glider.visible) { { const k = Math.max(0.02, gl); glider.scale.set(k * (1 - gu * 0.1), k * (1 + gu * 0.32), k * (1 - gu * 0.1)) } (glider.userData.charms as Charm[]).forEach((c, i) => { const on = i < api.gusts ? 1 : 0; c.lit += (on - c.lit) * Math.min(1, dt * (on ? 5 : 3)); c.m.emissiveIntensity = 0.03 + c.lit * (1.5 + 0.35 * Math.sin(t * 3 + i * 1.7)); c.m.color.set('#6d665c').lerp(GOLD, c.lit); const p = c.lit > 0.03 && c.lit < 0.97 ? Math.sin(c.lit * Math.PI) * 0.7 : 0; c.k.scale.setScalar(0.85 + c.lit * 0.25 + p); c.o.rotation.set(-0.35 - gu * 0.9 + Math.sin(t * 2.6 + i) * 0.12, 0, Math.sin(t * 2.1 + i * 2) * 0.16) }); glider.rotation.set(-0.1 + Math.sin(t * 2.3) * 0.05, t * 0.0, roll * 0.8 - 0.12 + Math.sin(t * 1.9) * 0.05); glider.position.set(0, STEM * glider.scale.y, 0).applyQuaternion(glider.quaternion).add(POLE); STAFF.set(0, 1, 0).applyQuaternion(glider.quaternion) } }
@@ -358,6 +362,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
       { const on = act && actName === 'blow' && actT > 0.7 && actT < 1.35; fu.uPuff.value += ((on ? 1 + 0.16 * Math.sin(actT * 34) : 0) - fu.uPuff.value) * (1 - Math.exp(-dt * (on ? 16 : 7))) }
       fu.uLag.value.set(sp.lagX.to(cl(-turn * 0.05, -0.5, 0.5) + Math.sin(shTw - 0.5) * sh * 0.9, dt), sp.lagY.to(cl(-vy * 0.06, -0.5, 0.5), dt), sp.lagZ.to(cl(-speed * 0.035 - acc * 0.012 - sk * snow.now[IX.wind] * 0.5, -0.6, 0.4), dt)); fu.uWind.value.set(t, sk * snow.now[IX.wind]); fu.uWet.value = api.wet
       if (!api.hero && !api.studio && Math.abs(wx - social.x) + Math.abs(wz - social.z) < 12 && root.visible) social.fill.push(wx, root.position.y, wz, api.height)
+      { const g = api.hero || api.studio ? 0 : inTheWay(wx, root.position.y, wz, api.height); thin.value += (g - thin.value) * (1 - Math.exp(-dt * 7)); if (thin.value < 0.004) thin.value = 0 }
       if (!api.hero && !api.studio) social.next = Math.min(social.next, Math.hypot(wx - social.x, wz - social.z))
       // ---- detail by size on screen
       let d = 3; if (env.camera && !api.studio) { T1.setFromMatrixPosition(env.camera.matrixWorld); d = Math.hypot(T1.x - wx, T1.y - wy, T1.z - wz) * Math.tan(env.camera.fov * 0.00873) / 0.466 }

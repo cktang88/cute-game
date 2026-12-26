@@ -69,8 +69,11 @@ export function softAt(x: number, z: number) {
 }
 function put(k: number, tx: number, tz: number, yaw: number, size: number, depth: number, len: number) { if (count >= CAP) return; const i = count++ * 4; A[i] = tx; A[i + 1] = tz; A[i + 2] = yaw; A[i + 3] = size; B[i] = k; B[i + 1] = depth; B[i + 2] = seed; B[i + 3] = len }
 let mine = true
-/** Something presses the ground. See the top of the file. */
-export function press(kind: PrintKind, x: number, z: number, yaw: number, size: number, depth: number, x2?: number, z2?: number) { mine = false; stamp(kind, x, z, yaw, size, depth, x2, z2) }
+/** Something presses the ground. See the top of the file. False: the frame's list is full. */
+export function press(kind: PrintKind, x: number, z: number, yaw: number, size: number, depth: number, x2?: number, z2?: number) { if (kind !== 'furrow') mine = false; stamp(kind, x, z, yaw, size, depth, x2, z2); return count < CAP - 8 }
+/** How much has fallen into every print since the start, 1 = a full one is gone. */
+export const filled = { now: 0 }
+export const inWindow = (x: number, z: number) => Math.abs(x - cx) <= 28 && Math.abs(z - cz) <= 28
 function stamp(kind: PrintKind, x: number, z: number, yaw: number, size: number, depth: number, x2 = x, z2 = z) {
   if (!map || Math.abs(x - cx) > 29 || Math.abs(z - cz) > 29) return; const soft = softAt(x, z); if (soft < 0.3) return
   let len = 0; if (kind === 'furrow') { const dx = x - x2, dz = z - z2; len = Math.hypot(dx, dz); if (len > 6) return; if (len > 0.01) yaw = Math.atan2(dx, dz); x = (x + x2) / 2; z = (z + z2) / 2 }
@@ -100,7 +103,7 @@ function follow(r: THREE.WebGLRenderer, x: number, z: number) {
 /** Whoever lets snow or rain fall says so here: prints then fill in two minutes. */
 export const falling = { now: 0 }
 let walked = 0, side = 1, lx = 0, lz = 0, next = 0, tideWas = 0
-export function updatePrints(ctx: Ctx) {
+export function updatePrints(ctx: Ctx, dt: number) {
   if (!map) return
   const r = ctx.renderer, p = ctx.player.position; follow(r, p.x, p.z)
   if (mine) { const dx = p.x - lx, dz = p.z - lz, d = Math.hypot(dx, dz); lx = p.x; lz = p.z // until critters press for themselves
@@ -109,6 +112,7 @@ export function updatePrints(ctx: Ctx) {
   if (count) { const g = mesh!.geometry as THREE.InstancedBufferGeometry; g.instanceCount = count; for (const n of ['iA', 'iB']) (g.attributes[n] as THREE.BufferAttribute).needsUpdate = true
     const ac = r.autoClear, sh = r.shadowMap.autoUpdate; r.autoClear = false; r.shadowMap.autoUpdate = false; r.setRenderTarget(map); r.render(mesh!, cam); r.autoClear = ac; r.shadowMap.autoUpdate = sh; count = 0; any = true; printUniforms.uPrintAt.value.z = 1 }
   // about twenty minutes to fill in still weather, a tenth of that in falling snow or rain
+  filled.now += (falling.now > 0 ? 17 : 1.7) / 255 / 8 * dt
   if (any && (ctx.time > next || uTide.value > tideWas + 0.03)) { next = ctx.time + 8; tideWas = uTide.value; const u = fill!.uniforms; u.uMid.value.set(cx, cz); u.uFill.value = falling.now > 0 ? 17 : 1.7; u.uSeed.value = (ctx.time * 7) % 997; draw(r, fill!, map) } else if (uTide.value < tideWas) tideWas = uTide.value
   r.setRenderTarget(t)
 }

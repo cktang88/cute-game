@@ -4,17 +4,17 @@
  */
 import type { Batch, P3 } from '../../explore/kit.ts'
 
-type Pen = (colour: string, rough?: number) => void
+type Pen = (colour: string, rough?: number, /** of what it is made: wool felt or painted glaze, else plain */ of?: 'felt' | 'glaze') => void
 const INK = '#1a1210', arc = (n: number, f: (t: number) => P3) => Array.from({ length: n }, (_, i) => f(i / (n - 1)))
 /** The glint is a shade under white: white takes the dye of whoever is tinted (explore/material.ts). Looks along +x, 0.2 long: a round shell with a round face looking out from under it. */
 export function snail(b: Batch, pen: Pen, shell: string, line: string, body = '#f3dfc0', asleep = false) {
-  pen(body, 0.85); b.blob(0.105, 0.036, 0.06, 0.01, 0.034, 0, { d: 5, amp: 0 }); b.blob(0.058, 0.06, 0.06, 0.105, 0.08, 0, { d: 6, amp: 0 })
+  pen(body, 0.85, 'felt'); b.blob(0.105, 0.036, 0.06, 0.01, 0.034, 0, { d: 5, amp: 0 }); b.blob(0.058, 0.06, 0.06, 0.105, 0.08, 0, { d: 6, amp: 0 })
   pen('#f2a893', 0.9); for (const e of [-1, 1]) b.blob(0.007, 0.0085, 0.011, 0.1455, 0.0705, e * 0.0365, { d: 4, amp: 0 })
   pen(INK, asleep ? 0.6 : 0.08); for (const e of [-1, 1]) if (asleep) b.tube(arc(7, t => [0.161 - 0.06 * (t - 0.5) ** 2, 0.091 - 0.006 * Math.sin(t * Math.PI), e * 0.027 + (t - 0.5) * 0.02]), 0.0016, 4); else b.blob(0.0095, 0.0165, 0.0135, 0.152, 0.09, e * 0.026, { d: 4, amp: 0 })
   b.tube(arc(7, t => [0.1622 - 0.0022 * (2 * t - 1) ** 2, 0.0685 + 0.0055 * (2 * t - 1) ** 2, (t - 0.5) * 0.026]), 0.0021, 5)
-  if (!asleep) { pen('#ffffc2', 0.25); for (const e of [-1, 1]) b.ball(0.0042, 0.1605, 0.096, e * 0.026 + 0.004, 1, 1) }
-  pen(shell, 0.4); b.blob(0.092, 0.092, 0.066, -0.028, 0.118, 0, { d: 7, amp: 0 })
-  pen(line, 0.45); for (const e of [-1, 1]) b.tube(arc(34, t => { const a = 0.4 + t * 11, r = 0.074 * (1 - t) + 0.002; return [-0.028 + Math.cos(a) * r, 0.118 + Math.sin(a) * r, e * 0.066 * Math.sqrt(Math.max(0, 1 - (r / 0.092) ** 2))] }), t => 0.0072 - 0.003 * t, 5)
+  if (!asleep) { pen('#ffffc2', 0.25); for (const e of [-1, 1]) b.ball(0.0042, 0.1605, 0.096, e * 0.026 + 0.004, 1, 3) }
+  pen(shell, 0.34, 'glaze'); b.blob(0.092, 0.092, 0.066, -0.028, 0.118, 0, { d: 7, amp: 0.035 })
+  pen(line, 0.4, 'glaze'); for (const e of [-1, 1]) b.tube(arc(34, t => { const a = 0.4 + t * 11, r = 0.074 * (1 - t) + 0.002; return [-0.028 + Math.cos(a) * r, 0.118 + Math.sin(a) * r, e * 0.066 * Math.sqrt(Math.max(0, 1 - (r / 0.092) ** 2))] }), t => (0.0076 - 0.003 * t) * (1 + 0.16 * Math.sin(t * 23 + e)), 5)
 }
 /** Looks along +z; wings are somebody else's. About 0.14 long: a ball of fluff, a round head, a warm tail if `tail` paints one. */
 export function mothBody(b: Batch, soft: (colour: string) => void, pen: Pen, tail: () => void, ruff = '#f8ecd2', coat = '#c99a6b') {
@@ -26,8 +26,17 @@ export function mothBody(b: Batch, soft: (colour: string) => void, pen: Pen, tai
 }
 /** Looks along +z, 0.06 long: rounder than a bee has any right to be. */
 export function bee(b: Batch, pen: Pen) {
-  for (let i = 0; i < 5; i++) { pen(i % 2 ? '#5a3d28' : '#f6c149', 0.9); const r = 0.0215 * Math.sqrt(Math.max(0.2, 1 - ((i - 1.7) / 2.9) ** 2)); b.blob(r, r, 0.0088, 0, 0, 0.012 - i * 0.0085, { d: 3, amp: 0 }) }
-  pen('#f6c149', 0.9); b.blob(0.0155, 0.015, 0.013, 0, 0.002, 0.024, { d: 4, amp: 0 }); pen(INK, 0.1); for (const e of [-1, 1]) b.blob(0.0034, 0.0044, 0.0026, e * 0.0072, 0.004, 0.0355, { d: 2, amp: 0 })
+  for (let i = 0; i < 5; i++) { pen(i % 2 ? '#5f412b' : '#dba03a', 0.9, 'felt'); const r = 0.0215 * Math.sqrt(Math.max(0.2, 1 - ((i - 1.7) / 2.9) ** 2)); b.blob(r, r * 0.97, 0.0092, 0, 0, 0.012 - i * 0.0085, { d: 4, amp: 0.05 }) }
+  pen('#e3b154', 0.9, 'felt'); b.blob(0.0162, 0.0155, 0.0132, 0, 0.002, 0.024, { d: 5, amp: 0.02 }); pen('#ee9d86', 0.9); for (const e of [-1, 1]) b.blob(0.0025, 0.0018, 0.0014, e * 0.0106, -0.0015, 0.0335, { d: 2, amp: 0 }); pen(INK, 0.1); for (const e of [-1, 1]) b.blob(0.0034, 0.0044, 0.0026, e * 0.0072, 0.004, 0.0355, { d: 3, amp: 0 }); pen('#ffffc2', 0.25); for (const e of [-1, 1]) b.ball(0.0012, e * 0.0072 + 0.001, 0.0058, 0.0377, 1, 2)
+}
+/** Looks along +z, 0.2 long: a soft round body in two dyes, a head with a face, a stout tail with a light tip. White takes the dye. Wings are somebody else's. */
+export function dragonfly(b: Batch, pen: Pen) {
+  pen('#ffffff', 0.9, 'felt'); b.blob(0.025, 0.025, 0.032, 0, 0, 0.012, { d: 5, amp: 0.03 }); for (let i = 0; i < 4; i++) b.blob(0.0165 - i * 0.0016, 0.0165 - i * 0.0016, 0.0185, 0, 0.001 + i * 0.0025, -0.032 - i * 0.026, { d: 4, amp: 0.02 })
+  pen('#f3e2ae', 0.9, 'felt'); b.blob(0.0145, 0.0145, 0.017, 0, 0.0115, -0.134, { d: 4, amp: 0.03 }); b.blob(0.0265, 0.013, 0.017, 0, 0.009, 0.03, { d: 4, amp: 0.05 })
+  pen('#ffffff', 0.9, 'felt'); b.blob(0.031, 0.0275, 0.026, 0, 0.01, 0.055, { d: 6, amp: 0.01 })
+  pen('#f2a893', 0.9); for (const e of [-1, 1]) b.blob(0.0052, 0.0036, 0.003, e * 0.0215, 0.002, 0.0735, { d: 2, amp: 0 })
+  pen(INK, 0.08); for (const e of [-1, 1]) b.blob(0.0078, 0.0092, 0.0055, e * 0.0145, 0.0125, 0.0755, { d: 4, amp: 0 }); b.tube(arc(7, t => [(t - 0.5) * 0.013, 0.0005 + 0.0028 * (2 * t - 1) ** 2, 0.081 - 0.001 * (2 * t - 1) ** 2]), 0.0011, 5)
+  pen('#ffffc2', 0.25); for (const e of [-1, 1]) b.ball(0.0025, e * 0.0145 + 0.0025, 0.0165, 0.0802, 1, 1)
 }
 /** A paper lantern that took to the sea: 0.6 across, ribbed, closed below, one tassel, asleep. `glow` and `dim` paint the paper and its ribs. */
 export function lantern(b: Batch, glow: () => void, dim: () => void, pen: Pen) {

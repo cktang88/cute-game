@@ -11,7 +11,7 @@ import { openHomes } from '../house/homes.ts'
 import { decor } from '../house/decorate.ts'
 import { tuneLine } from './songpage.ts'
 import { songs } from './audio/songs.ts'
-import { decorates, press, release, setupHomeward, updateHomeward } from './homeward.ts'
+import { byHouse, decorates, press, release, setupHomeward, updateHomeward } from './homeward.ts'
 import { soundAt } from './audio/works.ts'
 import { makeAudio, type AudioExtra } from './audio/index.ts'
 import { bag } from './bag.ts'
@@ -48,7 +48,7 @@ function keys(ctx: Ctx) {
   // Capture phase: while something modal is up, navigation keys belong to it and never reach the game.
   addEventListener('keydown', e => {
     if (slide(e) || devKeys(e)) return
-    if (e.code === 'KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) && (panels.id === 'homes' || !panels.id && (decor.on || !ctx.input.locked) && !document.querySelector('.shall.on:not(.glance)') /* that card has the H while it is up */)) { e.preventDefault(); e.stopImmediatePropagation(); openHomes(ctx); return }
+    if (e.code === 'KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) && (panels.id === 'homes' || !panels.id && (decor.on || !ctx.input.locked) && !document.querySelector('.shall.on:not(.glance)') /* that card has the H while it is up */)) { e.preventDefault(); e.stopImmediatePropagation(); if (panels.id === 'homes' || byHouse(ctx)) openHomes(ctx); else ctx.ui.toast('One moves house at home, by your own front door.', { icon: 'home' }); return }
     const s = scope(); if (!s) { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !ctx.input.locked && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { if (e.code === 'KeyL') { e.preventDefault(); post.read(); return } if (e.code === 'KeyN') { post.next(); return } if (e.code === 'KeyT') { songs.skip(); return } } tools(e); return } const a = document.activeElement as HTMLElement | null, field = a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement, typing = field && a.type !== 'range'
     // the game does not hear keys pressed in a field, so leaving is seen to here
     if (e.code === 'Escape' && field && s.contains(a)) { e.preventDefault(); e.stopImmediatePropagation(); a.blur(); if (panels.id) ctx.ui.close(); return }

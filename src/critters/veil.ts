@@ -26,3 +26,19 @@ export function seeThrough<M extends THREE.Material>(m: M): M {
   m.onBeforeCompile = function (s, r) { own.call(m, s, r); s.uniforms.uVeil = uVeil; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + VEIL_GLSL).replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nveil();') }
   m.customProgramCacheKey = () => key.call(m) + '|veil1'; return m
 }
+/** Where the lens and the hero stood in the last frame, for whoever is alive and may be standing between them; `open` as in setVeil, 0 while somebody talks or rides. */
+export const sight = { eye: new THREE.Vector3(0, 1e4, 0), hero: new THREE.Vector3(0, 1e4, 0), open: 0, talk: false }
+const seg = new THREE.Vector3(), to = new THREE.Vector3()
+/** 0..1: how much somebody of this height, with their feet at x, y, z, is in the way. */
+export function inTheWay(x: number, y: number, z: number, size: number) {
+  const { eye, hero } = sight; if (sight.talk || Math.abs(x - eye.x) + Math.abs(z - eye.z) > 14 || Math.abs(y - eye.y) > 6) return 0
+  to.set(x, y + 0.62 * size, z).sub(eye); const near = 1 - Math.min(1, Math.max(0, (to.length() - (sight.open ? 1.15 : 0.75)) / 0.45)); if (!sight.open) return near
+  seg.copy(hero).sub(eye); const L = seg.length() || 1, t = to.dot(seg) / L; if (t < 0.2 || t > L - 0.55) return near
+  const off = Math.sqrt(Math.max(0, to.lengthSq() - t * t)); return Math.max(near, 1 - Math.min(1, Math.max(0, (off - 0.5 * size) / 0.25)))
+}
+/** A whole animal thins out to a hint of itself: `gone` 0..1 is shared by all its materials. */
+export function thinned<M extends THREE.Material>(m: M, gone: { value: number }): M {
+  const own = m.onBeforeCompile, key = m.customProgramCacheKey
+  m.onBeforeCompile = function (s, r) { own.call(m, s, r); s.uniforms.uGone = gone; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uGone;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uGone > .01 && fract(52.98 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711, .00584)))) < uGone * .86) discard;') }
+  m.customProgramCacheKey = () => key.call(m) + '|thin1'; return m
+}

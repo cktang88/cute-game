@@ -1,6 +1,6 @@
 /** Everything that floats over the world: prompt, pickups, petals, clock, menu bar, toasts, hints, banner. */
 import { weekday } from '../core/week.ts'
-import { homeward } from './homeward.ts'
+import { byHouse, homeward } from './homeward.ts'
 import { LANDS } from '../world/lands.ts'
 import { store } from '../core/store.ts'
 import * as THREE from 'three'
@@ -28,6 +28,7 @@ const v = new THREE.Vector3()
 /** One short word under each picture in the bar; the four houses are named by what one does there. */
 const WORD: Record<string, string> = { journal: 'Notes', homes: 'Move house' }
 export class Hud {
+  /** The button for moving house: only there by one's own house. */ private moving?: HTMLElement | null
   top = el('div', 'hud-top'); bar = el('nav', 'menubar'); prompt = el('button', 'prompt'); ticker = el('div', 'ticker'); toasts = el('div', 'toasts'); hint = el('div', 'hint'); stage = el('div', 'stage')
   private sky!: HTMLElement; private orb!: SVGGElement; private when!: HTMLElement; private roll: HTMLElement; private wallet: HTMLElement
   private lastPart = ''; private quiet = 0; private shown = 0; private target = 0; private px = 0; private py = 0; private label = ''; private rows = new Map<string, { e: HTMLElement; n: number; t: number }>()
@@ -164,6 +165,7 @@ export class Hud {
   markUsed(k: string) { if (this.used.has(k)) return; this.used.add(k); store.set('mosswick-hints', JSON.stringify([...this.used])) }
   update(dt: number) {
     const c = this.ctx, h = c.clock.hour
+    { const m = this.moving ??= this.bar.querySelector<HTMLElement>('[data-id=homes]'), near = byHouse(c); if (m && m.hidden === near) m.hidden = !near }
     // clock: sun crosses the arc from first light into the blue hour, moon the rest
     const day = h >= 4.5 && h < 19.75, t = day ? (h - 4.5) / 15.25 : ((h - 19.75 + 24) % 24) / 8.75, a = Math.PI * (1 - t)
     this.orb.setAttribute('transform', `translate(${(38 + Math.cos(a) * 30).toFixed(1)} ${(40 - Math.sin(a) * 30).toFixed(1)})`)

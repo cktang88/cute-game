@@ -46,8 +46,8 @@ export async function launch({ w = 1280, h = 720, fps = 60, touch = false, save 
   const G = {
     page, logs, url,
     reload: async () => { await page.evaluate(() => { window.__frozen = false }); await page.reload(); await ready() },
-    /** Past the title, whichever button it offers. */
-    begin: async () => { await page.evaluate(() => document.querySelector('.title .li')?.click()); await page.waitForFunction(() => !__ui.title.on && !__game.ctx.input.locked, null, { timeout: 15000 }) },
+    /** Past the title, whichever button it offers. In a new game the character maker is open from then on: whoever begins one closes it. */
+    begin: async () => { await page.evaluate(() => document.querySelector('.title .li')?.click()); await page.waitForFunction(() => !__ui.title.on && (!__game.ctx.input.locked || [...__locks.values()].some(l => /mirror/.test(l)) || __game.ctx.ui.openPanel === 'mirror'), null, { timeout: 15000 }) },
     shot: async path => { await page.evaluate(async () => { const f = window.__frozen; window.__frozen = true; window.__draw = true; for (let i = 0; i < 3; i++) __game.render(); window.__frozen = f }); await sleep(200); await page.screenshot({ path, type: 'jpeg', quality: 82, timeout: 90000 }); await page.evaluate(() => { window.__draw = false }) },
     save: () => page.evaluate(() => { __game.ctx.save.write(); return localStorage.getItem('mosswick-save-1') }),
     state: () => page.evaluate(() => {
