@@ -32,3 +32,12 @@ Looked at: [Twentieth Century Cafe, San Francisco](https://www.remodelista.com/p
 8. Patterned or chequered floor, worn, running under everything without a join.
 9. At night the glass goes blue, the inside goes amber, and the lower panes mist over.
 10. Shut rooms: sheets take the shape of what is under them and pool on the floor; one blade of light; everything else is a step darker and greyer.
+
+## The Saltings furniture
+Looked at (photographs of driftwood tables and mirrors, ship's lanterns, beach-house rooms):
+- Bleached driftwood is not one colour: silver on the ridges, brown in the hollows, some limbs grey and some cream in the same piece. Fibres run along the limb and open into cracks at its ends.
+- A root table is a tangle that carries the glass at a few high points. You look through the top at the wood, and the edge of the glass is thin and dark.
+- A driftwood mirror frame is deep: many short pieces in layers, pointing roughly along the frame but never quite.
+- A ship's lantern has a vented cap, a bail handle, guard wires and a drum of glass. The copper is dark with bright edges.
+- The rooms stay calm because the cloth is: white covers, one blue stripe. The wood does the talking.
+- Rope does work. Where it only decorates it looks like a souvenir.

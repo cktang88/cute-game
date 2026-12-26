@@ -23,7 +23,7 @@ export const ovenHush = hush
 export function ovenUpdate(c: Ctx, dt: number) {
   ctx = c; if (!oven.loaf) { hush(); return } const p = range()
   if (!p && !home.items.some(q => q.id === 'range')) { ctx.inventory.add(oven.loaf, 1); oven.loaf = null; hush(); return } // the range was put away with the loaf in it
-  if (!p) { hush(); return } oven.t += dt; const d = at(p), P = c.player.position; fire ??= c.audio.held('oven'); fire.set(0.5 / (1 + (Math.hypot(P.x - d.x, P.z - d.z) / 3) ** 2), oven.t < TIME ? 0.45 : 0.15)
+  if (!p) { hush(); return } oven.t += dt; const d = at(p), P = c.player.position; fire ??= c.audio.held('oven'); fire.set(0.9 / (1 + (Math.hypot(P.x - d.x, P.z - d.z) / 3) ** 2), oven.t < TIME ? 0.45 : 0.15)
   if (oven.t > SMELL && !warm.some(w => w.w === 0.3)) warm.push({ x: d.x, y: p.y + 0.98, z: d.z - 0.2, t: 3, w: 0.3 })
   if (said < 1 && oven.t > SMELL) { said = 1; if (oven.t < TIME) ctx.ui.toast(pick(SMELLS)) }
   if (said < 2 && oven.t > TIME) { said = 2; ctx.audio.play('ting', { at: d }); ctx.ui.toast('That is a done sort of smell.', { icon: ctx.items.icon(oven.loaf), kind: 'good' }) }
