@@ -1,9 +1,12 @@
 import type { CritterLook, CritterRig, System } from '../core/types.ts'
 import { creatureSystem } from './creatures/index.ts'
 import { critterDev } from './dev.ts'
+import { growBodies } from './grow.ts'
 import { mirrorSystem } from './mirror.ts'
 import { playerSystem } from './player.ts'
 import { createRig } from './rig.ts'
+
+growBodies()
 
 export { createInput } from './input.ts'
 export { createCamera } from './camera.ts'

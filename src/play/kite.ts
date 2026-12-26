@@ -57,7 +57,7 @@ function start(ctx: Ctx, cloth: Cloth, done: (() => void) | null = null) {
   line.visible = reel.visible = true; quiet.hides = () => true; cam(ctx, 0); ctx.cam.focus(f); if (settings.calmCamera || settings.reducedMotion) (ctx.cam as unknown as { snap?(): void }).snap?.(); ctx.audio.play('rustle', { at: P })
   const c: Carry = { off: () => stop(ctx), hands: [hl, hr], tilt: 0, at(dt, p) {
     p.set(P.x, G, P.z); const I = ctx.input, free = !I.locked && !ctx.ui.openPanel; fly(ctx, dt, free ? I.move.x : 0, free ? I.move.y : 0); if (!S.on) return S.face; if (free && S.t > 0.5 && !S.coming && I.pressed('jump')) pull(ctx); if (free && S.t > 0.5 && I.pressed('interact')) S.coming = true
-    bar(ctx, S.coming ? [] : [{ a: 'jump', label: S.down ? 'Tug it up again' : 'Tug' }, { a: 'interact', label: 'Bring it in' }], S.coming ? '' : 'steer, line out, line in')
+    bar(ctx, S.coming ? [] : [{ a: 'jump', label: S.down ? 'Tug it up again' : 'Tug' }, { a: 'interact', label: 'Bring it in' }], S.coming ? '' : 'left and right steer, up lets out line, down takes it in')
     const a = S.w - S.az; S.face += Math.atan2(Math.sin(a - S.face), Math.cos(a - S.face)) * (1 - Math.exp(-dt * 4)); const s = Math.sin(S.face), q = Math.cos(S.face), lift = 0.1 * sm(S.el, 0.3, 1.1) + 0.05 * S.tug; c.tilt = 0.05 + 0.1 * S.speed
     hand.set(P.x + s * 0.4, G + 0.62 + lift, P.z + q * 0.4); const side = I.move.x * 0.05; hl.set(hand.x + q * 0.15, hand.y - side, hand.z - s * 0.15); hr.set(hand.x - q * 0.15, hand.y + side, hand.z + s * 0.15); reel.position.copy(hand); reel.rotation.set(0, S.face, side * -2, 'YXZ'); reel.rotateX(S.R * 5); return S.face
   } }
@@ -92,7 +92,7 @@ function tails(dt: number, big: number, w: THREE.Vector2, nose: THREE.Vector3) {
 }
 function cord() { const P = line.geometry.attributes.position as THREE.BufferAttribute, s = S.R * (S.down ? 0.002 : 0.022 + 0.05 * (1 - S.speed)); for (let i = 0; i < DOTS; i++) { const t = i / (DOTS - 1); P.setXYZ(i, hand.x + (at.x - hand.x) * t, hand.y + (at.y - hand.y) * t - Math.sin(t * Math.PI) * s, hand.z + (at.z - hand.z) * t) } P.needsUpdate = true }
 function hoops(ctx: Ctx, dt: number) {
-  const on = S.t > 7 && !S.down && !S.coming, i = S.hoop % 7, side = Math.floor(S.hoop / 7) % 2 ? -1 : 1, [x, y] = HOOPS[i], a = S.w - x * side, c = Math.cos(y); if (on && !hoop.visible) hoop.scale.setScalar(0.01); hoop.visible = on; if (!on) return
+  const on = S.t > 7 && !S.down && !S.coming, i = S.hoop % 7, side = Math.floor(S.hoop / 7) % 2 ? -1 : 1, [x, y] = HOOPS[i], a = S.w - x * side, c = Math.cos(y); if (on && !hoop.visible) { hoop.scale.setScalar(0.01); if (!S.hoop && !KITE.rounds) ctx.ui.toast('A hoop of light, a little to one side. A kite would fit through it.', { kind: 'info' }) } hoop.visible = on; if (!on) return
   hoop.position.set(hand.x + Math.sin(a) * c * S.R, hand.y + Math.sin(y) * S.R, hand.z + Math.cos(a) * c * S.R); hoop.lookAt(hand); hoop.scale.lerp(O.setScalar((1.1 + S.R * 0.045) * (1 + 0.04 * Math.sin(S.t * 2.4))), 1 - Math.exp(-dt * 3))
   if (Math.hypot((S.az - x * side) * c, S.el - y) > (1.1 + S.R * 0.045) / S.R * 0.9) return
   tone(ctx, NOTES[i], 2.2, 0.35); burst(ctx, hoop.position.x, hoop.position.y, hoop.position.z, { n: 14, reach: 3, up: 0.4 }); S.hoop++; hoop.scale.setScalar(0.01)
@@ -112,7 +112,7 @@ function open(ctx: Ctx) {
   for (let d = 4; d < 26; d += 4) if (heightAt(P.x + s * d, P.z + q * d) > P.y + 1 + d * 0.3) return false
   for (const c of ctx.space.colliders) { const x = c.x - P.x, z = c.z - P.z, on = x * s + z * q, off = Math.abs(x * q - z * s); if ((c.y1 ?? 99) > P.y + 2.5 && on > 0 && on < 16 && off < 2 + on * 0.15) return false } return true
 }
-function out(ctx: Ctx) { if (!KITE.mine) return; if (open(ctx)) start(ctx, KITE.mine); else ctx.ui.toast('The branches would have it here. It wants open sky, on the side the wind blows to.', { kind: 'info' }) }
+function out(ctx: Ctx) { if (!KITE.mine) return; const P = ctx.player.position; if (open(ctx) || flown.pegs.some(g => Math.hypot(g.at.x - P.x, g.at.z - P.z) < 16) /* the crate stands among the pegs, and the kites there have sky enough */) start(ctx, KITE.mine); else ctx.ui.toast('The branches would have it here. It wants open sky, on the side the wind blows to.', { kind: 'info' }) }
 function workshop(ctx: Ctx) {
   const c: Cloth = { ...(KITE.mine ?? { a: COLS[5], b: COLS[3], p: 'quarters' }) }, e = el('div', 'pl-kite'), cv = el('canvas'); cv.width = cv.height = 380; cv.style.cssText = 'display:block;width:190px;height:190px;margin:0 auto 6px'
   const draw = () => { const g = cv.getContext('2d')!, pat = PATS.find(p => p.id === c.p)!; g.clearRect(0, 0, 380, 380); const I = g.createImageData(380, 380), rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = rgb(c.a), B = rgb(c.b); for (let y = 0; y < 380; y++) for (let x = 0; x < 380; x++) { const v = 1 - y / 190, u = (x - 190) / 140, w = v > 0.2 ? (1 - v) / 0.8 : (v + 1) / 1.2; if (Math.abs(u) > w) continue; const q = pat.f(u, v) ? B : A, l = u * (v - 0.2) > 0 ? 1 : 0.93, o = (y * 380 + x) * 4; I.data[o] = q[0] * l; I.data[o + 1] = q[1] * l; I.data[o + 2] = q[2] * l; I.data[o + 3] = 255 } g.putImageData(I, 0, 0) }

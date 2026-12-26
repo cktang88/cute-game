@@ -76,10 +76,11 @@ L('art-weather', 'Weather, Unresolved', 'You either see it or you are lying.', 8
 L('art-pebbles', 'Pebbles, Considered', 'Nine shapes, eleven years.', 80, 'black', (g, w, h) => { g.fillStyle = '#e9e0cd'; g.fillRect(0, 0, w, h); for (const [x, y, a, b, t, c] of [[0.3, 0.24, 0.17, 0.11, 0.3, '#3e4a50'], [0.62, 0.2, 0.12, 0.09, -0.4, '#c98a5e'], [0.44, 0.44, 0.2, 0.12, -0.1, '#a9b0a0'], [0.76, 0.42, 0.1, 0.13, 0.2, '#6d7f74'], [0.24, 0.6, 0.12, 0.1, 0.5, '#dcb98a'], [0.55, 0.68, 0.18, 0.12, 0.2, '#7a4a3c'], [0.8, 0.7, 0.09, 0.08, 0, '#38424a'], [0.32, 0.84, 0.14, 0.08, -0.2, '#8f9ea2'], [0.66, 0.88, 0.1, 0.06, 0.1, '#d5cbb4']] as any[]) { g.fillStyle = c; g.beginPath(); g.ellipse(x * w, y * h, a * w, b * h, t, 0, 7); g.fill() } }, { w: 0.7, h: 0.9, stroke: 0.8 })
 L('art-orchard-grid', 'Orchard Plan, From Memory', 'Every square is a tree. Every gap is a regret.', 75, 'oak', (g, w, h, r) => { g.fillStyle = '#dfd6b4'; g.fillRect(0, 0, w, h); const C = ['#6f8a4e', '#93a65c', '#4c6a48', '#c9b35a', '#b8583f', '#e3cf94', '#7f9c8c']; for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) { if (r() < 0.08) continue; g.fillStyle = C[Math.floor(r() * 7)]; const s = w * 0.13; g.save(); g.translate(w * (0.13 + i * 0.148), h * (0.13 + j * 0.148)); g.rotate((r() - 0.5) * 0.12); g.fillRect(-s / 2, -s / 2, s, s); g.fillStyle = C[Math.floor(r() * 7)]; g.beginPath(); g.arc(0, 0, s * (0.16 + r() * 0.2), 0, 7); g.fill(); g.restore() } }, { w: 0.8, h: 0.8, stroke: 0.7 })
 /** Repaint a composed image as brushwork. */
-function brushwork(c: HTMLCanvasElement, g: G, w: number, h: number, r: R, k: number, dir?: number) {
+function* brushwork(c: HTMLCanvasElement, g: G, w: number, h: number, r: R, k: number, dir?: number) {
   const src = g.getImageData(0, 0, w, h).data, lum = (x: number, y: number) => { const i = (Math.max(0, Math.min(h - 1, y | 0)) * w + Math.max(0, Math.min(w - 1, x | 0))) * 4; return src[i] * 0.4 + src[i + 1] * 0.5 + src[i + 2] * 0.1 }
   g.lineCap = 'round'
   for (const [n, len, wd, a] of [[1700, 34, 11, 0.85], [4200, 19, 5.5, 0.85], [5200, 10, 2.6, 0.9]]) for (let i = 0; i < n; i++) {
+    if (i % 260 === 259) yield
     const x = r() * w, y = r() * h, p = ((y | 0) * w + (x | 0)) * 4, gx = lum(x + 4, y) - lum(x - 4, y), gy = lum(x, y + 4) - lum(x, y - 4), m = Math.hypot(gx, gy), an = m > 9 ? Math.atan2(gx, -gy) : (dir ?? Math.sin(x * 0.011 + y * 0.007) * 0.7) + (r() - 0.5) * 0.7
     if (wd < 4 && m < 5 && r() < 0.6) continue; const l = len * k * (0.6 + r() * 0.8), dx = Math.cos(an) * l / 2, dy = Math.sin(an) * l / 2, v = (r() - 0.5) * 26, W = wd * k * (0.6 + r() * 0.8)
     for (let q = 0; q < 3; q++) { const o = (q - 1) * W * 0.32, e = v + (q - 1) * 9 + (r() - 0.5) * 8; g.strokeStyle = `rgba(${src[p] + e + 3 | 0},${src[p + 1] + e | 0},${src[p + 2] + e - 3 | 0},${a})`; g.lineWidth = W * 0.45; g.beginPath(); g.moveTo(x - dx - Math.sin(an) * o, y - dy + Math.cos(an) * o); g.quadraticCurveTo(x + (r() - 0.5) * 3, y + (r() - 0.5) * 3, x + dx - Math.sin(an) * o, y + dy + Math.cos(an) * o); g.stroke() }
@@ -88,9 +89,15 @@ function brushwork(c: HTMLCanvasElement, g: G, w: number, h: number, r: R, k: nu
 }
 const texCache = new Map<string, THREE.Texture>(), matCache = new Map<string, THREE.Material>()
 export const pictureMat = (t: THREE.Texture, bump = 1.1) => patch(new THREE.MeshStandardMaterial({ map: t, bumpMap: bump ? t : null, bumpScale: bump, roughness: 0.62 }), { cut: 'item' })
-export function artMat(id: string) {
-  let m = matCache.get(id); if (m) return m; const a = (ART.find(q => q.id === id) ?? WOVEN.find(q => q.id === id))!, big = Math.max(a.w, a.h), W = Math.round((a.raw ? 700 : 760) * a.w / big), H = Math.round((a.raw ? 700 : 760) * a.h / big), [c, g] = canvas(W, H), r = rng(id.length * 1009 + id.charCodeAt(5) * 31); a.paint(g, W, H, r)
-  if (!a.raw) { brushwork(c, g, W, H, r, a.stroke ?? 1, a.dir) } a.after?.(g, W, H, r); if (!a.raw) { g.fillStyle = '#3a2418'; g.font = `italic ${H * 0.028}px Georgia, serif`; g.textAlign = 'right'; g.globalAlpha = 0.7; g.fillText(['E. Thrush', 'M. Vole', 'A. Wren', 'Pinhook'][id.length % 4], W * 0.97, H * 0.97); g.globalAlpha = 1 }
+/** Pictures begun and not finished: a slice at a time while nobody is indoors, or the rest at once when it is wanted. */
+const easel = new Map<string, Generator<void, THREE.Material>>()
+const begin = (id: string) => { let e = easel.get(id); if (!e) easel.set(id, e = painting(id)); return e }
+export function artMat(id: string): THREE.Material { const m = matCache.get(id); if (m) return m; const e = begin(id); for (;;) { const q = e.next(); if (q.done) { easel.delete(id); return q.value } } }
+/** One slice more. True when the picture is done. */
+export function paintOn(id: string) { if (matCache.has(id) || !(ART.some(q => q.id === id) || WOVEN.some(q => q.id === id))) return true; if (begin(id).next().done) { easel.delete(id); return true } return false }
+function* painting(id: string): Generator<void, THREE.Material> {
+  let m: THREE.Material; const a = (ART.find(q => q.id === id) ?? WOVEN.find(q => q.id === id))!, big = Math.max(a.w, a.h), W = Math.round((a.raw ? 700 : 760) * a.w / big), H = Math.round((a.raw ? 700 : 760) * a.h / big), [c, g] = canvas(W, H), r = rng(id.length * 1009 + id.charCodeAt(5) * 31); a.paint(g, W, H, r)
+  if (!a.raw) { yield; yield* brushwork(c, g, W, H, r, a.stroke ?? 1, a.dir) } a.after?.(g, W, H, r); if (!a.raw) { g.fillStyle = '#3a2418'; g.font = `italic ${H * 0.028}px Georgia, serif`; g.textAlign = 'right'; g.globalAlpha = 0.7; g.fillText(['E. Thrush', 'M. Vole', 'A. Wren', 'Pinhook'][id.length % 4], W * 0.97, H * 0.97); g.globalAlpha = 1 }
   const t = toTex(c, true, false); texCache.set(id, t); m = pictureMat(t, a.raw ? 0.15 : 1.1); matCache.set(id, m); return m
 }
 export const GILT: Surf & { name: string } = { name: 'Gilt', ...tint(S.brass, '#c9a052', '#7a5a2c'), r: 0.38 }

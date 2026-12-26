@@ -81,14 +81,23 @@ export const castRough = (m: THREE.Object3D) => {
   m.onBeforeShadow = (_r, _o, _c, _s, g) => { if (g.userData.rough) g.setDrawRange(g.userData.body, g.userData.rough) }
   m.onAfterShadow = (_r, _o, _c, _s, g) => { if (g.userData.rough) g.setDrawRange(0, g.userData.body) }
 }
-export function getBody(sp: Species): Body {
-  const d = speciesDef(sp), hit = cache.get(d.id); if (hit) return hit
-  const f = new Field(d.parts), near = skin(d, f, 0.021), far = skin(d, f, 0.036), coarse = skin(d, f, 0.053), rough = skin(d, f, 0.07)
-  const W = 256, H = 128, px = new Uint8Array(W * H * 4), m: Mask = { belly: 0, accent: 0, dark: 0, len: 1 }
+/** The slow half of a body: four skins, the locks, the markings of the head. Pure arithmetic, so a worker can do it ahead of time (body.worker.ts, started by grow.ts). */
+export interface Grown { skins: THREE.BufferGeometry[]; locks: THREE.InstancedBufferGeometry | null; px: Uint8Array<ArrayBuffer> }
+/** What the worker has sent and nobody has asked for yet. */
+export const grown = new Map<string, Grown>()
+export const has = (id: string) => cache.has(id as Species)
+const W = 256, H = 128
+export function grow(sp: Species): Grown {
+  const d = speciesDef(sp), f = new Field(d.parts), skins = [0.021, 0.036, 0.053, 0.07].map(c => skin(d, f, c)), px = new Uint8Array(W * H * 4), m: Mask = { belly: 0, accent: 0, dark: 0, len: 1 }
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
     m.belly = m.accent = m.dark = 0; m.len = 1; d.headMask(Math.abs(((i + 0.5) / W - 0.5) * Math.PI * 2), Math.asin((j + 0.5) / H * 2 - 1), m)
     px.set([m.belly * 255, m.accent * 255, m.dark * 255, 255].map(v => Math.max(0, Math.min(255, v))), (j * W + i) * 4)
   }
+  return { skins, locks: d.skin === 'fur' ? growLocks(skins[0], BONES, 4000) : null, px }
+}
+export function getBody(sp: Species): Body {
+  const d = speciesDef(sp), hit = cache.get(d.id); if (hit) return hit
+  const f = new Field(d.parts), { skins: [near, far, coarse, rough], locks, px } = grown.get(d.id) ?? grow(d.id); grown.delete(d.id)
   const mask = new THREE.DataTexture(px, W, H); mask.minFilter = mask.magFilter = THREE.LinearFilter; mask.wrapS = THREE.RepeatWrapping; mask.needsUpdate = true
   const eyes = [1, -1].map(s => {
     const e = d.eye, dir: P3 = [s * Math.sin(e.az) * Math.cos(e.el), Math.sin(e.el), Math.cos(e.az) * Math.cos(e.el)], h = f.out(d.hc, dir)!
@@ -96,7 +105,7 @@ export function getBody(sp: Species): Body {
     return { p: new THREE.Vector3(...h.p).addScaledVector(n, -(e.sink ?? e.r * 0.2)), n, r: e.r }
   })
   const nh = f.ray([0, d.nose.y, 0.8], [0, 0, -1])!
-  const b: Body = { def: d, field: f, torso: new Field(d.parts.filter(p => p.tag === 'hips' || p.tag === 'chest')), near, far, furNear: wrapFur(near), furFar: wrapFur(far), furCoarse: wrapFur(coarse), furRough: wrapFur(rough), skins: [near, far, coarse].map(g => withShadow(g, rough)), locks: d.skin === 'fur' ? growLocks(near, BONES, 4000) : null, mask, eyes, nose: nh.p }
+  const b: Body = { def: d, field: f, torso: new Field(d.parts.filter(p => p.tag === 'hips' || p.tag === 'chest')), near, far, furNear: wrapFur(near), furFar: wrapFur(far), furCoarse: wrapFur(coarse), furRough: wrapFur(rough), skins: [near, far, coarse].map(g => withShadow(g, rough)), locks, mask, eyes, nose: nh.p }
   cache.set(d.id, b); return b
 }
 

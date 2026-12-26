@@ -16,6 +16,7 @@ import { uiIcon } from './icons.ts'
 import { bandArt, hasLabel, labelArt, miniMap } from './labels.ts'
 import { face, hasFace, self } from './faces.ts'
 import { settings } from '../core/settings.ts'
+import { padActive } from './hud.ts'
 import { errands, people, registerPerson, wish } from './registry.ts'
 import { PEOPLE } from '../shop/people/index.ts'
 import { snapshot } from './viewer.ts'
@@ -86,7 +87,7 @@ export const journal = {
     c.events.on('sale', d => { data.sales++; data.earned += d.petals; checkGoals() }); c.events.on('petals', () => checkGoals())
     void fetchTrays(); c.save.slice<Data>('journal', { save: () => data, load: d => { data = { ...blank(), ...d } } })
   },
-  open(t?: string, p?: string) { if (t) { tab = t; pick = p ?? '' } else if (unread().length) { tab = 'letters'; pick = '' } const e = el('div', 'journal'); draw(e); ctx.ui.open({ id: 'journal', title: 'Field notes', element: e, width: 'wide', side: 'center', onClose: () => { fresh.clear(); giveBack() } }) },
+  open(t?: string, p?: string) { if (t) { tab = t; pick = p ?? '' } else if (padActive() ? unread().length : false) { tab = 'letters'; pick = '' } else if (tab === 'letters' && !padActive()) { tab = 'plants'; pick = '' } /* letters have a button of their own, except on a pad */ const e = el('div', 'journal'); draw(e); ctx.ui.open({ id: 'journal', title: 'Field notes', element: e, width: 'wide', side: 'center', onClose: () => { fresh.clear(); giveBack() } }) },
 }
 function checkGoals() { if (!data) return; for (const g of data.goals) if (g.k && !g.done) { const i = IDEAS.find(x => x.k === g.k); if (i && i.now() >= i.of) { g.done = ctx.clock.day; ctx.ui.toast(`${g.t}. Done, then.`, { kind: 'good', icon: 'goal' }) } } }
 

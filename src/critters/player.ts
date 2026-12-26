@@ -8,7 +8,7 @@ import { ACTS } from './acts.ts'
 import type { Cam } from './camera.ts'
 import { createFx, type Fx } from './fx.ts'
 import { type Input, windButton } from './input.ts'
-import { findLedge, push, railAhead, footing, ledge, MOVE, steer } from './moves.ts'
+import { findLedge, push, sunk, railAhead, footing, ledge, MOVE, steer } from './moves.ts'
 import { createRig, env, social, type CritterRigX } from './rig.ts'
 
 export const DEFAULT_LOOK: CritterLook = { species: 'redpanda', base: '#c9622f', belly: '#7c4e3a', accent: '#f7ead6', eyes: '#3b2416', size: 1, fluff: 0.7, scarf: 'mustard', bag: 'satchel' }
@@ -59,16 +59,17 @@ export function createPlayer(ctx: Ctx): Player {
   }
   /** Off a seat: forwards, on to the ground in front of it, or to whichever side is free. */
   const getUp = () => {
-    seatY = 0; buffer = 9; const y0 = p.y; for (const [d, a] of [[0.62, 0], [0.5, 0.7], [0.5, -0.7], [0.55, 1.5], [0.55, -1.5], [0.4, 0]]) { c1.set(p.x + Math.sin(yaw + a) * d, y0, p.z + Math.cos(yaw + a) * d); c1.y = floor(c1.x, c1.z, y0 + 0.35); W.copy(c1); refresh(); push(W, R * 0.9, near, ctx.space, W.y, 0.1, 9, c1); if (Math.hypot(W.x - c1.x, W.z - c1.z) < 0.06 && Math.abs(c1.y - y0) < 1.3) break }
+    seatY = 0; buffer = 9; const y0 = p.y; for (const [d, a] of [[0.62, 0], [0.5, 0.7], [0.5, -0.7], [0.55, 1.5], [0.55, -1.5], [0.4, 0]]) { c1.set(p.x + Math.sin(yaw + a) * d, y0, p.z + Math.cos(yaw + a) * d); c1.y = floor(c1.x, c1.z, y0 + 0.35); W.copy(c1); refresh(); push(W, R * 0.9, near, ctx.space, W.y, 0.1, 9, c1); if (Math.hypot(W.x - c1.x, W.z - c1.z) < 0.06 && (ctx.space.id === 'world' || sunk(near, c1.x, c1.z, c1.y, R) < 0.06) && Math.abs(c1.y - y0) < 1.3) break }
     small = true; climbFor = 0.26; climbT = 0; c0.copy(p); grounded = true; velocity.set(0, 0, 0)
   }
   /** Wedged where no way out is left, whoever put us there: after a moment of trying, a hop to the nearest free floor. */
   let wedged = 0, stuckX = 1e9, stuckZ = 0
-  const roomAt = (x: number, z: number) => { const y = floor(x, z, p.y + 0.3); if (!Number.isFinite(y) || Math.abs(y - p.y) > 1.3) return null; c1.set(x, y, z); W.copy(c1); push(W, R * 0.95, near, ctx.space, y, 0.1, 9, c1); return Math.hypot(W.x - x, W.z - z) < 0.03 ? y : null }
+  const roomAt = (x: number, z: number) => { const y = floor(x, z, p.y + 0.3); if (!Number.isFinite(y) || Math.abs(y - p.y) > 1.3) return null; c1.set(x, y, z); W.copy(c1); push(W, R * 0.95, near, ctx.space, y, 0.1, 9, c1); return Math.hypot(W.x - x, W.z - z) < 0.03 && (ctx.space.id === 'world' || sunk(near, x, z, y, R) < 0.03) /* two pushes can cancel out */ ? y : null }
   const wayOut = () => {
-    refresh(); for (let k = 0; k < 8; k++) if (roomAt(p.x + Math.sin(k * 0.7854) * 0.12, p.z + Math.cos(k * 0.7854) * 0.12) !== null) return false // one can still step aside
-    for (let r = 0.25; r < 2.6; r += 0.15) for (let k = 0; k < 16; k++) { const x = p.x + Math.sin(yaw + k * 0.3927) * r, z = p.z + Math.cos(yaw + k * 0.3927) * r, y = roomAt(x, z); if (y === null) continue; let through = false; for (let t = 0.1; t < 1 && !through; t += 0.1) through = !Number.isFinite(ctx.space.groundAt(p.x + (x - p.x) * t, p.z + (z - p.z) * t, p.y + 0.3)); if (through) continue // never through the wall into the next room
-      c1.set(x, y, z); small = true; climbFor = 0.3; climbT = 0; c0.copy(p); grounded = true; velocity.set(0, 0, 0); return true }
+    refresh() // can one still walk away, by whatever crooked path? A pocket a hand wide is no way out
+    const x0 = p.x, z0 = p.z, seen = new Set([0]), todo = [0, 0]; for (let q = 0; q < todo.length; q += 2) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i = todo[q] + a, j = todo[q + 1] + b, id = i * 64 + j; if (seen.has(id)) continue; seen.add(id); if (roomAt(x0 + i * 0.1, z0 + j * 0.1) === null) continue; if (Math.hypot(i, j) > 7.5) return false; todo.push(i, j) }
+    for (let r = 0.25; r < 2.6; r += 0.15) for (let k = 0; k < 16; k++) { const x = p.x + Math.sin(yaw + k * 0.3927) * r, z = p.z + Math.cos(yaw + k * 0.3927) * r, y = roomAt(x, z); if (y === null) continue; let through = false; for (let q = 0; q < todo.length && !through; q += 2) through = Math.hypot(x0 + todo[q] * 0.1 - x, z0 + todo[q + 1] * 0.1 - z) < 0.16; /* that is the pocket itself */ for (let t = 0.1; t < 1 && !through; t += 0.1) through = !Number.isFinite(ctx.space.groundAt(p.x + (x - p.x) * t, p.z + (z - p.z) * t, p.y + 0.3)); if (through) continue // never through the wall into the next room
+      c1.set(x, y, z); yaw = Math.atan2(x - x0, z - z0); small = true; climbFor = 0.3; climbT = 0; c0.copy(p); grounded = true; velocity.set(0, 0, 0); return true }
     return false
   }
   /** On to a seat: to the front of it, round, and down. */
@@ -89,7 +90,7 @@ export function createPlayer(ctx: Ctx): Player {
     const I = ctx.input, sp = ctx.space, locked = I.locked || !!ctx.ui.openPanel, way = steer(I, ctx.cam.yaw)
     let mx = 0, mz = 0, mag = 0; if (!locked && way.mag) { mx = way.x; mz = way.z; mag = way.mag }
     if (climbT >= 0) { hoist(h); return }
-    wedged = mag > 0.3 && busy <= 0 && !sat && !swim && seatT < 0 && Math.hypot(p.x - stuckX, p.z - stuckZ) < 0.03 ? wedged + h : 0; if (!wedged) { stuckX = p.x; stuckZ = p.z } else if (wedged > 0.7) { wedged = 0; stuckX = 1e9; if (wayOut()) return }
+    wedged = mag > 0.3 && busy <= 0 && !sat && !swim && seatT < 0 && Math.hypot(p.x - stuckX, p.z - stuckZ) < 0.25 ? wedged + h : 0; if (!wedged) { stuckX = p.x; stuckZ = p.z } else if (wedged > 1) { wedged = 0; stuckX = 1e9; if (wayOut()) return }
     if (seatT >= 0) { if (settle(h, mag > 0.3)) return }
     turnFor -= h; if (turnFor > 0 && mag > 0.3 && busy <= 0) { turnFor = 0; face = null }
     const jumpDown = !locked && I.down('jump')

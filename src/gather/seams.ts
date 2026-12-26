@@ -2,7 +2,9 @@
 import * as THREE from 'three'
 import type { Collider, Ctx, Interactable, System } from '../core/types.ts'
 import { HALF, asItWas, cleared, forestAt, heightAt, inBounds, pathDist, poi, POIS, rng, slopeAt, waterAt } from '../world/layout.ts'
+import { land } from '../world/lands.ts'
 import { roadDist, wideReady } from '../world/wide/ground.ts'
+import { shoreZ } from '../world/wide/plan.ts'
 import { chalkNear } from '../world/wide/soil.ts'
 import { clearGround, isClear, treeList } from '../world/flora/api.ts'
 import { removeShrubs } from '../world/flora/scatter.ts'
@@ -85,8 +87,8 @@ const V = new THREE.Vector3(), V2 = new THREE.Vector3(), M = new THREE.Matrix4()
 const centre = (s: Seam, h = 0.5) => new THREE.Vector3(s.x, s.y + h * s.s, s.z)
 /** Carnelian, red in the grey rocks under the Saltings' white cliffs, above the tide. */
 function underChalk() {
-  if (!wideReady()) return; const r = rng(515); let n = 0
-  for (let i = 0; i < 30000 && n < 9; i++) { const x = -190 + r() * 420, z = 270 + r() * 220, y = heightAt(x, z); if (y < 0.7 || y > 9 || chalkNear(x, z) < 0.25 || slopeAt(x, z) > 0.3 || roadDist(x, z) < 3.4 || isClear(x, z) || seams.some(s => Math.hypot(s.x - x, s.z - z) < 16)) continue
+  if (!wideReady()) return; const r = rng(515), L = land('saltings'); let n = 0
+  for (let i = 0; i < 30000 && n < 9; i++) { const x = L.x + (r() - 0.5) * 620, z = shoreZ(x) - 170 + r() * 190, y = heightAt(x, z); if (y < 0.7 || y > 9 || chalkNear(x, z) < 0.25 || slopeAt(x, z) > 0.3 || roadDist(x, z) < 3.4 || isClear(x, z) || seams.some(s => Math.hypot(s.x - x, s.z - z) < 16)) continue
     const s = 0.9 + r() * 0.35; seams.push({ key: `salt${n++}`, gem: 'carnelian', x, y: y - 0.12, z, yaw: r() * TAU, s, v: Math.floor(r() * 3), back: 0, grow: 1, col: { kind: 'circle', x, z, r: 0.72 * s, y0: y - 1, y1: y + 0.85 * s } }) }
 }
 function start(s: Seam) {
@@ -131,7 +133,7 @@ function refresh() {
   const p = ctx.player.position, qk = ctx.quality === 'low' ? 0.5 : ctx.quality === 'medium' ? 0.75 : 1; batch.begin()
   for (const s of seams) {
     const up = ctx.clock.day >= s.back, d = Math.hypot(s.x - p.x, s.z - p.z); if (up && s.grow === 0) { s.grow = 0.01; ctx.spaces.world.colliders.add(s.col) } else if (!up && s.grow) { s.grow = 0; ctx.spaces.world.colliders.delete(s.col) }
-    if (up && d < 14 && !s.it) { const n = ctx.items.get(s.gem).name.toLowerCase(); ctx.interactables.add(s.it = { space: 'world', position: centre(s, 0.4), radius: 2.1 * s.s, priority: 0.1, prompt: () => live.busy ? null : live.s === s ? 'Strike' : `Mine the ${n}`, interact: () => s.gem === 'jade' && !shop?.S.tale.done.includes('jade') ? shut(s) : strike(s) }) } else if ((d >= 14 || !up) && s.it) { ctx.interactables.delete(s.it); s.it = undefined }
+    if (up && d < 14 && !s.it) { const n = ctx.items.get(s.gem).name.toLowerCase(); ctx.interactables.add(s.it = { space: 'world', position: centre(s, 0.4), radius: 2.1 * s.s, priority: 0.35 /* before driftwood, reeds and fruit beside it */, prompt: () => live.busy ? null : live.s === s ? 'Strike' : `Mine the ${n}`, interact: () => s.gem === 'jade' && !shop?.S.tale.done.includes('jade') ? shut(s) : strike(s) }) } else if ((d >= 14 || !up) && s.it) { ctx.interactables.delete(s.it); s.it = undefined }
     if (d > 110 * qk || live.s === s) continue; const k = s.s * (up ? ease.back(Math.min(1, s.grow)) : 1); M.compose(V2.set(s.x, s.y, s.z), Q.setFromAxisAngle(UP, s.yaw), V.setScalar(k)); batch.add(up ? seamParts(s.gem, s.v, d < 9 * qk ? 0 : d < 26 * qk ? 1 : 2) : rubbleParts(), M); if (up && d < 40 * qk) batch.shade(seamParts(s.gem, s.v, 2)[0].geo, M)
   }
   batch.end(); last.copy(p); dirty = false

@@ -152,3 +152,9 @@ Blind player eight, in critters' new garden view: eight of eight squares as plan
 
 ## The Saltings (only with `?wide`)
 `shore.ts`. Oysters on the flats, dry only at low water; one in three holds a pearl and shows it by a gleam between its lips, the others leave a shell. Sea glass and scallops where the last high water stopped, sea salt dried in pans above it, samphire on the mud, carnelian in nine seams under the chalk (`seams.ts`). Glass and shells are new every day, the rest after two. Ids: `pearl`, `seaglass`, `carnelian`, `shell`, `sea-salt`, `samphire`; each says in its words where it is wanted. All five kinds are picked in `tools/shoretest.mjs`; looked at by day only, not judged, not walked blind. The bench does not know the three gems yet.
+
+## Bug pass, 26 December
+- `tools/losstest.mjs`: saves at every second frame of every taking, 15 of 15. Without the ledger of owed things (`owe` in `fx.ts`) eleven of them lose something.
+- `tools/breaktest.mjs`: twelve deeds, each broken off by Esc, bag, map, build, journal, a second press, the view from above, midnight, being elsewhere and two panels at once, early and late. All 240 pass at 20 frames; harvest, plant, heap and rare also at 60.
+- `tools/monkey.mjs` with `near=` round the garden, mill, hives and grotto, from an empty and from a full old save: no fault of ours but rounding in `cups`, fixed.
+- Blind player seven: rare finds are not seen. Six live, five passed at 2 to 17 m, one taken through its prompt. Next: silhouette, own light and movement, something that points there.
