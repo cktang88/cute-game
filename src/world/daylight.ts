@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import type { Ctx } from '../core/types.ts'
 import { clamp, smooth } from './layout.ts'
 import { atmos } from './atmos.ts'
+import { auroraTonight, uAur, updateAurora } from './aurora.ts'
 import { landAt, WIDE, type LandWeights } from './lands.ts'
 const lw = {} as LandWeights; let bright = 0
 
@@ -66,8 +67,8 @@ export function updateDaylight(ctx: Ctx, dt: number) {
   const night = clamp(h < 12 ? 1 - smooth(4.4, 5.9, h) : smooth(18.9, 20.7, h), 0, 1)
   const golden = clamp(Math.max(smooth(16.6, 18.3, h) * (1 - smooth(19.0, 19.7, h)), smooth(5, 5.7, h) * (1 - smooth(6.6, 8, h)) * 0.8), 0, 1)
   ctx.clock.night = night; ctx.clock.golden = golden
-  day.aurora = (Math.imul(ctx.clock.day + (h < 12 ? -1 : 0) + 3, 2654435761) >>> 0) % 5 === 0 ? smooth(0.75, 1, night) : 0
-  day.shower = (Math.imul(ctx.clock.day + (h < 12 ? -1 : 0) + 3, 2654435761) >>> 0) % 5 === 2 ? 1 : 0
+  { const P = ctx.player?.position, cap = WIDE && P && ctx.space?.id === 'world' ? landAt(P.x, P.z, lw).whitecap : 0; bright += (cap - bright) * (day.jumped ? 1 : Math.min(1, dt * 0.8)); day.aurora = updateAurora(ctx, h, night, dt, bright); atmos[98] = ctx.space?.id === 'world' ? uAur.value[0] * bright : 0; atmos[99] = uAur.value[2] }
+  day.shower = !auroraTonight() && (Math.imul(ctx.clock.day + (h < 12 ? -1 : 0) + 3, 2654435761) >>> 0) % 5 === 2 ? 1 : 0
   const u = ctx.uniforms
   u.uSunDir.value.copy(day.keyDir); u.uSunColor.value.copy(day.key); u.uNight.value = night; u.uGolden.value = golden
   u.uSkyColor.value.copy(day.zenith).lerp(day.horizon, 0.45); u.uGroundColor.value.copy(day.ground); u.uFogColor.value.copy(day.fog)
@@ -88,7 +89,7 @@ export function updateDaylight(ctx: Ctx, dt: number) {
   }
    A[28] = P ? P.x : 0; A[29] = P ? P.y + 0.7 : 0; A[30] = P ? P.z : 0; A[26] = ctx.space?.id === 'world' && !(globalThis as any).__noTint ? 1 : 0; A[27] = A[26] * (1 - night) * (1 - 0.85 * golden); A[31] = P && ctx.space?.id === 'world' ? night : 0
   A[39] = smooth(8.3, 9.6, h) * smooth(16.6, 15, h) // open, clear shade in the middle of the day
-  bright += ((WIDE && P && A[26] ? landAt(P.x, P.z, lw).whitecap : 0) - bright) * (day.jumped ? 1 : Math.min(1, dt * 0.8)); day.exposure *= 1 - bright * (0.45 - 0.20 * night - 0.12 * golden) // the eye narrows on snow
+  day.exposure *= 1 - bright * (0.45 - 0.20 * night - 0.12 * golden) // the eye narrows on snow
   if (WIDE && P && A[26]) { landAt(P.x, P.z, lw); A[97] = lw.elderwood * Math.max(0.45 * golden, smooth(18.7, 19.6, h), smooth(6.4, 5.2, h)) * (1 - 0.35 * night) } else A[97] = 0
   A[16] = 0.075; A[17] = 2; A[18] = 1; A[19] = night
   A[20] -= u.uWind.value.x * dt * 0.022; A[21] -= u.uWind.value.y * dt * 0.022; A[22] = 0.0082; A[23] = 0.49 - 0.015 * smooth(9.8, 11.5, h) * smooth(16, 14, h)
