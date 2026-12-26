@@ -18,10 +18,23 @@ const CARRY = (sh: { vertexShader: string }) => { sh.vertexShader = sh.vertexSha
 const RELIEF = `{ // broad faces are chased all over, fine wire is left polished
         float px = max(length(dFdx(vObj)), length(dFdy(vObj))), bend = length(fwidth(vOn)) / max(px, 1e-5); jwBroad = (1.-smoothstep(12., 30., bend)) * (1.-smoothstep(.007, .02, px)) * (1.-vPlain); jwRelief = 1.;
         if (jwBroad > .01) { float h0 = chase(vObj), e = .0012; vec3 g = vec3(chase(vObj+vec3(e,0,0)), chase(vObj+vec3(0,e,0)), chase(vObj+vec3(0,0,e))) - h0; vec3 gv = normalMatrix*(g/e); gv -= normal*dot(gv, normal); gv *= .024*jwBroad; normal = normalize(normal - gv*min(1., .8/max(length(gv),1e-4))); jwRelief = mix(1., h0, jwBroad); } }`
+/** Straw: broad faces are plaited, over one and under one; stems are left as they grew. In the shade it stays straw and does not go blue. */
+const PLAIT = (sh: { vertexShader: string; fragmentShader: string }) => { CARRY(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform mat3 normalMatrix; varying float vPlain; varying vec3 vObj, vOn; float jwBroad;
+      vec3 plait(vec3 o){ vec3 n = abs(vOn); vec2 p = (n.y > n.x && n.y > n.z ? o.xz : n.x > n.z ? o.zy : o.xy) * 24.; p = vec2(p.x+p.y, p.x-p.y)*.7071; vec2 c = floor(p), d = fract(p)-.5; float over = mod(c.x+c.y, 2.); if (over > .5) d = d.yx; float strand = over > .5 ? c.x : c.y + 37.;
+        return vec3(sqrt(max(0., 1.-4.3*d.y*d.y)) * (.5+.5*cos(d.x*3.0)), fract(sin(strand*12.99)*43758.5), d.y); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+      { float px = max(length(dFdx(vObj)), length(dFdy(vObj))), bend = length(fwidth(vOn)) / max(px, 1e-5); jwBroad = (1.-smoothstep(12., 30., bend)) * (1.-vPlain);
+        if (jwBroad > .01) { vec3 w = plait(vObj); float near = 1.-smoothstep(.009, .022, px); vec3 tone = mix(vec3(.94,.86,.66), vec3(1.12,1.02,.80), w.y) * (1.+.10*sin(w.z*40.)*near); diffuseColor.rgb *= mix(vec3(1.), tone * mix(vec3(.80), mix(vec3(.20,.13,.08), vec3(1.08), smoothstep(.05,.7,w.x)), near), jwBroad); } }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (jwBroad > .01) { float px = max(length(dFdx(vObj)), length(dFdy(vObj))), h0 = plait(vObj).x, e = .002; vec3 g = vec3(plait(vObj+vec3(e,0,0)).x, plait(vObj+vec3(0,e,0)).x, plait(vObj+vec3(0,0,e)).x) - h0; vec3 gv = normalMatrix*(g/e); gv -= normal*dot(gv, normal); gv *= .014*jwBroad*(1.-smoothstep(.009,.022,px)); normal = normalize(normal - gv*min(1., .9/max(length(gv),1e-4))); }`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      { vec3 L = vec3(.3,.6,.1); float y = dot(reflectedLight.indirectDiffuse, L); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, diffuseColor.rgb * vec3(1.08,1.,.86) * y / max(.02, dot(diffuseColor.rgb, L)), .7); }`) }
 export function metalMaterial(m: Metal, q: number, f: Finish = 'bright') {
   const old = f === 'old' && m !== 'grass', k = m + (m === 'grass' ? '' : q) + (old ? 'old' : ''); let r = mats.get(k); if (r) return r
   r = m === 'grass' ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 })
     : new THREE.MeshStandardMaterial({ vertexColors: true, color: old ? m === 'gold' ? '#dc9b42' : '#969da8' : m === 'gold' ? '#f3b25a' : '#a2abbc', metalness: 1, roughness: old ? 0.44 - q * 0.04 : [0.24, 0.13, 0.07][q], envMap: studioEnv() })
+  if (m === 'grass') { r.onBeforeCompile = PLAIT; r.customProgramCacheKey = () => 'jw-straw' }
   if (m !== 'grass') r.onBeforeCompile = sh => {
     // metal is nothing but what it reflects, so it reads the studio itself, sharp, and not the small blurred copy
     sh.uniforms.uStudio = { value: studioEnv() }
@@ -78,7 +91,7 @@ export function jewelTick() {
 /** Lights metal and stones as if at noon for one render elsewhere (the bench). Returns the undo. */
 export function jewelLightOverride(v: number) { const a = jewelLight.value, was = jewelFine.value, set = (x: number) => { jewelLight.value = x; for (const [k, m] of mats) if (k !== 'grass') m.envMapIntensity = (amp(k) < 0.5 ? amp(k) * 1.1 : 1.05) * x }; set(v); jewelFine.value = 1; return () => { set(a); jewelFine.value = was } }
 // ---------------------------------------------------------------- smithing
-export const GRASS = ['#9db05a', '#b9c06a', '#c9bd78', '#7f9a4a'], WOOD = ['#d2c0a4', '#b9a689', '#e2d6bd']
+export const GRASS = ['#9db05a', '#b9c06a', '#c9bd78', '#7f9a4a'], WOOD = ['#d9c190', '#bfa277', '#e6d5ac']
 export type Stone = { g: Gem; cut: Cut }
 /** Kingfisher blue: teal at the root, deep sky at the tip, a little uneven like real enamel. */
 const BLUE = ['#0a5f8f', '#0f86b4', '#123f9c'].map(c => new THREE.Color(c))
