@@ -123,3 +123,11 @@ export function stageModel(id: string, stage: number, variant = 0, lod: 0 | 1 | 
   if (s.pos.length) { out.push({ parts: part(s), m: I }); out[out.length - 1].parts[0].geo.name = key } sc.set(key, out); return out
 }
 export { goldMat }
+
+const labels = new Map<string, StagePart[]>()
+/** A round label on a peg with what this is going to be, so that a bed of sprouts can be read. */
+export function labelParts(id: string): StagePart[] {
+  const b = baseId(id); let r = labels.get(b); if (r) return r; const s = new Sculpt(0.7)
+  s.tube([[0, -0.06, 0], [0, 0.12, 0]], 0.018, C('#a97c4c'), { nu: 6, nv: 3 }); s.ball(0.15, () => C('#fff6e2'), { nu: 20, nv: 8, m: at(0, 0.13, 0, 0, 0, 0, [1, 0.1, 1]), s: [0.2, 0.1, 0, 0] }); s.ball(0.16, () => C('#c79a62'), { nu: 20, nv: 8, m: at(0, 0.122, 0, 0, 0, 0, [1, 0.09, 1]), s: [0.2, 0.1, 0, 0] })
+  r = [{ m: new THREE.Matrix4(), parts: [{ geo: s.geometry(), mat: plantMat }] }, { parts: itemParts(b, 2), m: at(0, 0.165, 0.045, -1.15, 0, 0, 0.23) }]; labels.set(b, r); return r
+}

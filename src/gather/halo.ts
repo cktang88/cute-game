@@ -23,7 +23,7 @@ const S = 6, sm = new THREE.ShaderMaterial({
   name: 'shaft', transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uNight: U.uNight, uTime: U.uTime },
   vertexShader: `attribute vec4 aAt, aTint; varying vec2 vU; varying vec3 vC; varying float vK, vS; uniform float uNight;
   void main(){ vU = uv; vS = aAt.x * 7.1; vec3 b = aAt.xyz, to = cameraPosition - b; float d = length(to.xz); vec2 side = normalize(vec2(to.z, -to.x)); float h = uv.y * 8.5; vec3 p = b + vec3(side.x, 0., side.y) * position.x * (aAt.w + h * 0.07) + vec3(0.13 * h, h - 0.15, 0.05 * h);
-  vC = aTint.xyz; vK = smoothstep(3., 13., d) * (1. - smoothstep(48., 66., d)) * mix(1.7, 0.75, uNight); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+  vC = aTint.xyz; vK = smoothstep(3., 13., d) * (1. - smoothstep(48., 66., d)) * mix(2.5, 1., uNight); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
   fragmentShader: `varying vec2 vU; varying vec3 vC; varying float vK, vS; uniform float uTime;
   float H(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   void main(){ float x = abs(vU.x * 2. - 1.), e = 1. - x * x; e *= e; float up = smoothstep(0., .02, vU.y) * mix(.45, 1., smoothstep(.1, .24, vU.y)) * pow(1. - vU.y, 1.15);
