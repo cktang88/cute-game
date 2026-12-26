@@ -27,7 +27,7 @@ let body: '' | 'all' | 'L' | 'R' = ''
 /** the neck a necklace is being made for */ let line: Line | undefined
 export function buildWorn(p: Piece, part: 'all' | 'L' | 'R' = 'all', round?: Line) { body = part; line = round; try { const s = forge(p), o = s.done(p.quality, true); if (p.design && p.form === 'earrings') o.userData.lobe = s.lobe.toArray(); return o } finally { line = undefined; body = '' } }
 /** Silk that flatters each stone. */
-const THREAD: Record<Gem, string> = { quartz: '#2c7f78', amber: '#8a1f2b', amethyst: '#c79a2c', aquamarine: '#c8382f', emerald: '#c8262d', moonstone: '#28508f', sunopal: '#1f6f73', jade: '#c1272d', pearl: '#2b3a55', seaglass: '#c8382f', carnelian: '#1f6f73' }
+const THREAD: Record<Gem, string> = { quartz: '#2c7f78', amber: '#8a1f2b', amethyst: '#c79a2c', aquamarine: '#c8382f', emerald: '#c8262d', moonstone: '#28508f', sunopal: '#1f6f73', jade: '#c1272d', pearl: '#2b3a55', seaglass: '#c8382f', carnelian: '#1f6f73', malachite: '#c79a2c' }
 const make = (p: Piece) => forge(p).done(p.quality, !!body)
 /** Every part of a piece, before it is melted together. */
 export function forge(p: Piece) {

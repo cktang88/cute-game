@@ -135,7 +135,7 @@ export const jewelLight = { value: 1 }
 /** 1 where stones are looked at closely: four looks into each point instead of one. */
 export const jewelFine = { value: 0 }
 /** how cloudy a stone is, even when it is cut */
-const MILK: Partial<Record<Gem, number>> = { jade: 0.86, pearl: 0.95, seaglass: 0.8, carnelian: 0.7, moonstone: 0.62, sunopal: 0.3 }
+const MILK: Partial<Record<Gem, number>> = { jade: 0.86, pearl: 0.95, seaglass: 0.8, carnelian: 0.7, malachite: 1, moonstone: 0.62, sunopal: 0.3 }
 const COMMON = /* glsl */`
 uniform vec3 uSunDir, uSunColor; uniform float uLight, uTime; 
 vec3 gemEnv(vec3 d){
@@ -234,6 +234,10 @@ void main(){
   } else if (uKind==6) { // carnelian: an ember, darker where it is thick, with a cloud or two in it
     float cl = .5+.5*sin(vP.x*2.6+sin(vP.z*2.1+vP.y*3.)*1.7+uSeed); vec3 q = vRot*vP; float g = smoothstep(-.7,.9,-q.y*.8+.35*q.x);
     col = mix(vec3(.20,.012,.004), vec3(.86,.13,.018), clamp(.12+g*.42+back*.5+.30*nl,0.,1.)); col *= .84+.24*cl;
+  } else if (uKind==7) { // malachite: bands laid down one round the other, light and dark, about two or three middles
+    vec3 q = vP*1.15 + .16*sin(vP.zxy*3.1+uSeed); float a = length(q-vec3(.55,.2,.35)), b = length(q-vec3(-.6,.1,-.45))*1.12, d = min(a,b), t = d*5.2, i = floor(t), w = fract(t), own = fract(sin(i*12.9+uSeed)*43758.5);
+    float band = mix(own, fract(sin((i+1.)*12.9+uSeed)*43758.5), smoothstep(.72,.98,w)), wrap = clamp((dot(wn,L)+.5)/1.5,0.,1.); vec3 dark = vec3(.004,.085,.045), pale = vec3(.12,.56,.32);
+    col = mix(dark, pale, band*.85+.05); col = mix(col, dark, .75*smoothstep(.10,.0,abs(w-.72))); col *= .32+.85*wrap; F *= .6;
   } else if (uKind==5) { // sea glass: frosted by the tide, lit through its thin edge
     float wrap = clamp((dot(wn,L)+.6)/1.6,0.,1.), pit = .5+.25*sin(vP.x*31.+sin(vP.z*27.)*2.)+.25*sin(vP.z*37.+sin(vP.y*29.)*2.);
     col = mix(uColor*uColor*.55, mix(uColor,vec3(.8,.95,.88),.2), clamp(wrap*.75+back*.5,0.,1.)); col += uColor*pow(1.-c0,1.5)*.22*(.4+wrap); col *= .93+.12*pit; F *= .12;
@@ -256,7 +260,7 @@ void main(){
 const shared = () => ({ uSunDir: uniforms.uSunDir, uSunColor: uniforms.uSunColor, uTime: uniforms.uTime, uLight: jewelLight })
 const TINT: Record<Gem, [string, number, number, number]> = { // colour, ior, density, glow
   quartz: ['#f4a3b8', 1.6, 0.55, 0.9], amethyst: ['#8f55c4', 1.62, 0.56, 0.7], aquamarine: ['#57cfe0', 1.6, 0.5, 0.7], emerald: ['#16b070', 1.62, 0.52, 0.7],
-  jade: ['#5fb98a', 1.6, 0.75, 0.9], amber: ['#e88b1c', 1.55, 0.7, 1], moonstone: ['#cfdcf2', 1.55, 0.25, 1], sunopal: ['#ff9a5c', 1.55, 0.5, 1], pearl: ['#f2e8e4', 1.55, 0.3, 1], seaglass: ['#7fc7b2', 1.52, 0.5, 0.9], carnelian: ['#d2451f', 1.54, 0.7, 1],
+  jade: ['#5fb98a', 1.6, 0.75, 0.9], amber: ['#e88b1c', 1.55, 0.7, 1], moonstone: ['#cfdcf2', 1.55, 0.25, 1], sunopal: ['#ff9a5c', 1.55, 0.5, 1], pearl: ['#f2e8e4', 1.55, 0.3, 1], seaglass: ['#7fc7b2', 1.52, 0.5, 0.9], carnelian: ['#d2451f', 1.54, 0.7, 1], malachite: ['#1f9a6a', 1.6, 0.9, 0.6],
 }
 export function setFacets(m: THREE.ShaderMaterial, fs: Facet[]) { const a = m.uniforms.uF.value as THREE.Vector4[]; fs.forEach((f, i) => a[i].set(f.n.x, f.n.y, f.n.z, f.d)); m.uniforms.uCount.value = fs.length }
 export function gemMaterial(g: Gem, fs: Facet[]) {
@@ -265,7 +269,7 @@ export function gemMaterial(g: Gem, fs: Facet[]) {
   setFacets(m, fs); return m
 }
 const cache = new Map<string, THREE.ShaderMaterial>(), geos = new Map<string, THREE.BufferGeometry>()
-const KIND: Partial<Record<Gem, number>> = { amber: 0, moonstone: 1, sunopal: 2, pearl: 4, seaglass: 5, carnelian: 6 }, POLISH: Partial<Record<Gem, string>> = { jade: '#4fa577', quartz: '#ee8fab', amethyst: '#8d50cf', aquamarine: '#5fc6d6', emerald: '#1c9a62', carnelian: '#a5210a' }
+const KIND: Partial<Record<Gem, number>> = { amber: 0, moonstone: 1, sunopal: 2, pearl: 4, seaglass: 5, carnelian: 6, malachite: 7 }, POLISH: Partial<Record<Gem, string>> = { jade: '#4fa577', quartz: '#ee8fab', amethyst: '#8d50cf', aquamarine: '#5fc6d6', emerald: '#1c9a62', carnelian: '#a5210a', malachite: '#1f9a6a' }
 /** Girdle radius about 1, table up +y. Geometry and material are shared. */
 export function stoneMesh(g: Gem, cut: Cut): THREE.Mesh {
   if (SMOOTH.has(g) && !isRound(cut)) cut = 'dome'; const k = g + cut, fs = isRound(cut) ? null : facetsOf(cut); let m = cache.get(k), geo = geos.get(cut)
