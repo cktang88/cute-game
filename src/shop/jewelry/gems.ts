@@ -165,7 +165,7 @@ vec3 gem(vec3 vP){
   vec3 rd = normalize(vP - vCam), n = normalize(vN), eye = vRot*-rd;
   if (uRough > .01) n = normalize(n + uRough*.55*(vec3(nz(vP*7.),nz(vP*7.+9.),nz(vP*7.+21.))-.5));
   float c0 = max(-dot(rd,n),0.), F = .05 + .6*pow(1.-c0,5.);
-  vec3 sky = gemEnv(vRot*reflect(rd,n)); vec3 col = F * sky / (1. + .3*max(sky.r,sky.b)) * (1.-uRough*.8); // a flat face flashes, but is not painted over
+  vec3 sky = gemEnv(vRot*reflect(rd,n)); vec3 col = F * sky / (1. + 1.1*max(sky.r,sky.b)) * (1.-uRough*.8); // a flat face flashes, but is not painted over
   vec3 r = refract(rd,n,1./uIor), p = vP, T = vec3(1.-F), sig = -log(max(uColor,vec3(.02)))*uDense*1.55, lit = vec3(0.);
   for (int b=0;b<5;b++){
     float t = 1e3; vec3 hn = vec3(0,1,0);
