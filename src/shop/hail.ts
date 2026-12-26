@@ -45,7 +45,7 @@ function point(b: Body): (() => string) | null {
 export function hailTick(dt: number) {
   if (!hail.on) return; if ((slow += dt) < 0.25) return; const d = slow; slow = 0
   if (!lost() || searching()) { if (out && out.busy !== 'talk') done(); return }
-  const p = c.player, b = body('dorrit')
+  const p = c.player, b = body('dorrit'); if (p.carried) { if (out && out.busy !== 'talk') { rest = 8; done() } return } // riding off in something: nobody runs after a wagon
   if (!out) {
     if (rest > 0) { rest -= d; return } if (free()) t += d
     if (c.space.id !== 'world') { if (t > 45 && !knocked && free()) { knocked = true; c.audio.play('step-wood', { pitch: 0.7 }); c.ui.toast('Somebody is knocking at your door, very fast.') } return }

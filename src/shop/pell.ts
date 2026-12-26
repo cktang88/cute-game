@@ -76,7 +76,7 @@ async function talk() {
   } finally { busy = false }
 }
 /** The light has been stopped in its place, and you both look along it. */
-async function look() { busy = true; try { did('pl-look'); await tete(c, b, async say => { for (const q of LOOK) await bit(say, q) }); give(); c.save.write() } finally { busy = false } }
+async function look() { busy = true; try { await tete(c, b, async say => { for (const q of LOOK) await bit(say, q) }); did('pl-look'); give(); c.save.write() } finally { busy = false } }
 
 /** A little after eight, on the seat for two. */
 async function evening() {

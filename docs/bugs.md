@@ -157,8 +157,8 @@ Wagon from all sixteen bells, balloon, hold B and the map, with real keys on an 
 | W1 | The fare is gone, and the ride with it, when the page closes on the way | Ride, reload | 1 | world | fixed: owed until the road is driven |
 | W2 | The same with hold B or "Go there now" on the way | Ride, hold B | 2 | world | fixed: the rest of the fare comes back |
 | W3 | "Where to?" opens over the pause page | Climb in, Esc within half a second | 3 | world | fixed, by reading |
-| W4 | Dorrit's search begins her talk with somebody riding away in the wagon, and hold B is refused because of it | Empty save, ride within the first two minutes | 2 | shop (`hail.ts`: state `sit` is also what a ride reports) | open, told them with a fix |
-| W5 | The openings of the works do not ask either whether you are riding (`quiet()` in `works.ts`) | Read, not seen | 2 | shop | open |
+| W4 | Dorrit's search begins her talk with somebody riding away in the wagon, and hold B is refused because of it | Empty save, ride within the first two minutes | 2 | shop (`hail.ts`: state `sit` is also what a ride reports) | fixed: she waits until you have got out, `play.mjs opening` |
+| W5 | The openings of the works do not ask either whether you are riding (`quiet()` in `works.ts`) | Read, not seen | 2 | shop | fixed for the works, the search for Barnaby and the Evening; by reading |
 
 ## Works, puzzles and the map (explore)
 
@@ -230,3 +230,18 @@ Found by `src/bake/dev/hunt.mjs` (all eighteen bakes with real mouse, keys, both
 | B4 | Somebody buys while the stall's page is open; "Take it back" then gives the goods back as well as the petals, and "Put out another" loses one | Open the page while a customer is thinking, wait for the sale, press it | 1 | shop | open, told; `counted.mjs` fails until then |
 | B5 | An error in the lamps of the house when a big save goes in | `upset.mjs`, `rich.json`, straight into the house | 3 | house | open, told; seen only when the test puts the player in directly, not tried through the door |
 
+## Shop, neighbours and the story
+
+Two saves of older builds (yesterday noon, four days old; midnight, four days old) and empty ones, at 20 and 60 frames. `src/shop/dev/chaos.mjs` misbehaves at random with the real dialogue and panels (`story=1`: works, orders and finds in any order at all); `src/shop/dev/break.mjs` breaks off every scene in seven ways.
+
+| # | What happens | How to repeat it | Bad | Whose | State |
+|---|---|---|---|---|---|
+| S1 | The purse goes below nothing | Nettle's cart, a button pressed again before the cart is drawn anew | 1 | shop | fixed: money leaves the purse in one place only, `chaos.mjs 12` |
+| S2 | A piece is sold and also taken back: one more than there was, and paid for | Have the stall's panel open when a customer buys that very piece, "Take it back" | 1 | shop | fixed: the panel looks again; it is drawn anew when something is sold |
+| S3 | A wish on the board can be paid twice | Two presses on the thing given | 1 | shop | fixed, by reading |
+| S4 | The circlet for Isolde sold or given away: the list says to weave white lavender one has no longer, and not where it comes from | Third order, sell the circlet | 2 | shop | fixed: it goes back to growing one, `play.mjs leads` |
+| S5 | A save from an older build has no place for what came since, or has it as another kind | Load one | 1 | shop | fixed: every part is made whole on loading; never seen to break, found by reading |
+| S7 | The page closed while Pell looks at the turned light: never a slip for it | `?wide`, reload in that talk | 2 | shop | fixed, by reading |
+| S6 | After Osric's visit is broken off as he sits down, the camera stays on his chair | Only by a move out of the house in the first second | 3 | shop | fixed, `break.mjs guest` |
+
+Tried and sound: every scene (the Evening, the dance, Osric at the door, two people meeting; Pell and Hobday with `?wide`) with every key, Esc ten times, midnight, five in the morning, going home, going far away and loading in the middle; the page really closed in the Evening, the dance, the search for Barnaby, a purchase and a customer. The Evening, left before the dance has lasted eight seconds or closed with the page, is held again: as meant.
