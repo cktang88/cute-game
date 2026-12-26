@@ -37,3 +37,12 @@ export const BIT: Record<string, { say: Say[]; ask: Ask[] }> = {
     ['Who lights them?', ['I do not know. I used to think that it was my eyes. Then I cleaned the telescope, and it was not.', 'Every night, all the same. Somebody goes round out there and does it. I find that I put my own lamps out a little later than I need to. In case they are counting, too.'], 10],
     ['Why did you never say anything?', ['One waits to be sure. And after a few years, you see, one is asked why one has not mentioned it before.', 'happy|But now there are two of us. I believe that is what is called a *finding*.'], 10]] },
 }
+
+/** What comes with it, for the bench: a design (jewelry/designs.ts) and the words it is handed over with. Said only to somebody who does not know the design yet. */
+export const GIFT: Record<string, { design: string; say: Say[] }> = {
+  wet: { design: 'lock.fish', say: ['Here. Drew you a fish. For the bench.', 'It\'s the one I didn\'t catch. So I had a good look at it.'] },
+  oven: { design: 'brooch.spray', say: ['Oh, and pet, this is what I put on the top of the pie. Three flowers and a leaf. You could do that in silver, couldn\'t you? Mine always get eaten.'] },
+  jay: { design: 'brooch.fibula', say: ['And since we are being respectable: a drawing, my dear. The oldest pin there is. It has held up the trousers of three empires.', 'You may have it. I have had to rely on it once myself, and I should like somebody to know how it is done.'] },
+  pending: { design: 'brooch.moth', say: ['There is always one moth, at my lamp, while I count. I have drawn it so often that I believe I could do it with my eyes shut.', 'Would you care to have this one? It is from a very clear night.'] },
+  bow: { design: 'brooch.bow', say: ['And here. That\'s how I tie the string on the round, twice about and a bow, I\'ve drawn it on the back of a card.', 'You could make that. In silver. Then there\'d be *one* that never came undone.'] },
+}

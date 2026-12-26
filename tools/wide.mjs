@@ -139,7 +139,8 @@ P.ROADS.forEach((r, ri) => { if (!r.pass) return; const c = P.roadCurves[ri], y 
   near(c, 64, (k, d, s, x, z) => { const h = H[k], yy = lay(y, s), e = Math.max(0, d - 7 - 3 * noise(x * 0.06, z * 0.06)), a = smooth(4, 10, s) * smooth(c.length - 1, c.length - 8, s) * (hyp(x, z) < 250 ? smooth(44, 32, d) : smooth(62, 46, d)), cut = yy + (e * 0.55 + e * e * 0.022) * (0.8 + 0.5 * fbm(x * 0.06, z * 0.06, 3)); H[k] = lerp(h, Math.min(h, Math.max(cut, yy)), a) }) })
 {
   const sum = new Float32Array(NN), wt = new Float32Array(NN), dist = new Float32Array(NN).fill(99), on = new Float32Array(NN)
-  P.ROADS.forEach((r, ri) => { const c = P.roadCurves[ri], y = profile(r, c); near(c, 9.5, (k, d, s) => { const w = 1 / (0.3 + d * d * d * d); sum[k] += lay(y, s) * w; wt[k] += w; dist[k] = Math.min(dist[k], d); on[k] = Math.max(on[k], r.pass ? smooth(1, 6, s) : 1) }) })
+  P.ROADS.forEach((r, ri) => { const c = P.roadCurves[ri], y = profile(r, c); if (r.id === 'salt-red') c.forEach((p, i) => { for (const [x, z, long] of P.HOLLOWS) y[i] -= 0.95 * smooth(long, long * 0.45, hyp(p[0] - x, p[1] - z)) }) // worn down between its banks
+    near(c, 9.5, (k, d, s) => { const w = 1 / (0.3 + d * d * d * d); sum[k] += lay(y, s) * w; wt[k] += w; dist[k] = Math.min(dist[k], d); on[k] = Math.max(on[k], r.pass ? smooth(1, 6, s) : 1) }) })
   for (let k = 0; k < NN; k++) if (wt[k]) { const r = hyp(X(k % n), X(k / n | 0)); H[k] = lerp(H[k], sum[k] / wt[k], (1 - smooth(2.6, 9, dist[k])) * on[k]) }
 }
 { // the way along the cliff foot to the Sea Cave stays as it was laid

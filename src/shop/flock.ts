@@ -45,7 +45,7 @@ function ways() {
 }
 /** Seven o'clock. */
 async function evening() {
-  if (busy || !f) return; busy = true; const un = c.input.lock('fold'), P = c.player; style('.shop-hush .leadline, .shop-hush .mini, .shop-hush .hud-top, .shop-hush .menubar, .shop-hush .hint, .shop-hush .toasts { opacity: 0 !important }'); document.documentElement.classList.add('shop-hush'); let back: (() => void) | null = null
+  if (busy || !f) return; busy = true; const un = c.input.lock('fold'), P = c.player; style('.shop-hush .pl-bar, .shop-hush .leadline, .shop-hush .mini, .shop-hush .hud-top, .shop-hush .menubar, .shop-hush .hint, .shop-hush .toasts { opacity: 0 !important }'); document.documentElement.classList.add('shop-hush'); let back: (() => void) | null = null
   try {
     await fade(true); if (c.clock.hour < 19) c.clock.hour = 19; const tall = c.cam.camera.aspect < 1, [px, pz] = gate(1.1, 1.9), [ux, uz] = gate(2.5, 3.1), toGate = Math.atan2(gate(0.4)[0] - ux, gate(0.4)[1] - uz)
     P.teleport(ux, uz, toGate); back = lend(V(px, pz), Math.atan2(gate(3)[0] - px, gate(3)[1] - pz)); let k = 0
