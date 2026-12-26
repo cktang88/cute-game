@@ -9,7 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 const [a, b] = process.argv.slice(2)
 if (a !== 'serve') { const r = http.request({ port: +a, method: 'POST' }, s => { s.pipe(process.stdout); s.on('end', () => process.exit(0)) }); r.on('error', e => { console.log('no game there: ' + e.message); process.exit(1) }); r.end(b) }
 else {
-  const { open } = await import('./lib.mjs'), g = await open({ w: 1280, h: 720, q: 'low' }), p = g.page; let played = 0; const halts = (process.argv[4] ?? '').split(',').filter(Boolean).map(Number), goals = []; const halted = () => halts.length && played >= halts[0] * 60
+  const { open } = await import('./lib.mjs'), g = await open({ w: 1280, h: 720, q: 'low', params: process.env.PARAMS ?? '' }) /* PARAMS=&wide=all: the wide country, open */, p = g.page; let played = 0; const halts = (process.argv[4] ?? '').split(',').filter(Boolean).map(Number), goals = []; const halted = () => halts.length && played >= halts[0] * 60
   const step = async s => { for (let left = s; left > 0.001; left -= 0.5) await p.evaluate(d => { for (let t = 0; t < d; t += 0.05) __game.step(Math.min(0.05, d - t)) }, Math.min(0.5, left)); played += s }
   const KEY = { esc: 'Escape', space: 'Space', shift: 'Shift', enter: 'Enter', tab: 'Tab', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }, key = k => KEY[k.toLowerCase()] ?? k.toLowerCase()
   const DO = {
