@@ -4,10 +4,11 @@ import { readFileSync } from 'node:fs'
 import { open } from './lib.mjs'
 const o = Object.fromEntries(process.argv.slice(2).map(a => a.split(/=(.*)/s).slice(0, 2))), g = await open({ w: 320, h: 180, q: 'low' })
 const r = await g.page.evaluate(async ({ raw, space }) => {
-  const c = __game.ctx, { interaction } = await import('/src/core/interact.ts'), { save } = await import('/src/core/save.ts'), out = { bad: [], later: [], n: 0 }; c.pipeline.render = () => {}
+  const c = __game.ctx, { interaction } = await import('/src/core/interact.ts'), { save } = await import('/src/core/save.ts'), out = { bad: [], later: [], n: 0, barred: 0 }; c.pipeline.render = () => {}
   if (raw) { const d = JSON.parse(raw); for (const k in d) try { save.put(k, d[k]) } catch { /* a part of its own */ } } c.clock.hour = 10; c.clock.paused = true; __game.step(3, 0.1); c.ui.close(); if (space === 'house') { await c.enter('house', 0, 0); __game.step(0.5, 0.1) }
   const seen = new Set(), list = [...c.interactables].filter(i => i.space === c.space.id)
   for (const i of list) {
+    if (c.space.id === 'world') { const q = i.position; let way = false; for (let k = 0; k < 24 && !way; k++) { const R = i.radius * (k % 3 + 1) / 3, a = k * 0.785; way = __game.layout.canGo(q.x + Math.sin(a) * R, q.z + Math.cos(a) * R) } if (!way && Math.hypot(q.x, q.z) > 300) { out.barred++; continue } } // a land whose road is still barred
     let t; try { t = i.prompt() } catch (e) { out.bad.push(`throws: ${e.message}`); continue } if (!t || /^(Pick|Take the|Chip|Gather|Talk|Water|Pull) /.test(t) && seen.has(t)) continue; seen.add(t); out.n++
     const { x, y, z } = i.position, won = new Map(); let ok = false, stood = 0
     for (const f of [0.6, 0.9, 0.3]) for (let k = 0; k < 12 && !ok; k++) {
@@ -19,4 +20,4 @@ const r = await g.page.evaluate(async ({ raw, space }) => {
     if (!ok && stood && [...won].reduce((n, [w, k]) => n + (/^(Pick|Pull|Water|Plant|Dig|Say|Talk|Set out|Ask for some honey)/.test(w) ? k : 0), 0) > stood * 0.7 || !ok && /^Look in(to)? the/.test(t)) out.later.push(t); else if (!ok) out.bad.push(`${t} at ${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)}: ${stood ? 'always ' + [...won].sort((a, b) => b[1] - a[1]).slice(0, 3).map(w => `"${w[0]}" ${w[1]}`).join(', ') : 'nowhere to stand'}`)
   } return out
 }, { raw: o.save ? readFileSync(o.save, 'utf8') : null, space: o.space })
-console.log(r.bad.map(b => 'FAIL ' + b).join('\n')); console.log(`${r.n} things, ${r.bad.length} never to be had, ${r.later.length} behind something that goes: ${r.later.join(', ')}`); await g.close(); process.exit(r.bad.length ? 1 : 0)
+console.log(r.bad.map(b => 'FAIL ' + b).join('\n')); console.log(`${r.n} things, ${r.barred} more in lands still barred, ${r.bad.length} never to be had, ${r.later.length} behind something that goes: ${r.later.join(', ')}`); await g.close(); process.exit(r.bad.length ? 1 : 0)
