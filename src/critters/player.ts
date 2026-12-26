@@ -67,7 +67,8 @@ export function createPlayer(ctx: Ctx): Player {
   const roomAt = (x: number, z: number) => { const y = floor(x, z, p.y + 0.3); if (!Number.isFinite(y) || Math.abs(y - p.y) > 1.3) return null; c1.set(x, y, z); W.copy(c1); push(W, R * 0.95, near, ctx.space, y, 0.1, 9, c1); return Math.hypot(W.x - x, W.z - z) < 0.03 ? y : null }
   const wayOut = () => {
     refresh(); for (let k = 0; k < 8; k++) if (roomAt(p.x + Math.sin(k * 0.7854) * 0.12, p.z + Math.cos(k * 0.7854) * 0.12) !== null) return false // one can still step aside
-    for (let r = 0.25; r < 2.6; r += 0.15) for (let k = 0; k < 16; k++) { const x = p.x + Math.sin(yaw + k * 0.3927) * r, z = p.z + Math.cos(yaw + k * 0.3927) * r, y = roomAt(x, z); if (y === null) continue; c1.set(x, y, z); small = true; climbFor = 0.3; climbT = 0; c0.copy(p); grounded = true; velocity.set(0, 0, 0); return true }
+    for (let r = 0.25; r < 2.6; r += 0.15) for (let k = 0; k < 16; k++) { const x = p.x + Math.sin(yaw + k * 0.3927) * r, z = p.z + Math.cos(yaw + k * 0.3927) * r, y = roomAt(x, z); if (y === null) continue; let through = false; for (let t = 0.1; t < 1 && !through; t += 0.1) through = !Number.isFinite(ctx.space.groundAt(p.x + (x - p.x) * t, p.z + (z - p.z) * t, p.y + 0.3)); if (through) continue // never through the wall into the next room
+      c1.set(x, y, z); small = true; climbFor = 0.3; climbT = 0; c0.copy(p); grounded = true; velocity.set(0, 0, 0); return true }
     return false
   }
   /** On to a seat: to the front of it, round, and down. */
