@@ -11,11 +11,11 @@ import { fiddle, pod, bell, blade as leaf, dome, frame, frond, head, oval, poppy
 export interface Plant { /** level 0 is close-up geometry, left out on low */ hero?: boolean; lods: { geo: THREE.BufferGeometry; near: number; far: number }[]; radius: number; bend: number; shadow?: { geo: THREE.BufferGeometry; far: number }; /** where its flower is */ mid?: [number, number]; /** a patch too wide for one pick: the same plant in pieces, each drawn and picked by itself */ parts?: { lods: Plant['lods']; mid: [number, number]; count: number }[] }
 const G1 = hex('#9fc24a'), G0 = hex('#3f7d3c'), STEM = hex('#7fa548'), W: V = [1, 1, 1]
 /** Arching ribbon with a folded midrib: fern fronds, strap leaves, reeds. */
-export function ribbon(b: Builder, root: V, yaw: number, len: number, width: number, rise: number, droop: number, seg: number, o: VertexOpt & { c0: V; c1: V }, prof: (t: number) => number, fold = 0.25, tex = false) {
+export function ribbon(b: Builder, root: V, yaw: number, len: number, width: number, rise: number, droop: number, seg: number, o: VertexOpt & { c0: V; c1: V }, prof: (t: number) => number, fold = 0.25, tex = false, base = 0) {
   const cx = Math.cos(yaw), cz = Math.sin(yaw), sx = -cz, sz = cx; let prev = -1
   for (let i = 0; i <= seg; i++) { const t = i / seg, out = len * (t * Math.cos(rise) + droop * 0.25 * t * t), y = len * (t * Math.sin(rise) - droop * t * t * 0.72), w = width * prof(t) / 2, c = mix3(o.c0, o.c1, t), first = b.count
     const tan = norm([cx * (Math.cos(rise) + droop * 0.5 * t), Math.sin(rise) - droop * 1.44 * t, cz * (Math.cos(rise) + droop * 0.5 * t)]), n: V = norm([-cx * tan[1], Math.hypot(tan[0], tan[2]) + 0.35, -cz * tan[1]])
-    for (const m of [-1, 0, 1]) b.v([root[0] + cx * out + sx * w * m, root[1] + y + (m ? w * fold : 0), root[2] + cz * out + sz * w * m], { ...o, n: norm([n[0] - sx * m * fold * 1.3, n[1], n[2] - sz * m * fold * 1.3]), c, ao: 0.42 + 0.58 * Math.min(1, t * 1.7), uv: tex ? [0.5 + m * 0.5, t * 0.985] : [0.5, 0.5], sway: t * t * len * 0.55, flutter: 0.012 * t })
+    for (const m of [-1, 0, 1]) b.v([root[0] + cx * out + sx * w * m, root[1] + y + (m ? w * fold : 0), root[2] + cz * out + sz * w * m], { ...o, n: norm([n[0] - sx * m * fold * 1.3, n[1], n[2] - sz * m * fold * 1.3]), c, ao: 0.42 + 0.58 * Math.min(1, t * 1.7), uv: tex ? [0.5 + m * 0.5, t * 0.985] : [0.5, 0.5], sway: base + t * t * len * 0.55, flutter: 0.012 * t })
     if (prev >= 0) for (const k of [0, 1]) b.quad(prev + k, prev + k + 1, first + k + 1, first + k)
     prev = first }
 }
