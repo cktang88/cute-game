@@ -1,6 +1,7 @@
 // Lighting the lanes: glass from the grotto, fireflies from the hollow, and then a walk. Each lamp you pass takes one.
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
+import { dev } from '../../core/dev.ts'
 import { valley } from '../../core/valley.ts'
 import { heightAt, pathDist } from '../../world/layout.ts'
 import { clearGround } from '../../world/flora/api.ts'
@@ -22,7 +23,7 @@ export function lampwork(ctx: Ctx) {
   // ---- a box of lamp glass, packed in straw, at the singing crystals
   const g = new Place(ctx, 'lampglass', gx, gz, 8301, 120), Gy = g.h(0, 0); clearGround(gx, gz, 1)
   { const b = g.b; b.push(0, Gy, 0, .5); for (const [x, z, r, w] of [[0, .27, 0, .8], [0, -.27, 0, .8], [.4, 0, 1.5708, .54], [-.4, 0, 1.5708, .54]] as const) for (const y of [.09, .24]) { b.use('wood', '#a87f55', { v: .1 }); b.box(w, .13, .035, x, y, z, r) } b.use('wood', '#6b4d35'); b.box(.8, .03, .54, 0, .03, 0); for (let i = 0; i < 60; i++) { b.use('thatch', '#e0bc62', { v: .14 }); const x = (b.r() - .5) * .7, z = (b.r() - .5) * .44; b.beam([x, .24, z], [x + (b.r() - .5) * .4, .3 + b.r() * .08, z + (b.r() - .5) * .3], .018, .018) } b.pop() }
-  const box = part(g, 8302, q => { const b = q.b; b.push(0, Gy, 0, .5); for (let i = 0; i < 6; i++) { b.use('glow', '#ffd9a0', { em: .1, v: .05 }); b.push((i % 3 - 1) * .24, .24, (i > 2 ? 1 : -1) * .12, i, .12); b.lathe([[0, .01], [.075, .01], [.1, .26], [0, .265]], 0, 0, 0, 6); b.pop() } b.pop() })
+  const box = part(g, 8302, q => { const b = q.b; b.push(0, Gy, 0, .5); for (let i = 0; i < 6; i++) { b.use('plain', '#cfe3e6', { rough: .08, em: .08, v: .05 }); b.push((i % 3 - 1) * .24, .24, (i > 2 ? 1 : -1) * .12, i, .12); b.lathe([[0, .01], [.075, .01], [.1, .26], [0, .265]], 0, 0, 0, 6); b.pop() } b.pop() })
   g.solid(0, 0, .42)
   const glass = g.use(0, Gy + .4, 0, 1.7, () => has('glass') || whole() ? null : found.has('grotto') ? 'Take the box of lamp glass' : 'Look into the box', () => {
     if (!found.has('grotto')) { ctx.ui.toast('Lamp glass, packed in straw. Every piece has gone dull, as if it were holding its breath. It wants to hear the right notes first.', { kind: 'info' }); return }
@@ -68,6 +69,7 @@ export function lampwork(ctx: Ctx) {
   site({ id: 'lampglass', lead: 'lamps', x: gx, z: gz, r: 6, from: () => V(gx + 1.6, Gy + 1.9, gz + 2.2), to: () => V(gx, Gy + .2, gz), done: () => has('glass') || whole() || !found.has('grotto'), key: () => +has('glass'), parts: [use(glass, () => found.has('grotto'), 'The box by the crystals holds the glass for the lamps. Pick it up.', () => box.grp)] })
   site({ id: 'lampjar', lead: 'lamps', x: jx, z: jz, r: 6, from: () => V(jx + 1.6, Hy + 1.9, jz + 2.2), to: () => V(jx, Hy + .5, jz), done: () => has('flies') || whole() || !found.has('frogs') || !eve(), key: () => +has('flies'), parts: [use(jar, () => found.has('frogs') && eve(), 'There is a jar on the stump. Hold it out, and the fireflies come to you.', () => still)] })
   function settle() { for (const q of posts) { const v = whole() || q.lane && lanes[q.lane].lit || found.has(at(q)) ? 1 : 0; if (q.lamp.on !== v) setPost(q, v) } }
+  dev({ group: 'Valley', label: 'The lamps, by hand', find: 'lanes fireflies jar glass night', state: () => whole() ? 'all lit' : `${has('glass') ? 'glass, ' : ''}${has('flies') ? 'fireflies, ' : ''}${IDS.map(i => `${i} ${lanes[i].done} of ${lanes[i].of}`).join(', ')}`, actions: { 'To the glass': c => { found.add('grotto'); c.player.teleport(gx + 1.1, gz + .5, -2) }, 'To the jar': c => { found.add('frogs'); c.clock.hour = 20; c.player.teleport(jx + 1.1, jz + .5, -2) }, 'Glass and fireflies': c => { T['lm-glass'] = T['lm-flies'] = 1; box.show(false); still.visible = false; c.clock.hour = 20.5; c.player.teleport(-8, 76, 1.2) }, 'Light one lane': () => { const id = IDS.find(i => !lanes[i].lit); if (id) for (const q of posts) if (q.lane === id && dark(q)) light(q) }, 'From the start': () => { valley.undo('lamps'); forget('lm-') } } })
   let was = false
   valley.watch('lamps', (on, fresh) => {
     if (was && !on) forget('lm-'); was = on; count(); box.show(!on && !has('glass')); still.visible = !on && !has('flies')

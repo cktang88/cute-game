@@ -80,7 +80,7 @@ export function flowerBox(p: Place, x: number, y: number, z: number, w: number, 
 /** Panelled or planked door with a rounded head; sill at y. */
 export function door(p: Place, x: number, y: number, w: number, h: number, col: string, o: { round?: boolean; stone?: readonly string[]; glass?: boolean; /** build the leaf in here instead, its hinge at the origin, so that it can swing */ leaf?: Batch } = {}) {
   const b = p.b, r = w / 2; b.push(x, y, 0); const sh = h - r
-  if (o.leaf) b.use('glow', '#8a5a30', { v: 0, em: .12 }); else b.use('wood', '#2d2520', { v: 0 }); b.box(w + .1, h - .1, .06, 0, h / 2 - .05, -.02)
+  if (o.leaf) b.use('plain', '#3b2517', { v: 0, rough: 1 }); else b.use('wood', '#2d2520', { v: 0 }); b.box(w + .1, h - .1, .06, 0, h / 2 - .05, -.02)
   { const frame = b; { const b = o.leaf ?? frame; if (o.leaf) b.push(r, 0, 0)
   const n = Math.round(w / .19); for (let i = 0; i < n; i++) { const X = -r + (i + .5) * w / n, top = sh + Math.sqrt(Math.max(0, r * r - X * X)); b.use('wood', col, { v: .07, moss: .03 }); b.box(w / n - .012, top - .03, .07, X, top / 2, .03, 0, 0, 0, .014) }
   b.use('metal', '#34363c'); for (const q of [.2, .72]) { b.box(w * .74, .06, .025, -w * .1, sh * q + .1, .075); b.ball(.05, w * .28, sh * q + .1, .08, 1, 1) }
