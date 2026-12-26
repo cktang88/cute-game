@@ -105,7 +105,7 @@ function shelves(s: Sculpt, v: number) {
   s.ball(0.12, C('#7a4c2c'), { nu: 14, nv: 8, m: at(...lean(0.82), 0, 0, 0, [1, 0.5, 1]), s: [0.1, 0, 0, 0] })
   for (let i = 0; i < 7; i++) { const k = hash1(i + w * 13), y = 0.14 + i * 0.105, a = (i % 2 ? 0.75 : -0.6) + (k - 0.5) * 0.7, c = lean(y), r = R(y) * 0.72, big = v >= BARE ? 0.05 : (0.3 - i * 0.022) * (0.85 + 0.3 * k); if (v < BARE || i % 2) bracket(s, at(c[0] + Math.sin(a) * r, y, c[2] + Math.cos(a) * r, -0.1, a, (k - 0.5) * 0.24), big, i + w) }
 }
-/** Rotten wood with small blue caps crowding out of every crack. They have their own light (halo.ts, at night). */
+/** Old wood with small blue caps crowding out of every crack. They have their own light (halo.ts, at night). */
 function foxfire(s: Sculpt, v: number, bit = false) {
   const w = v % BARE, L = bit ? 0.34 : 0.62, r0 = bit ? 0.13 : 0.2, mid = (t: number): P3 => [(t * 2 - 1) * L, 0.12 + 0.05 * Math.sin(t * 5 + w), 0.06 * Math.sin(t * 7 + w)]
   s.tube(Array.from({ length: 9 }, (_, i) => mid(i / 8)), t => r0 * (1 - 0.25 * t) * (1 + 0.08 * Math.sin(t * 19 + w)) * Math.min(1, (1.012 - t) * 45, (t + 0.012) * 45), (u, t) => mix(mix(C('#2a2430'), C('#7a6a66'), Math.abs(Math.sin(u * 26 + 4 * n3(t * 8, u * 4, w)))), C('#2f9fae'), ss(0.55, 0.8, n3(t * 9, u * 5, w + 3)) * 0.8), { nu: 26, nv: 34, s: [0.15, 0, 0, 0] })
