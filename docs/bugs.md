@@ -31,7 +31,7 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | 5 | The letter sends you to bed with plants still dry | Plant four, water one | 2 | gather | fixed: it counts them |
 | 6 | The Saltings' finds (oysters, glass, salt, samphire, carnelian) are gone since the country grew | ?wide, walk the flats | 2 | gather | fixed: they are sought along the coast wherever it lies, and never under what others built, `tools/shoretest.mjs` |
 | 7 | Standing by a crystal the key picks up driftwood or reeds | An aquamarine on the lake shore | 2 | gather | fixed: a crystal comes first |
-| 8 | Rare finds are passed at 2 to 17 m without being seen | A walk with raised luck | 3 | gather | changed: light, hummock, wings that fetch you; a new player is walking |
+| 8 | Rare finds are passed at 2 to 17 m without being seen | A walk with raised luck | 3 | gather | fixed: light, hummock, wings that fetch you; player ten took four of the six they came near, all by eye |
 | 9 | E picks flowers when you walk up to somebody who stands among them | Isolde at half past ten, from 3 m | 2 | gather | fixed: with a person a few steps in front of you the meadow is silent |
 
 ## Sound
@@ -90,6 +90,7 @@ Found by `tools/wander.mjs`, which plays at random with real keys and a real mou
 | M16 | Landing on furniture, the hero is eased off it for half a second and may face the other way | Jump on to a chair in the house | 3 | critters | open, small |
 | M17 | In the first 20 seconds the picture stands still whenever a neighbour of a new kind appears, up to 1.4 s at a time | Load on a slow computer, look at the village | 1 | critters | fixed: bodies are built by a worker from the start, `tools/bodies.mjs` |
 | M18 | At Glimmer Grotto the hero walks into the great outer stones and is gone from the picture | Walk round the outside, about x -132 z -143 | 1 | explore, `src/explore/places/stone.ts` | fixed: the outer stones are solid; in `tools/seen.mjs grotto` 2 of 30 views stay hidden, both in a pocket between the stones that nobody got into from 36 sides, and one gets out of |
+| M19 | A yellowish hard-edged slab, faintly see-through, hangs among the trunks in the wood at night | Hushwood, 22:30, a drifting leaf 0.25 m from the camera, for example camera (-134.2, 7.8, 30.7) | 2 | explore, `src/explore/fx.ts:53` (the drifting petals) | open: the leaves are bare four-cornered cards and nothing keeps them off the lens. Tried in the running game: shrinking them between 2.8 and 1.4 m, as flora's `particles.ts` does, takes the slab away |
 ## Interface
 
 Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).
@@ -255,7 +256,10 @@ Found by `src/bake/dev/hunt.mjs` (all eighteen bakes with real mouse, keys, both
 | B2 | Enter does nothing while baking; the button wants Tab first | Knead with Space, press Enter | 2 | baking | fixed in the kitchen, `hunt.mjs all keys`; the cafe's own counter told |
 | B3 | The baking page jumps to the top when one chooses how many | Scroll down, press 2 | 2 | baking | fixed, `upset.mjs`; the keyboard keeps its button too |
 | B4 | Somebody buys while the stall's page is open; "Take it back" then gives the goods back as well as the petals, and "Put out another" loses one | Open the page while a customer is thinking, wait for the sale, press it | 1 | shop | fixed in dbba78b, the same fault as S2; `counted.mjs` passes |
-| B5 | An error in the lamps of the house when a big save goes in | `upset.mjs`, `rich.json`, straight into the house | 3 | house | open, told; seen only when the test puts the player in directly, not tried through the door |
+| B5 | An error in the lamps of the house when a big save goes in | `upset.mjs`, `rich.json`, straight into the house | 3 | house | fixed by the tester (T10); `upset.mjs` goes through with every save |
+| B6 | The baking page jumps to the top again after a press, since its list scrolls itself | Scroll down, choose how many | 2 | baking | fixed, `upset.mjs` looks at whichever of the two scrolls |
+| B7 | The first letter about baking can come on the third day | Meet somebody on day 1, sleep, read the post | 3 | baking | fixed: on the second morning, with the late post |
+| B8 | A bake whose cuts cross has no picture in the bag | Soda bread | 2 | baking | fixed: one normal of length nothing |
 
 ## Shop, neighbours and the story
 
