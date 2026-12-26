@@ -9,7 +9,7 @@
  */
 import type { Emitter } from './events.ts'
 import type { SaveApi } from './types.ts'
-export interface Spot { x: number; z: number; /** metres: a search area rather than a point */ r?: number; /** another space than the valley, e.g. 'house' */ space?: string }
+export interface Spot { x: number; z: number; /** its height, where that is the question: on the bridge, not under it */ y?: number; /** metres: a search area rather than a point */ r?: number; /** another space than the valley, e.g. 'house' */ space?: string }
 export interface Step { /** plain and short, a verb first: 'Clear the branches out of the race' */ text: string; done: boolean; /** '2 of 3' */ count?: string; at?: Spot | null; /** out of reach for now, and what is missing, with a way to come by it: '75 petals short. The stall, a notice, or Fennimore.' Such a lead is not picked for the player, and steps down when it gets so; empty once it can be done */ short?: string }
 export type LeadStatus = 'hidden' | 'new' | 'open' | 'done'
 export interface LeadDef {
