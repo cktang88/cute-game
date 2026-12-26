@@ -78,7 +78,7 @@ async function talk() {
   if (busy || talking() || !b.rig) return; if (has('hb-told') && !has('hb-found')) { await arrive(); return } busy = true
   try {
     if (!has('hb-met')) {
-      const back = woke(); await tete(c, b, async say => { for (const q of (back ? MEET_AFTER : MEET)(c.clock.hour)) await bit(say, q); if (back) for (const q of DONE.slice(1)) await bit(say, q) }); did('hb-met'); registerPerson({ ...HOBDAY }); leads.read('elderwood'); leads.follow('elderwood'); if (back) { for (const k of KEYS) T['hb-' + k] = Math.max(2, seen(k)); did('hb-box'); did('hb-done'); give(); sheet?.() }
+      const back = woke(); await tete(c, b, async say => { for (const q of (back ? MEET_AFTER : MEET)(c.clock.hour)) await bit(say, q); if (back) for (const q of DONE.slice(1)) await bit(say, q) }); did('hb-met'); registerPerson({ ...HOBDAY }); leads.read('elderwood'); leads.propose('elderwood', true); if (back) { for (const k of KEYS) T['hb-' + k] = Math.max(2, seen(k)); did('hb-box'); did('hb-done'); give(); sheet?.() }
     } else if (KEYS.some(k => seen(k) === 1)) {
       await tete(c, b, async say => { for (const k of KEYS) if (seen(k) === 1) { const w = WHITES[k], i = await say([w.ask], w.two.map(a => a[0])); T['hb-' + k] = 2 + i; sheet?.(); void b.rig?.act('place'); await say(w.two[i][1]) } if (drawn() < 3) await say([NEXT.white(COUNT[3 - drawn()], '')]); else if (!has('hb-box') && !woke()) await bit(say, BOXED) }); if (drawn() === 3 && !has('hb-box')) { did('hb-box'); give() }
     } else if (woke() && !has('hb-done')) { await tete(c, b, async say => { for (const q of DONE) await bit(say, q) }); did('hb-done'); did('hb-box'); for (const k of KEYS) T['hb-' + k] = Math.max(2, seen(k)); give(); sheet?.() }

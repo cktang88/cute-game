@@ -70,7 +70,7 @@ async function talk() {
   if (busy || talking() || !b.rig) return; busy = true; const extra = pellSays.map(f => f()).find(Boolean)
   try {
     if (!has('pl-met')) {
-      const back = woke(); void b.rig.act('wave'); await tete(c, b, async say => { for (const q of (back ? MEET_AFTER : MEET)(c.clock.hour)) await bit(say, q) }); did('pl-met'); known(); leads.read('saltings'); leads.follow('saltings'); if (back) { give(); did('pl-look') }
+      const back = woke(); void b.rig.act('wave'); await tete(c, b, async say => { for (const q of (back ? MEET_AFTER : MEET)(c.clock.hour)) await bit(say, q) }); did('pl-met'); known(); leads.read('saltings'); leads.propose('saltings', true); if (back) { give(); did('pl-look') }
       if (!turned()) { await fade(true); put(up, inland); await fade(false) }
     } else if (extra && !(woke() && !has('pl-answer') && (c.clock.hour >= 17 || c.clock.hour < 5))) { await tete(c, b, extra)
     } else if (woke() && !has('pl-answer')) {

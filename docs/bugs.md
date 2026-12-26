@@ -130,6 +130,7 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U31 | What one follows changes by itself on walking into another place | Follow the waterwheel, pass the chess table | 2 | ui, third fresh player | fixed: a place only proposes its job, never over a choice, something begun, or the story (`leads.propose`, tested) |
 | U32 | "Hold Hold to build a bed" | Stand at an unbuilt bed with the petals | 3 | ui, third fresh player | fixed |
 | U33 | A notice half hidden behind an open panel | Hand in at the notice board | 3 | ui, third fresh player | fixed: it waits until the panel closes |
+| U34 | The task one follows changes by itself: short of supplies, meeting Pell or Hobday, the evening search, a neighbour's hint, the workbox stepping aside, a job gone for an hour, reeling in one's own kite, walking into a place | Choose a task, then a day of play | 1 | ui, found by baking's and the third fresh player | fixed in `leads.ts`: the chosen one stays until done or another is picked; scenes and places only `propose`; `tools/followtest.mjs`, five days of play (the build before fails four of the five) |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
