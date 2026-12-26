@@ -98,7 +98,7 @@ export function createCamera(ctx: Ctx): Cam {
     eyeT = Math.min(1, eyeT + dt / 3.4); const s = 1 - eyeT * eyeT * eyeT * (eyeT * (eyeT * 6 - 15) + 10); yaw += (api.yaw - yaw) * (1 - Math.exp(-dt * 40)); pitch += (api.pitch - pitch) * (1 - Math.exp(-dt * 40)); room = dist = api.distance + distBy * s; at.copy(e.at).addScaledVector(eyeBy, s); aim(yaw, pitch + pitchBy * s); pos.copy(at).addScaledVector(D, room)
     const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.3 - pos.y; liftV += (5 * (Math.max(0, g) - eyeLift) - 4.5 * liftV) * Math.min(dt, 0.05); eyeLift += liftV * dt; pos.y += eyeLift; T.copy(at); rot.setFromRotationMatrix(M.lookAt(pos, T, UP)); if (first) eyeQ.copy(rot).invert().premultiply(camera.quaternion) /* the way it looked a moment ago, given up slowly */; if (first) outV.set(0, 0, 0); else if (dt > 1e-5) outV.subVectors(pos, camera.position).divideScalar(dt).clampLength(0, 5); camera.position.copy(pos); camera.quaternion.copy(rot); if (s > 0) { QT.identity().slerp(eyeQ, s); camera.quaternion.premultiply(QT); W0.set(0, 0, -1).applyQuaternion(camera.quaternion).add(pos); camera.quaternion.setFromRotationMatrix(M.lookAt(pos, W0, UP)) } if (Math.abs(camera.fov - settings.fov) > 0.01) { camera.fov = settings.fov; camera.updateProjectionMatrix() } camera.updateMatrixWorld(); ctx.player.object.visible = true; fresh = false; setVeil(ctx.space, camera, ctx.player.position, ctx.player.look.size, false) /* in a boat or a basket: no hole in its side */
   }
-  let skirtX = 0, skirtZ = 0, /** how far the view indoors looks down, and the hand's own part a frame ago */ tip = 0, pitch0 = 0
+  let skirtX = 0, skirtZ = 0, /** how far the view indoors looks down, and the hand's own part a frame ago */ tip = 0, pitch0 = 0, /** the picture was somebody else's, and the controls too */ scene = false
   const api: Cam = {
     camera, yaw: 0, pitch: 0.26, distance: 4.6,
     focus(n) { asked = n }, get framed() { return given && !!asked }, snap() { fresh = true }, kick(v) { dip.kick(-v) },
@@ -110,6 +110,8 @@ export function createCamera(ctx: Ctx): Cam {
       // and it lets go of whoever has the controls and walks off, or looks about: nobody should leave their own picture, and one can always look
       if (given && asked && !ctx.input.locked && !ctx.ui.openPanel && !p.carried && (speed > 1.8 || gl || shy > 0)) waved = asked; if (waved && waved === asked) given = false; else waved = null
       const f = given ? asked : null
+      // a talk or a scene is over: one cut, to behind the hero, and then nothing moves. Whoever has set the view for themselves (snap) keeps theirs
+      if (f) { if (!free) scene = true } else if (scene) { scene = false; if (steady && !fresh && !p.carried && k > 0.5) { api.yaw = yaw = p.yaw + Math.PI; api.pitch = 0.26; k = 0; had = false; goal = null; fresh = true } }
       { const m = tending ? 1 : 0, x = p.position.x, z = p.position.z, was = tending; tending = ctx.space.id === 'world' && !gl && !p.carried && x > TEND.x0 - m && x < TEND.x1 + m && z > TEND.z0 - m && z < TEND.z1 + m
         if (tending && !was && tend < 0.01) tendBy = Math.max(0, TEND.pitch - api.pitch); tend = fresh ? +tending : cl(tend + (tending ? dt : -dt) / TEND.over, 0, 1) }
       const tk = tend * tend * (3 - 2 * tend)
