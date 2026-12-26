@@ -10,8 +10,8 @@ const LIKES: Record<string, Likes> = {
   fennimore: { bread: -0.1, bake: 0.35, taste: { flowery: 0.2 }, most: ['fig', 'quince'] },
   dorrit: { bread: 0.3, bake: 0.2, tone: { p: 0.15 }, taste: { sweet: 0.1 }, most: ['raspberry', 'shrimptoast'] },
   marlow: { bread: 0.35, bake: 0.05, tone: { d: 0.15 }, taste: { sharp: 0.1 }, most: ['country', 'gooseberry', 'shrimptoast'] },
-  barnaby: { bread: 0.05, bake: 0.3, tone: { p: 0.15, d: -0.2 }, taste: { flowery: 0.25 }, most: ['elderberry', 'cherry'] },
-  isolde: { bread: -0.05, bake: 0.25, tone: { d: -0.2 }, taste: { flowery: 0.3, dark: 0.1 }, most: ['apricot', 'fig'] },
+  barnaby: { bread: 0.05, bake: 0.3, tone: { p: 0.15, d: -0.2 }, taste: { flowery: 0.25 }, most: ['sponge', 'elderberry', 'cherry'] },
+  isolde: { bread: -0.05, bake: 0.25, tone: { d: -0.2 }, taste: { flowery: 0.3, dark: 0.1 }, most: ['crown', 'apricot', 'fig'] },
   sable: { bread: 0.2, bake: 0.1, tone: { p: -0.2 }, taste: { sharp: 0.25, sweet: -0.1 }, most: ['redcurrant', 'damson'] },
   wick: { bread: 0.2, bake: 0.25, tone: { g: 0.1 }, taste: { nutty: 0.3 }, most: ['hazelnut', 'apple'] },
 }

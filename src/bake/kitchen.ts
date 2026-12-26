@@ -17,6 +17,7 @@ import { focusables } from '../ui/panels.ts'
 import { lazyIcon } from '../ui/journal.ts'
 import { buns, flat, jam, knead, loaf, plait, pie } from './board/hands.ts'
 import { shrimps } from './board/shrimps.ts'
+import { cake } from './board/cake.ts'
 import { patch } from '../house/mats.ts'
 import { lookOf } from './looks.ts'
 import { best, filling, plain } from './fillings.ts'
@@ -36,7 +37,7 @@ const per = (r: Recipe, kinds: number, n = many(r)) => n * Math.ceil(r.fill!.eac
 /** How many kinds go in together. The cafe's tart takes one. */
 const most = (r: Recipe) => r.id === 'tart' ? 1 : r.fill?.kinds ?? 0
 /** Fruit in the bag that this can be filled with. */
-export const fruits = (c: Ctx, r: Recipe) => r.fill ? c.inventory.all().map(i => i.id).filter(id => filling(id) && (!r.fill!.only || r.fill!.only.includes(plain(id))) && (r.id !== 'tart' || plain(id) in STEP) && c.inventory.count(id) >= per(r, most(r))) : []
+export const fruits = (c: Ctx, r: Recipe) => r.fill ? c.inventory.all().map(i => i.id).filter(id => filling(id) && (!r.fill!.only || r.fill!.only.includes(plain(id))) && (!/^(tart|sponge)$/.test(r.id) || plain(id) in STEP) && c.inventory.count(id) >= per(r, most(r))) : []
 const spend = (c: Ctx, r: Recipe, fills: string[]) => { for (const [k, n] of Object.entries(r.needs)) take(c, k, n * many(r)); for (const f of fills) c.inventory.remove(f, per(r, fills.length)) }
 function finish(c: Ctx, r: Recipe, fills: string[], tone: Tone, note = '', n = many(r), pinch = false) {
   if (r.group === 'bread') did('baked') // Tilly's first bread is this one too
@@ -71,12 +72,13 @@ async function makeTart(c: Ctx, r: Recipe, fills: string[]) { const o = await by
 async function makePie(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Pie', c, k => k.run(pie(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 async function makeJam(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Jam', c, k => k.run(jam(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 async function makeToast(c: Ctx, r: Recipe) { const o = await byHand('Shrimps', c, k => k.run(shrimps())); if (!o) return; spend(c, r, []); finish(c, r, [], 'g', o.note) }
+async function makeCake(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Cake', c, k => k.run(cake(fills, r.id === 'crown'))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 /** No yeast, no waiting: mixed, shaped and baked in one go. */
 async function makeQuick(c: Ctx, r: Recipe) { const o = await byHand(titled(r), c, k => k.run(loaf(false, lookOf(r.id)))); if (!o) return; keepCuts(c, r, o.cuts); spend(c, r, []); did('kneaded'); finish(c, r, [], o.tone, o.note) }
-const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'jar' ? makeJam : r.form === 'pie' ? makePie : r.form === 'toast' ? makeToast : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
-const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait', 'sweetbun', 'steamed', 'flat', 'jam', 'shrimptoast']
+const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'jar' ? makeJam : r.form === 'pie' ? makePie : r.form === 'toast' ? makeToast : r.form === 'sponge' ? makeCake : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
+const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait', 'sweetbun', 'steamed', 'flat', 'jam', 'shrimptoast', 'sponge', 'crown']
 /** Where to go for what is missing. */
-const WHERE: Record<string, string> = { get flour() { return valley.has('mill') ? 'Flour comes from wheat, two ears to a sack, at the hopper by Tilly\'s mill.' : 'It takes flour, and there is none to spare. You can send for a sack, at the top of this page.' }, oats: 'Oats grow between the mill and the village.', sunflower: 'Sunflowers stand round the mill.', poppy: 'Poppies are all over the meadow.', shrimps: 'Shrimps live in the shallows by the salt pans, and a net leans there for anybody.', tomato: 'Tomatoes grow in a garden bed. Nettle has the seeds.' }
+const WHERE: Record<string, string> = { get flour() { return valley.has('mill') ? 'Flour comes from wheat, two ears to a sack, at the hopper by Tilly\'s mill.' : 'It takes flour, and there is none to spare. You can send for a sack, at the top of this page.' }, oats: 'Oats grow between the mill and the village.', sunflower: 'Sunflowers stand round the mill.', poppy: 'Poppies are all over the meadow.', 'giant-strawberry': 'Giant strawberries turn up where the sun lies all afternoon. Not often.', shrimps: 'Shrimps live in the shallows by the salt pans, and a net leans there for anybody.', tomato: 'Tomatoes grow in a garden bed. Nettle has the seeds.' }
 const awake = (c: Ctx) => !!B.jar && now(c) - B.jar.fed < NAP
 /** The jar by the range. It wants a name, a day, and now and then a spoon of flour; baking with it counts. */
 function jarCard(c: Ctx) {
@@ -127,6 +129,7 @@ export function openKitchen(c: Ctx) {
 export function kitchenTick(c: Ctx) {
   if (B.jar && now(c) - B.jar.begun >= JAR && learn('sourdough')) c.ui.toast(`${B.jar.name} has reached the top of the jar`, { title: 'You can bake sourdough', icon: 'bk_sourdough.g', kind: 'good' })
   if (c.inventory.count('shrimps') && learn('shrimptoast')) c.ui.toast('Butter, a pan, and the end of a loaf. Take them to the range', { title: 'You can make potted shrimps on toast', icon: 'bk_shrimptoast.g', kind: 'good' })
+  if (c.inventory.count('giant-strawberry') && learn('crown')) c.ui.toast('It would look very well on something. Take it to the range', { title: 'You can make a giant strawberry cake', icon: 'bk_crown.g', kind: 'good' })
   if (c.space.id !== 'house') return; const p = home.items.find(q => q.id === 'range' && !home.lifted.has(q.u)); showBowl(c, p); const k = p ? null : room('kitchen'); /* no range: the middle of the kitchen will do, on a camping stove nobody mentions */ if (p) { const [x, z] = toWorld(p, 0, 0); spot.position.set(x, p.y, z) } else spot.position.set((k!.x0 + k!.x1) / 2, 0, (k!.z0 + k!.z1) / 2); if (!c.interactables.has(spot)) c.interactables.add(spot)
 }
 /** What the toast promised: a bowl under a cloth, by the range, for as long as there is dough. */

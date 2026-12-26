@@ -11,9 +11,9 @@ export const L = {
   // Orchard twigs (see fruit.ts): each leaf stands apart, so the kind can be told by it.
   twigPlum: 39, twigPear: 40, twigCherry: 41, twigSloe: 42, twigRose: 43, twigFig: 44,
   // Shore (see strand.ts).
-  twigTamarisk: 45, twigPine: 46, plume: 47, sprayLimonium: 48, sprayCedar: 49,
+  twigTamarisk: 45, twigPine: 46, plume: 47, sprayLimonium: 48, sprayCedar: 49, sprayGorse: 50,
 } as const
-export const COUNT = 50
+export const COUNT = 51
 type G = CanvasRenderingContext2D
 type R = () => number
 export const S = 512, TAU = Math.PI * 2
@@ -149,6 +149,14 @@ const PAINT: Record<number, (g: G, r: R) => void> = {
       const m = d > 0 ? 1 : -1; for (let i = 0; i < 9; i++) { const t = i / 8, v = 150 + 95 * r(), a = d + m * t * 0.9; g.fillStyle = `rgb(${v},${v * (0.84 + 0.12 * r())},${v * 0.98})`; g.beginPath(); g.ellipse(X + Math.sin(a) * Q * 0.085 * t, Y - Math.cos(a) * Q * 0.06 * t - Q * 0.006, Q * 0.0078, Q * 0.0125, a * 0.5 + (r() - 0.5) * 0.8, 0, TAU); g.fill() } }
     go(cx, y0, (r() - 0.5) * 0.16, Q * 0.34, Q * 0.017, 3) }),
   // Cedar: a thin twig hung with many small flat sprays, each one divided again, with light between them.
+  // Gorse in its own colours: branched spiny shoots, small flowers crowded in short spikes. 0, 1 in full flower, 2 a little, 3 only green.
+  [L.sprayGorse]: (g, r) => quarters(g, (cx, y0, Q, k) => { const n = [7, 6, 7, 8][k]; g.lineCap = 'round'; const mix = (a: number[], b: number[], t: number) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`, order = Array.from({ length: n }, (_, i) => i).sort((a, b) => ((a * 7 + k) % n) - ((b * 7 + k) % n))
+    order.forEach((i, z) => { const lean = ((i + 0.5) / n - 0.5) * 1.75 + (r() - 0.5) * 0.12, T = Q * (0.6 + 0.3 * r()) * (1 - 0.28 * Math.abs(lean)), bend = -lean * 0.45, front = z / n, at = (t: number): [number, number, number] => { const a = lean + bend * t; return [cx + Math.sin(a) * T * t, y0 - Math.cos(a) * T * t, a + bend * t] }
+      for (let j = 0; j < 40; j++) { const t = 0.12 + 0.88 * j / 39, [x, y, a] = at(t), sd = j % 2 ? 1 : -1, e = a + sd * (0.75 - 0.5 * t) * (0.7 + 0.6 * r()), l = Q * (0.11 - 0.05 * t) * (0.7 + 0.6 * r()), px = Math.cos(e) * Q * 0.0085, py = Math.sin(e) * Q * 0.0085
+        g.fillStyle = mix([44, 74, 40], [142, 164, 78], Math.min(1, 0.15 + 0.45 * t + 0.25 * front + 0.2 * r())); g.beginPath(); g.moveTo(x - px, y - py); g.lineTo(x + Math.sin(e) * l, y - Math.cos(e) * l); g.lineTo(x + px, y + py); g.fill() }
+      const full = k < 2 ? (i % 4 === 3 ? 0.35 : 1) : k === 2 ? (i % 3 === 0 ? 0.7 : 0) : 0, m = Math.round(34 * full), top = 0.8 + 0.14 * r()
+      for (let j = 0; j < m; j++) { const t = top - (0.52 * full) * (1 - j / m), [x, y, a] = at(t), sd = j % 2 ? 1 : -1, d = Q * (0.012 + 0.03 * Math.sin(Math.min(1, (top - t) * 3 + 0.15) * 1.57)) * (0.5 + 0.7 * r()), X = x + Math.cos(a) * sd * d, Y = y + Math.sin(a) * sd * d, w = Q * (0.017 + 0.007 * r()), tone = Math.min(1, 0.2 + 0.4 * front + 0.5 * r())
+        g.fillStyle = mix([196, 118, 14], [226, 150, 20], tone); g.beginPath(); g.ellipse(X, Y + w * 0.5, w * 0.95, w * 0.8, a, 0, TAU); g.fill(); g.fillStyle = mix([238, 172, 24], [255, 226, 72], tone); g.beginPath(); g.ellipse(X, Y - w * 0.15, w, w * 0.72, a + sd * 0.5, 0, TAU); g.fill() } }) }),
   [L.sprayCedar]: (g, r) => quarters(g, (cx, y0, Q, k) => { const lean = [0.05, 0.2, -0.1, -0.22][k], T = Q * [0.74, 0.7, 0.76, 0.68][k]; g.lineCap = 'round'; const line = (x: number, y: number, d: number, l: number, w: number, c: string) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(d) * l, y - Math.cos(d) * l); g.stroke() }, at = (t: number): [number, number, number] => { const a = lean * t * 1.4; return [cx + Math.sin(a) * T * t, y0 - Math.cos(a) * T * t, a] }
     for (let i = 0; i < 12; i++) { const [x, y] = at(i / 12), [X, Y] = at((i + 1) / 12); g.strokeStyle = code(0.3, 0, 0); g.lineWidth = Q * 0.016 * (1.4 - i / 12); g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke() }
     /** One small spray: a curved rib with short fingers, broadest in its middle. */
