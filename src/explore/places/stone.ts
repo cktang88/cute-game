@@ -14,6 +14,7 @@ import { L, poolMat } from '../material.ts'
 import { clearGround, plantMushroom } from '../../world/flora/api.ts'
 import { echo } from '../echo.ts'
 import { glows, steams } from '../fx.ts'
+import { settleNow } from '../../world/rock/cliff.ts'
 import { removeShrubs } from '../../world/flora/scatter.ts'
 import { tone } from '../sound.ts'
 import { bench } from './home.ts'
@@ -219,7 +220,8 @@ export function falls(ctx: Ctx) {
   // deck on the near shore, reached from the path's end at (146,-92)
   const dx = 15, dz = 14.5, y = Math.max(1.6, p.h(dx, dz) + .5); b.push(dx, 0, dz, .72); for (let i = 0; i < 22; i++) { b.use('wood', ['#9d8b70', '#8b7c66', '#ab9a7c'][i % 3], { moss: .3, v: .1 }); b.box(5.6, .09, .25, 0, y, -2.8 + i * .265, (b.r() - .5) * .02, 0, 0, .02) } for (const x of [-2.6, 0, 2.6]) for (const z of [-2.5, 2.7]) { b.use('bark', '#6a5a48', { moss: .4 }); const g = A.tp(p, x, 0, z), gy = p.h(g[0], g[2]); b.cyl(.15, .14, y - gy + .9, x, gy - .9, z, 8) } for (const [x0, z0, x1, z1] of [[-2.7, -2.7, 2.7, -2.7], [-2.7, -2.7, -2.7, 2.6], [2.7, -2.7, 2.7, .6]]) { const n = Math.round(Math.hypot(x1 - x0, z1 - z0) / .9); for (let i = 0; i <= n; i++) { b.use('wood', '#7f6d56', { moss: .3 }); b.box(.09, .95, .09, x0 + (x1 - x0) * i / n, y + .5, z0 + (z1 - z0) * i / n, 0, 0, 0, .02) } for (const q of [.55, .95]) b.beam([x0, y + q, z0], [x1, y + q, z1], .07, .09); p.wall((x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0) / 2 + .06, Math.abs(z1 - z0) / 2 + .06, 0, y - .3, y + 2) }
   p.deck(0, 0, 2.8, 2.95, y + .05); b.push(1.4, y + .05, -1.4, .2); b.pop(); b.use('wood', '#8fa79a', { moss: .2 }); b.box(1.8, .07, .5, -.6, y + .5, -.4, 0, 0, 0, .02); for (const s of [-1, 1]) b.box(.1, .45, .4, -.6 + s * .7, y + .26, -.4); p.seat(-.6, y + .56, -.4, Math.PI, 'Sit and listen'); A.lantern(p, -2.7, y + 1, 2.6, .9); A.lantern(p, 2.7, y + 1, .6, .9); for (const s of [-.9, .9]) { b.use('wood', '#8b7c66', { moss: .3 }); } for (let i = 0; i < 4; i++) b.box(1.9, .12, .42, .4, y - .1 - i * .17, 3.1 + i * .4, 0, 0, 0, .03); p.deck(.4, 3.7, .95, .85, (_, z) => y - (z + .85) * .4); b.pop()
-  for (let i = 0; i < 44; i++) { const a = p.r() * 6.283, r = 6 + p.r() * 17, x = Math.cos(a) * r, z = Math.sin(a) * r, h = p.h(x, z); if (h > 9 || pathDist(p.ox + x, p.oz + z) < 3 || Math.hypot(x - dx, z - dz) < 5) continue; A.rock(p, x, z, .7 + p.r() * 1.9, { moss: .6 }) }
+  const stones: number[][] = []; for (let i = 0; i < 44; i++) { const a = p.r() * 6.283, r = 6 + p.r() * 17, x = Math.cos(a) * r, z = Math.sin(a) * r, h = p.h(x, z); if (h > 9 || pathDist(p.ox + x, p.oz + z) < 3 || Math.hypot(x - dx, z - dz) < 5) continue; const s = .7 + p.r() * 1.9; stones.push([p.ox + x, p.oz + z, s * .95, s * .22 + Math.min(0, h + .9)]) }
+  settleNow(ctx, ctx.spaces.world.scene, 'falls boulders below', stones, 517, { mossy: .85, wet: [130.8, -117.6, 14] }) // the cliff's own stone
   for (let i = 0; i < 130; i++) { const a = p.r() * 6.283, r = 6 + p.r() * 18, x = Math.cos(a) * r, z = Math.sin(a) * r, h = p.h(x, z); if (h < .7 || h > 10 || pathDist(p.ox + x, p.oz + z) < 2 || Math.hypot(x - dx, z - dz) < 4) continue; for (let k = 0; k < 3; k++) p.l.card(x, h - .05, z, 1 + p.r() * .9, 0, 1, 0, L.fern, mix3([.03, .2, .09], [.2, .46, .13], p.r()), .2, true) }
   void rgb; void spline; p.finish(); return p
 }

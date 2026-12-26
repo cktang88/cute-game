@@ -4,6 +4,7 @@
  *                                                         lays turf on the treads, casts shadow and makes every block as solid as it looks
  *   settle(ctx, group, 'name', spots, { palette })        loose stones: spots of [x, z, size, height of the middle above the ground]
  */
+import { paintGrain } from './grain.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { heightAt, heightGrid, pathDist } from '../layout.ts'
@@ -67,6 +68,19 @@ let ready: Detail | undefined, fallback: Generator<void, Detail> | undefined, ti
 function stopWorker() {
   clearTimeout(timer); worker?.terminate(); worker = null; groups = []
 }
+// Keep the Float32 crown samples used for the coarse turf and collision
+// surface. Newly evaluating a cold sample gives a slightly different height.
+function topsOf(groups: Block[][]) {
+  const tops = new Map<Cut[], Float32Array>()
+  for (const blocks of groups) for (const b of blocks) for (const cuts of b.solids) tops.set(cuts, mass(cuts).map)
+  return tops
+}
+/** Stones settled after the start: the worker has to know them too. */
+function tellWorker() {
+  if (!worker) return
+  const more = [...new Set(later.map(job => job.blocks))].filter(l => !groups.includes(l)); if (!more.length) return
+  try { groups.push(...more); worker.postMessage({ more, tops: topsOf(more) }) } catch { stopWorker() }
+}
 function startWorker() {
   if (!later.length || typeof Worker === 'undefined') return
   try {
@@ -75,15 +89,14 @@ function startWorker() {
     worker.onmessageerror = stopWorker
     worker.onmessage = ({ data }: MessageEvent<Detail>) => { clearTimeout(timer); ready = data }
     groups = [...new Set(later.map(job => job.blocks))]
-    // Keep the Float32 crown samples used for the coarse turf and collision
-    // surface. Newly evaluating a cold sample gives a slightly different height.
-    const tops = new Map<Cut[], Float32Array>()
-    for (const blocks of groups) for (const b of blocks) for (const cuts of b.solids) tops.set(cuts, mass(cuts).map)
-    worker.postMessage({ heights: heightGrid, groups, tops })
+    worker.postMessage({ heights: heightGrid, groups, tops: topsOf(groups) })
   } catch { stopWorker() }
 }
+/** The baked tile every stone wears, painted a few milliseconds a frame before anything else. */
+let painting: Generator<void, void> | null = paintGrain()
 export function tendRock(ctx: Ctx) {
   if (ctx.space.id === 'world' && !ctx.player.carried) keepOut(ctx)
+  if (painting) { const t0 = performance.now(), most = /[?&]test=1/.test(location.search) ? 60 : 3; do if (painting.next().done) { painting = null; break } while (performance.now() - t0 < most) }
   if (!later.length) return
   if (!active) {
     const p = ctx.player.position
@@ -159,11 +172,13 @@ const pipe = new MessageChannel(), waiting: (() => void)[] = []; pipe.port1.onme
 export const took = { ms: 0, longest: 0, background: 0, local: 0, get pending() { return later.length }, blocks: [] as Block[] }; (globalThis as any).__rock = took
 /** How far the ground falls away under a stone: on a slope it sits deeper, on a wall it cannot sit at all. */
 const slump = (x: number, z: number, s: number) => { const h = Math.max(heightAt(x, z), -.9); let d = 0; for (let a = 0; a < 6; a++) d = Math.max(d, h - Math.max(heightAt(x + Math.cos(a * 1.047) * s * .8, z + Math.sin(a * 1.047) * s * .8), -.9)); return d }
-/** Loose stones, each its own shape: spots of [x, z, half width, metres its middle stands above the ground]. */
+/** Loose stones, each its own shape: spots of [x, z, half width, metres its middle stands above the ground, 1 if it leans on a wall]. */
 export function settle(ctx: Ctx, grp: THREE.Object3D, name: string, spots: readonly (readonly number[])[], seed: number, o: Dress = {}) {
-  const r = rng(seed), blocks = spots.filter(([x, z, s]) => slump(x, z, s) < s * 1.1 && pathDist(x, z) > 1.4 + s * 1.15).map(([x, z, s, dy], i): Block => {
+  const r = rng(seed), blocks = spots.filter(([x, z, s, , wall]) => wall || slump(x, z, s) < s * 1.1 && pathDist(x, z) > 1.4 + s * 1.15).map(([x, z, s, dy], i): Block => {
     const v: V3 = [s * (2 + .5 * r()), s * (1.45 + .5 * r()), s * (1.7 + .4 * r())], g = Math.max(heightAt(x, z), -.9) - slump(x, z, s) * .55, y0 = g + dy - v[1] * .5, yaw = r() * 6.283
     return { solids: [placed(r() < .6 ? egg(r, v, 9 + Math.floor(r() * 3)) : block(r, v, { corners: 3, flakes: 2, taper: .1 }), yaw, (r() - .5) * .24, (r() - .5) * .24, [x, y0, z])], x, z, s: 0, w: v[0], d: v[2], yaw, y0, y1: y0 + v[1], bevel: clamp(s * .17, .04, .3), seed: seed + i * 7, tread: false, loose: true } })
   const tiles = new Map<string, number[]>(); blocks.forEach((b, i) => { const k = Math.floor(b.x / 24) + ',' + Math.floor(b.z / 24); let l = tiles.get(k); if (!l) tiles.set(k, l = []); l.push(i) })
-  jobs.push((function* () { yield* draw(ctx, grp, name, blocks, [...tiles.values()], { bare: true, ...o }); yield* firm(ctx, blocks) })())
+  jobs.push((function* () { yield* draw(ctx, grp, name, blocks, [...tiles.values()], { bare: true, palette: PALETTES.boulder, ...o }); yield* firm(ctx, blocks) })())
 }
+/** The same for whoever builds after the cliffs are done. */
+export function settleNow(...a: Parameters<typeof settle>) { settle(...a); for (let g; (g = jobs.shift());) while (!g.next().done); tellWorker() }
