@@ -89,3 +89,6 @@ Third blind player (empty save, one day): never heard of baking. Bettony now wri
 
 ## Potted shrimps on toast
 `board/shrimps.ts`, test `dev/shrimps.mjs` (learnt, made by hand, on the stall, sold, eaten). Known with the first shrimps in the bag (fishing's net, item `shrimps`); two shrimps and the larder's heel of bread make two, 25 petals each. Dorrit and Marlow like it best. Not judged; touch and pad not tried.
+
+## Cakes
+`board/cake.ts`; tests `dev/cake.mjs` (by hand, any fruit as argument) and `dev/cakeauto.mjs` (for me, held key, closed half way, closed at the end). A sponge with cream and any one or two fruits (Barnaby, after sixteen sales), and the giant strawberry cake, learnt from gather's `giant-strawberry`; picture `docs/media/giant-strawberry-cake.jpg`. Isolde wants the giant one most. Not judged; touch and pad not tried.
