@@ -1,0 +1,8 @@
+// The painted map of the wide country, every sheet at once and as if all of it had been walked. node tools/mapsheets.mjs [out folder]  (writes sheets.jpg, a jpg per land, and says how long each took)
+import { writeFileSync, mkdirSync } from 'node:fs'
+import { open } from './lib.mjs'
+const D = process.argv[2] ?? '.shots/map'; mkdirSync(D, { recursive: true }); const { page: p, close } = await open({ w: 320, h: 180, q: 'low', params: '&wide' })
+const r = await p.evaluate(async () => { const M = await import('/src/explore/mapwide.ts'), A = await import('/src/explore/mapart.ts'), t0 = performance.now(); M.paintAll(); const ms = performance.now() - t0; let v = A.paint(), q = v.next(); while (!q.done) q = v.next()
+  const c = document.createElement('canvas'); c.width = c.height = 2048; const g = c.getContext('2d'); g.fillStyle = '#e9efe0'; g.fillRect(0, 0, 2048, 2048); const out = {}; for (const s of M.sheets()) { if (!s.tex) continue; g.drawImage(s.tex, (s.x0 + 512) * 2, (s.z0 + 512) * 2, s.w * 2, s.h * 2); const f = document.createElement('canvas'); f.width = s.tex.width; f.height = s.tex.height; const h = f.getContext('2d'); h.fillStyle = '#e9efe0'; h.fillRect(0, 0, f.width, f.height); h.drawImage(s.tex, 0, 0); out[s.land] = f.toDataURL('image/jpeg', .85) }
+  g.save(); g.beginPath(); g.arc(1024, 1024, 470, 0, 7); g.clip(); g.drawImage(q.value, 512, 512, 1024, 1024); g.restore(); out.sheets = c.toDataURL('image/jpeg', .85); return { ms, out } })
+for (const [k, v] of Object.entries(r.out)) writeFileSync(`${D}/${k}.jpg`, Buffer.from(v.split(',')[1], 'base64')); console.log(`six sheets in ${(r.ms / 1000).toFixed(1)} s`); await close(); process.exit(0)
