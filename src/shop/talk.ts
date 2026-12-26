@@ -142,6 +142,12 @@ export async function converse(ctx: Ctx, b: Body) {
   } finally { p.lastTalk = now(ctx); b.rig?.talk(false); b.rig?.mood('neutral'); on = null; settle(ctx); un(); const go = freed.delete(b)
     if (wasShop && !go) b.busy = 'shop'; else { b.busy = null; const s = b.stop; if (go || !b.path.length && !(s && b.there)) release(ctx, b); b.wait = 2.2 } }
 }
+/** A talk with somebody who does not live in the valley and has no day, no purse and no friendship to count: the same camera and manners, and `f` says it all. */
+export async function tete(ctx: Ctx, b: Body, f: (say: (l: Say[], ask?: string[]) => Promise<number>) => Promise<void>, o: { /** they have been put where they are, camera and all */ staged?: boolean } = {}) {
+  if (on || !b.rig) return; const un = ctx.input.lock('talk'), pl = ctx.player; b.busy = 'talk'; on = { b, until: 0 }
+  if (!o.staged) { const dx = pl.position.x - b.pos.x, dz = pl.position.z - b.pos.z, d = Math.hypot(dx, dz) || 1, gap = 0.95 + 0.3 * b.rig.height; if (d < gap - 0.1) pl.teleport(b.pos.x + dx / d * gap, b.pos.z + dz / d * gap, pl.yaw); pl.yaw = Math.atan2(b.pos.x - pl.position.x, b.pos.z - pl.position.z); frame(ctx, b) } else on.lines = 2 /* the scene has its own camera */
+  try { await f((l, ask) => speak(ctx, b, l, ask)) } finally { b.rig?.talk(false); b.rig?.mood('neutral'); on = null; if (o.staged) ctx.cam.focus(null); else settle(ctx); un(); b.busy = null }
+}
 /** Until nothing is open. By the clock on the wall, since a panel may be swapped for another on the way. */
 const shut = (ctx: Ctx) => new Promise<void>(r => { const f = () => ctx.ui.openPanel ? void setTimeout(f, 50) : r(); f() })
 /** The same face, moved over to make room for what is open next to it. */
