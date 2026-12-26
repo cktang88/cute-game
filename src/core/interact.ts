@@ -5,6 +5,9 @@ let jobs: { x: number; z: number; space: string }[] = []
 leads.watch(() => { jobs = leads.list('open').concat(leads.now ?? []).flatMap(l => l.spot && !l.spot.r ? [{ x: l.spot.x, z: l.spot.z, space: l.spot.space ?? 'world' }] : []) })
 /** For a scene that wants some prompts gone for a while. Set `hides`, and set it back to null. */
 export const quiet: { hides: null | ((i: Interactable) => boolean) } = { hides: null }
+/** Nothing is used through a wall. `house` is set by the house: is there an open way, straight, from one spot of the plan to the other. Whoever lists things near the player by hand asks `reaches` too. */
+export const walls: { house: null | ((ax: number, az: number, bx: number, bz: number) => boolean) } = { house: null }
+export const reaches = (i: Interactable, p: { x: number; z: number }) => i.space !== 'house' || !walls.house || walls.house(p.x, p.z, i.position.x, i.position.z)
 /** Picks the best interactable in range and runs it. The UI stream draws the prompt from `current`. */
 export const interaction = { current: null as Interactable | null, label: '', progress: 0, busy: false, /** only words, no key */ tells: false }
 /** Run a step too far and the prompt stays: what was shown last can still be used a little beyond its own reach, whatever way one faces, as long as nothing else is in reach. `at`: the small thing one is about to stop at, for whoever moves the player. */
@@ -27,11 +30,11 @@ export const interactSystem: System = {
       const over = d > i.radius; if (over && !(late.on && i === interaction.current && d < Math.min(i.radius + late.more, late.most)) || Math.abs(i.position.y - p.y) > 3.5) continue
       const facing = d < 0.3 ? 1 : (dx * Math.sin(ctx.player.yaw) + dz * Math.cos(ctx.player.yaw)) / d
       const s = (i.priority ?? 0) * 10 - d + facing * 0.9 - (over ? 100 : 0)
-      if (s <= bs) continue
+      if (s <= bs || !reaches(i, p)) continue
       const t = i.prompt(); if (t) { best = i; bs = s; label = t }
     }
     // What grows wild gives way to the one thing nearest to where a job is to be done. Signs, beds and people keep the order they had.
-    if (best?.wild) { let wd = 2.2, wanted: Interactable | null = null; for (const j of jobs) if (j.space === ctx.space.id && Math.hypot(j.x - p.x, j.z - p.z) < 5) for (const i of ctx.interactables) { if (i.space !== j.space || (i.priority ?? 0) < -0.3) continue; const d = Math.hypot(j.x - i.position.x, j.z - i.position.z); if (d < wd && Math.hypot(i.position.x - p.x, i.position.z - p.z) <= i.radius && Math.abs(i.position.y - p.y) <= 3.5 && !quiet.hides?.(i) && i.prompt()) { wd = d; wanted = i } } if (wanted) { best = wanted; label = (wanted as Interactable).prompt()! } }
+    if (best?.wild) { let wd = 2.2, wanted: Interactable | null = null; for (const j of jobs) if (j.space === ctx.space.id && Math.hypot(j.x - p.x, j.z - p.z) < 5) for (const i of ctx.interactables) { if (i.space !== j.space || (i.priority ?? 0) < -0.3) continue; const d = Math.hypot(j.x - i.position.x, j.z - i.position.z); if (d < wd && Math.hypot(i.position.x - p.x, i.position.z - p.z) <= i.radius && Math.abs(i.position.y - p.y) <= 3.5 && !quiet.hides?.(i) && reaches(i, p) && i.prompt()) { wd = d; wanted = i } } if (wanted) { best = wanted; label = (wanted as Interactable).prompt()! } }
     const same = best === interaction.current && label === interaction.label // the choice above is made anew in the very frame of the press; if it has changed, the player has not seen it yet
     if (!same) { interaction.progress = 0; pressedOn = null }
     interaction.current = best; interaction.label = label; late.at = late.on && best && best.radius < late.most ? best : null
