@@ -11,6 +11,7 @@ import { Bag, STRIDE, Scatter, type Lod, type ScatterOpt, touch } from './scatte
 import { isClear } from './api.ts'
 import { forestIn } from '../wide/look.ts'
 import { wallDist } from './downs.ts'
+import { giantAt } from '../wide/giant.ts'
 import { shoreZ } from '../wide/plan.ts'
 import { duneAt, soil, soilAt } from '../wide/soil.ts'
 import type { PackedPlant } from './strand.worker.ts'
@@ -18,11 +19,16 @@ import type { PackedPlant } from './strand.worker.ts'
 export interface Ground { y: number; /** 0 level .. 1 upright */ slope: number; /** metres above the water's usual line */ up: number; sand: number; shingle: number; mud: number; grass: number; chalk: number; earth: number; /** metres to the nearest road */ road: number; /** built on, or outside this sowing */ shut: boolean; /** 0..1 level ground of a place: nothing with a trunk */ site: number; /** metres to the shore line, below 0 on land */ shore: number; /** 0..1 how thickly trees stand */ wood: number }
 export type AskGround = (x: number, z: number, out: Ground) => void
 const S = soil()
+/** The sledge run down from the lighthouse road: kept five metres free. */
+const RUN = [[196, 396], [168, 385], [142, 370], [115, 359], [91, 354]]
+const run = (x: number, z: number) => { let d = 99; for (let i = 1; i < RUN.length; i++) { const [ax, az] = RUN[i - 1], dx = RUN[i][0] - ax, dz = RUN[i][1] - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t)) } return d }
+/** Metres to the chalk hare on the hillside, 99 when it is nowhere near. */
+const hare = (x: number, z: number) => Math.abs(x - 122) < 48 && Math.abs(z - 313) < 48 ? giantAt(x, z) : 99
 /** The wide country's own answer. The valley's square is sown by place.ts and understorey.ts. */
-export const askSoil: AskGround = (x, z, g) => { g.shut = Math.max(Math.abs(x), Math.abs(z)) < 256 || isClear(x, z); if (g.shut) return
+export const askSoil: AskGround = (x, z, g) => { g.shut = Math.max(Math.abs(x), Math.abs(z)) < 256 || isClear(x, z) || hare(x, z) < 1.5 || (x > 86 && x < 200 && z > 348 && z < 400 && run(x, z) < 3.2); if (g.shut) return
   soilAt(x, z, S); g.y = S.h; g.up = S.above; g.slope = S.slope; g.sand = S.sand; g.shingle = S.shingle; g.mud = S.mud; g.grass = S.grass; g.chalk = S.chalk; g.earth = S.earth; g.road = S.road; g.site = S.site; g.shore = z - shoreZ(x); g.wood = forestIn(x, z) }
 /** 0..1 the chalk downs behind the lighthouse; the plants of the marsh and the dunes stay off them. */
-const down = (g: Ground, x: number, z: number) => g.grass * up(g.up, 7, 11) * up(x, 60, 90) * (1 - up(x, 350, 385)) * up(z, 310, 335), lamp = (x: number, z: number) => Math.hypot(x - 174, z - 548)
+const down = (g: Ground, x: number, z: number) => g.grass * up(g.up, 7, 11) * up(x, 60, 90) * (1 - up(x, 350, 385)) * up(z, 262, 285), lamp = (x: number, z: number) => Math.hypot(x - 174, z - 548), rim = (x: number, z: number) => { const d = hare(x, z); return d < 6 ? 1 - up(d, 2.6, 6) : 0 }
 /** The foot of a field wall and the verge of a road, where nothing grazes. */
 const verge = (g: Ground, x: number, z: number) => Math.max(1 - up(wallDist(x, z), 1, 3.2), 0.75 * (1 - up(g.road, 2.4, 4.4)))
 /** Dunes are the Saltings' own wherever they lie, also where the red country begins. */
@@ -46,15 +52,15 @@ const ALL: Rule[] = [
   { id: 'seaHolly', land: 'saltings', per: 0.12, size: [0.8, 1.3], wide: 0.4, gap: 0.8, at: (g, x, z) => (g.sand * 0.7 + g.shingle) * band(g.up, 0.9, 3, 0.3) * patch(x, z, 11, 0.45, 6) },
   { id: 'seaKale0', land: 'saltings', per: 0.1, size: [0.8, 1.5], wide: 0.5, gap: 1.1, at: (g, x, z) => (g.shingle + g.sand * 0.35) * band(g.up, 0.7, 2.2, 0.3) * patch(x, z, 13, 0.5, 7) },
   { id: 'seaKale1', land: 'saltings', per: 0.07, size: [0.9, 1.4], wide: 0.5, gap: 1.1, at: (g, x, z) => (g.shingle + g.sand * 0.35) * band(g.up, 0.7, 2.2, 0.3) * patch(x, z, 13, 0.5, 7) },
-  { id: 'duneRose', land: 'saltings', per: 0.07, size: [0.6, 1], wide: 1.5, gap: 2, far: true, at: (g, x, z) => (dune(x, z) + g.grass * 0.7) * up(g.up, 1.8, 3.2) * patch(x, z, 17, 0.36, 8) * (1 - up(g.slope, 0.25, 0.4)) * (1 - 0.85 * down(g, x, z)) },
+  { id: 'duneRose', land: 'saltings', per: 0.07, size: [0.6, 1], wide: 1.5, gap: 2, far: true, at: (g, x, z) => hare(x, z) < 12 ? 0 : (dune(x, z) + g.grass * 0.7) * up(g.up, 1.8, 3.2) * patch(x, z, 17, 0.36, 8) * (1 - up(g.slope, 0.25, 0.4)) * (1 - 0.85 * down(g, x, z)) },
   { id: 'tamarisk', land: 'saltings', per: 0.014, size: [0.7, 1.05], wide: 2, gap: 5, solid: 0.2, far: true, at: (g, x, z) => (g.sand * 0.6 + g.grass + g.mud * 0.3) * up(g.up, 1.3, 2.4) * patch(x, z, 26, 0.4, 9) * (1 - up(g.slope, 0.2, 0.35)) * (1 - 1 * down(g, x, z)) },
-  { id: 'shorePine', land: 'saltings', per: 0.012, size: [0.75, 1.2], wide: 2.2, gap: 6.5, solid: 0.36, wind: 0.5, far: true, at: (g, x, z) => (g.sand * 0.6 + g.grass) * up(g.up, 2.6, 4.2) * patch(x, z, 34, 0.42, 10) * (1 - up(g.slope, 0.25, 0.45)) * (1 - 0.97 * down(g, x, z)) },
-  { id: 'hawthorn', land: 'saltings', per: 0.03, size: [0.62, 1.15], wide: 1.4, gap: 5.5, solid: 0.24, wind: 0.5, far: true, at: (g, x, z) => { const d = down(g, x, z) * up(lamp(x, z), 26, 32); if (d <= 0) return 0; const w = wallDist(x, z); return d * (w < 0.9 ? 0 : Math.max((1 - up(w, 1.6, 3)) * patch(x, z, 26, 0.5, 40), 0.05 * patch(x, z, 44, 0.4, 41))) } },
-  { id: 'gorse0', land: 'saltings', per: 0.05, size: [0.7, 1.2], wide: 1.2, gap: 1.5, solid: 0.6, reach: true, at: (g, x, z) => down(g, x, z) * up(lamp(x, z), 26, 32) * patch(x, z, 15, 0.24, 42) * (0.35 + 0.65 * up(g.slope, 0.04, 0.16)) * (wallDist(x, z) < 1.4 ? 0 : 1) },
-  { id: 'gorse1', land: 'saltings', per: 0.05, size: [0.6, 1.15], wide: 0.9, gap: 1.1, reach: true, at: (g, x, z) => down(g, x, z) * up(lamp(x, z), 16, 22) * patch(x, z, 15, 0.32, 42) * (0.35 + 0.65 * up(g.slope, 0.04, 0.16)) * (wallDist(x, z) < 1.1 ? 0 : 1) },
+  { id: 'shorePine', land: 'saltings', per: 0.012, size: [0.75, 1.2], wide: 2.2, gap: 6.5, solid: 0.36, wind: 0.5, far: true, at: (g, x, z) => hare(x, z) < 12 ? 0 : (g.sand * 0.6 + g.grass) * up(g.up, 2.6, 4.2) * patch(x, z, 34, 0.42, 10) * (1 - up(g.slope, 0.25, 0.45)) * (1 - 0.97 * down(g, x, z)) },
+  { id: 'hawthorn', land: 'saltings', per: 0.03, size: [0.62, 1.15], wide: 1.4, gap: 5.5, solid: 0.24, wind: 0.5, far: true, at: (g, x, z) => { if (hare(x, z) < 12) return 0; const d = down(g, x, z) * up(lamp(x, z), 26, 32); if (d <= 0) return 0; const w = wallDist(x, z); return d * (w < 0.9 ? 0 : Math.max((1 - up(w, 1.6, 3)) * patch(x, z, 26, 0.5, 40), 0.05 * patch(x, z, 44, 0.4, 41))) } },
+  { id: 'gorse0', land: 'saltings', per: 0.05, size: [0.7, 1.2], wide: 1.2, gap: 1.5, solid: 0.6, reach: true, at: (g, x, z) => hare(x, z) < 12 ? 0 : down(g, x, z) * up(lamp(x, z), 26, 32) * patch(x, z, 15, 0.24, 42) * (0.35 + 0.65 * up(g.slope, 0.04, 0.16)) * (wallDist(x, z) < 1.4 ? 0 : 1) },
+  { id: 'gorse1', land: 'saltings', per: 0.05, size: [0.6, 1.15], wide: 0.9, gap: 1.1, reach: true, at: (g, x, z) => hare(x, z) < 12 ? 0 : down(g, x, z) * up(lamp(x, z), 16, 22) * patch(x, z, 15, 0.32, 42) * (0.35 + 0.65 * up(g.slope, 0.04, 0.16)) * (wallDist(x, z) < 1.1 ? 0 : 1) },
   { id: 'longGrass', land: 'saltings', per: 1.5, size: [0.7, 1.25], wide: 0.15, at: (g, x, z) => { const d = down(g, x, z); return d > 0 ? d * Math.max(0.9 * verge(g, x, z), 0.5 * patch(x, z, 19, 0.3, 43)) : 0 } },
-  { id: 'downPoppy', land: 'saltings', per: 0.7, size: [0.7, 1.1], wide: 0.15, at: (g, x, z) => { const d = down(g, x, z); return d > 0 ? d * Math.max(0.8 * verge(g, x, z) * patch(x, z, 11, 0.4, 44), 0.5 * patch(x, z, 23, 0.16, 45)) : 0 } },
-  { id: 'scabious', land: 'saltings', per: 1.1, size: [0.7, 1.2], wide: 0.15, at: (g, x, z) => { const d = down(g, x, z); return d > 0 ? d * Math.max(0.7 * verge(g, x, z) * patch(x, z, 9, 0.5, 46), 0.75 * patch(x, z, 21, 0.3, 47) * patch(x, z, 4, 0.55, 48)) : 0 } },
+  { id: 'downPoppy', land: 'saltings', per: 0.7, size: [0.7, 1.1], wide: 0.15, at: (g, x, z) => { const d = down(g, x, z); return d > 0 ? d * Math.max(0.7 * rim(x, z) * patch(x, z, 9, 0.4, 44), 0.8 * verge(g, x, z) * patch(x, z, 11, 0.4, 44), 0.5 * patch(x, z, 23, 0.16, 45)) : 0 } },
+  { id: 'scabious', land: 'saltings', per: 1.1, size: [0.7, 1.2], wide: 0.15, at: (g, x, z) => { const d = down(g, x, z); return d > 0 ? d * Math.max(0.8 * rim(x, z), 0.7 * verge(g, x, z) * patch(x, z, 9, 0.5, 46), 0.75 * patch(x, z, 21, 0.3, 47) * patch(x, z, 4, 0.55, 48)) : 0 } },
   { id: 'tower0', land: 'elderwood', per: 0.012, size: [0.72, 1.18], wide: 3.4, gap: 10, solid: 1.9, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * patch(x, z, 40, 0.75, 20) },
   { id: 'tower1', land: 'elderwood', per: 0.005, size: [0.75, 1.15], wide: 3.8, gap: 13, solid: 2.4, far: true, giant: true, at: (g, x, z) => up(g.wood, 0.12, 0.5) * (1 - up(g.slope, 0.3, 0.45)) * (1 - 0.7 * patch(x, z, 40, 0.75, 20)) },
   { id: 'mossMaple', land: 'elderwood', per: 0.012, size: [0.65, 1.1], wide: 2.6, gap: 6, solid: 0.5, far: true, at: (g, x, z) => (0.2 + 0.8 * up(g.wood, 0.02, 0.3)) * patch(x, z, 24, 0.5, 21) * (1 - up(g.slope, 0.3, 0.45)) * up(g.up, 0.5, 1) },
