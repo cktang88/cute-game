@@ -19,6 +19,7 @@ import { createOldWood } from './wide/oldwood.ts'
 import { createRootGate } from './wide/rootgate.ts'
 import { createWhiteHare } from './wide/whitehare.ts'
 import { createHamlet } from './wide/hamlet.ts'
+import { bakeLie, LIE_GLSL, lieUniforms } from './snowlie.ts'
 import { createSnowCross } from './wide/snowcross.ts'
 import { createDowns } from './wide/downs.ts'
 import { GIANT_GLSL, giantUniforms, setupGiant } from './wide/giant.ts'
@@ -65,11 +66,13 @@ bool upperBed(vec2 p){ return p.x > 118. && dot(p - vec2(133.2, -125.4), vec2(-.
 //WIDEGLSL
 vec3 tNrm; float tRough, tAO, tCaus, tFilm = 0., tSnow = 0., tTrod = 0.;
 #ifdef WIDE
-/** Height of the snow's own skin, metres: soft heaps, and low ridges the wind has drawn across them. */
-float snowSkin(vec2 p){ vec2 q = vec2(dot(p, vec2(.86, .51)), dot(p, vec2(-.51, .86))); float w = tN(q * vec2(.9, .28) + 7.), a = tN(q * vec2(2.6, .55) + w * 1.6 + 19.); return .24 * tN(p * .42 + 3.) + .13 * w + .075 * a * a + .012 * tN(p * 7.); }
+/** Height of the snow's own skin, metres: broad smooth swells, each octave turned so that no line runs on. */
+float snowSkin(vec2 p, float near){ return .85 * tN(mat2(.80, .60, -.60, .80) * p * .105 + 3.) + .26 * tN(mat2(.28, .96, -.96, .28) * p * .27 + 17.) + .05 * tN(mat2(.62, -.78, .78, .62) * p * .83) + .006 * near * tN(p * 7.); }
+/** Ripples the wind combs into a slope that faces it, in patches: short crests that bend, end and begin again, steep on the far side. */
+vec2 snowRipple(vec2 p){ const vec2 w = vec2(.86, .51); float b = tN(p * .55 + 5.), c = tN(p * 1.3 + 31.), f = dot(p, w) * 4.6 + b * 7. + c * 2.4; return w * (cos(f) + .35 * cos(2. * f + .9)) * smoothstep(.22, .60, tN(p * vec2(.9, 1.1) + 50.)) * .085; }
 /** Glitter: single flakes that lie fixed in the world. Each has a tilt of its own and lights up slowly as one passes, so it neither swims nor flickers; far off, fewer and larger ones stand for many. */
-float glint(vec2 p, vec3 H, float dist){ float o = log2(max(dist * .0034, .011)), o0 = floor(o), f = o - o0, s = 0.; for (int k = 0; k < 2; k++){ float c = exp2(o0 + float(k)); vec2 q = p / c, i = floor(q); i = mod(i, 4096.); float r = aHash(i + .5); if (r < .62) continue; float r1 = aHash(i + 17.3), r2 = aHash(i + 53.9);
-  vec2 d = fract(q) - vec2(.3 + .4 * r1, .3 + .4 * r2); vec3 n = normalize(vec3((r1 - .5) * 1.5, 1., (r2 - .5) * 1.5)); s += smoothstep(.27, .08, length(d)) * smoothstep(.945, .995, dot(n, H)) * (r - .52) * 2.1 * (k == 0 ? 1. - f : f); } return s; }
+float glint(vec2 p, vec3 H, float dist){ float o = log2(max(dist * .0034, .011)), o0 = floor(o), f = o - o0, s = 0.; for (int k = 0; k < 2; k++){ float c = exp2(o0 + float(k)); vec2 q = p / c, i = floor(q); i = mod(i, 4096.); float r = aHash(i + .5); if (r < mix(.50, .62, smoothstep(5., 14., dist))) continue; float r1 = aHash(i + 17.3), r2 = aHash(i + 53.9);
+  vec2 d = fract(q) - vec2(.3 + .4 * r1, .3 + .4 * r2); vec3 n = normalize(vec3((r1 - .5) * 1.5, 1., (r2 - .5) * 1.5)); s += smoothstep(.27, .08, length(d)) * smoothstep(.945, .995, dot(n, H)) * (r - .42) * 1.8 * (k == 0 ? 1. - f : f); } return s; }
 #endif
 void tLayer(inout vec3 c, inout vec2 n, inout float h, vec3 col, vec4 d, float w, float str){ // height-aware blend keeps edges crisp and natural
   float a = smoothstep(.32, .68, w + (d.z - h) * .55 * (1. - abs(w * 2. - 1.)) ); c = mix(c, col, a); n = mix(n, (d.xy * 2. - 1.) * str, a); h = mix(h, d.z, a); }
@@ -106,7 +109,7 @@ vec3 terrainAlbedo(){
   ct = contactAt(p + (vec2(m3, m2) - .5) * .7);
   #endif
   #ifdef WIDE
-  ct = contactOut(p + (vec2(m3, m2) - .5) * .7); vec4 trod = dist < 24. ? trampleAt(p) : vec4(0.); float tread = clamp(max(trod.z, trod.w * .8), 0., 1.); vec4 prn = dist < 40. ? printAt(p, (cameraPosition - vW) / max(dist, .01), uAtmos[0].xyz, mix(.06, .125, vLa.w), dist) : vec4(0., 0., 0., 1.);
+  ct = contactOut(p + (vec2(m3, m2) - .5) * .7); vec4 trod = dist < 24. ? trampleAt(p) : vec4(0.); float tread = clamp(max(trod.z, trod.w * .8), 0., 1.); vec4 prn = dist < 40. ? printAt(p, (cameraPosition - vW) / max(dist, .01), uAtmos[0].xyz, mix(.06, .165, vLa.w), dist) : vec4(0., 0., 0., 1.);
   #endif
   if (forest > .05 || ct.z > .05){ vec4 d = det(p * .8, 4., dx * .8, dy * .8);
     // soil under trees: dark and damp in the hollows, dry crumbs and needles on the rises, moss coming up through it in soft patches
@@ -122,7 +125,11 @@ vec3 terrainAlbedo(){
   dirt = 1. - smoothstep(.7 + .15 * vLa.x, 2.7 - 1.05 * vLa.x, mix(pe, path + (m2 - .5) * .35 + (m3 - .5) * .3, vLa.x) + (tN(p * 5.3) - .5) * mix(.9, .4, vLa.x) + (tF(p * .09 + 7.) - .5) * .7 * vLa.x); // sand strays into the grass, grass into the sand
   #endif
   dirt = max(dirt, (1. - smoothstep(0., .5, g.a)) * .72 * step(wet, 60.));
-  if (dirt > .01){ vec4 d = det(p * .62, 1., dx * .62, dy * .62); vec3 dry = mix(vec3(.30, .20, .115), vec3(.46, .345, .21), smoothstep(.2, .8, m1 * .6 + m3 * .4)), peb = mix(vec3(.23, .20, .17), vec3(.44, .38, .30), d.w);
+  if (dirt > .01){ vec4 d = det(p * .62, 1., dx * .62, dy * .62);
+    #ifdef WIDE
+    d = mix(d, vec4(.5, .5, .5, .30 + .40 * tN(p * 31.)), smoothstep(.04, .22, vLb.z)); // no clods and chips where the soil is sand
+    #endif
+    vec3 dry = mix(vec3(.30, .20, .115), vec3(.46, .345, .21), smoothstep(.2, .8, m1 * .6 + m3 * .4)), peb = mix(vec3(.23, .20, .17), vec3(.44, .38, .30), d.w);
     dry *= mix(vec3(.50, .56, .60), vec3(1.), smoothstep(.6, 2.6, wet + m2)); { vec2 gq = abs(p - vec2(-27.7, 66.2)) - vec2(11.7, 10.7) + (m2 - .5) * 2.; dry = mix(dry, dry * vec3(.42, .36, .34), 1. - smoothstep(-.6, .9, max(gq.x, gq.y))); } // the home garden has been dug and fed for years
     #ifdef WIDE
     dry = mix(dry, dry * vec3(1.30, .84, .52), vLb.y); dry = mix(dry, vec3(.60, .52, .38) * (.7 + .5 * d.w), clamp(vLb.z + vLa.x * .6, 0., 1.)); dry = mix(dry, dry * vec3(.50, .46, .42), clamp(vLa.y + vLa.z * .7 + vLb.x * .5, 0., 1.)); dry = mix(dry, vec3(.43, .335, .235) * (.8 + .4 * d.w), vLa.z * .8); dry = mix(dry, vec3(.72, .77, .84), vLa.w); peb = mix(peb, dry * 1.1, .6);
@@ -147,14 +154,20 @@ vec3 terrainAlbedo(){
   float sandK = smoothstep(.25, .75, vLb.z + (m2 - .5) * .25) * (1. - smoothstep(.35, .75, g.a)), sandN = 0.;
   if (sandK > .01){ float y = vW.y, sea = smoothstep(4., 3., y) * step(300., p.y), hug = smoothstep(60., 25., dist);
     float damp = sea * smoothstep(.75, .15, y + (m2 - .5) * .5), soak = sea * smoothstep(.34, .02, y - uTide + (m2 - .5) * .22);
-    vec4 d = det(p * .62, 1., dx * .62, dy * .62); vec3 dry = mix(vec3(.44, .375, .275), vec3(.585, .515, .395), smoothstep(.2, .8, m1 * .5 + m2 * .5)); dry = mix(dry, dry * vec3(1.06, .74, .54), vLb.y);
-    vec3 s = dry * (.86 + .22 * d.w); s = mix(s, vec3(.36, .31, .235) * (.88 + .2 * d.w), damp); s = mix(s, vec3(.245, .215, .17), soak);
+    float gn = smoothstep(9., 2.5, dist), gm = smoothstep(26., 8., dist), lump = tN(p * 5.3), fine = tN(p * 31.); vec4 d = vec4(.5, .5, .5, .30 + .40 * (lump * .6 + fine * .4)); // grain: what lies loose, finer the nearer one is
+    if (gm > .01) { vec2 k = p * 31.; d.xy += (vec2(tN(k + 5.), tN(k.yx + 60.)) - .5) * .5 * gm; k = p * 96.; d.xy += (vec2(tN(k), tN(k.yx + 33.)) - .5) * .9 * gn; }
+    vec3 dry = mix(vec3(.44, .375, .275), vec3(.585, .515, .395), smoothstep(.2, .8, m1 * .5 + m2 * .5)); dry = mix(dry, dry * vec3(1.06, .74, .54), vLb.y);
+    vec3 s = dry * (.80 + .34 * d.w); s = mix(s, vec3(.36, .31, .235) * (.80 + .34 * d.w), damp); s = mix(s, vec3(.245, .215, .17), soak);
     // ribs: finger-wide ones from the wind, hand-wide ones from the ebb
     vec2 rp = p + (vec2(tF(p * .16), tF(p * .16 + 40.)) - .5) * 2.6; float wk = dot(rp, vec2(.8, -.6)) * 19. + tN(p * 1.3) * 2.4, tk = dot(rp, vec2(.23, .97)) * 11. + tN(p * .7) * 2.6; float wr = sin(wk), tr = sin(tk), even = smoothstep(.12, .02, slope), wa = (1. - damp) * smoothstep(.38, .62, tF(p * .11 + 8.)) * smoothstep(26., 9., dist), ta = damp * even * smoothstep(.36, .56, tF(p * .06 + 30.)) * hug;
     wa *= 1. - tread; ta *= 1. - tread; // paws scuff the ribs flat and leave a churned, darker track
-    n2 = mix(n2, vec2(.8, -.6) * cos(wk) * .26 * wa + (vec2(tN(p * 6.5), tN(p * 6.5 + 31.)) - .5) * .4 * tread + vec2(.23, .97) * cos(tk) * .42 * ta + (d.xy * 2. - 1.) * .35 * near * (1. - soak), sandK); s *= 1. + .10 * wr * wa + .16 * tr * ta; s *= mix(vec3(1.), vec3(.56, .60, .68), ct.x * .8) * (1. - .16 * prn.z); soak = max(soak, damp * prn.z * .8);
+    n2 = mix(n2, vec2(.8, -.6) * cos(wk) * .26 * wa + (vec2(tN(p * 6.5), tN(p * 6.5 + 31.)) - .5) * .4 * tread + vec2(.23, .97) * cos(tk) * .42 * ta + vec2(0.), sandK); s *= 1. + .10 * wr * wa + .16 * tr * ta; s *= mix(vec3(1.), vec3(.56, .60, .68), ct.x * .8) * (1. - .16 * prn.z); soak = max(soak, damp * prn.z * .8);
+    if (gn > .01) { vec2 c = floor(p * 170.); float g1 = tHash(c), g2 = tHash(c + 91.); s *= 1. + gn * (g1 - .5) * .30; s = mix(s, vec3(.15, .11, .08), gn * step(.965, g2) * .5); s = mix(s, vec3(.80, .74, .64), gn * step(g2, .045) * .5); }
+    // shells and bits of them, a few to the step, most along the line the last tides reached
+    if (gm > .01) { float line = .10 + .30 * sea * smoothstep(.55, .30, abs(y - uTide - .55)); vec2 q = p * 3.1, c = floor(q), f = fract(q); float h0 = tHash(c + 7.); if (h0 < line) { float h1 = tHash(c + 19.), h2 = tHash(c + 43.), an = h1 * 6.283; vec2 o = f - vec2(.25 + .5 * h2, .25 + .5 * tHash(c + 57.)), oo = o; o = mat2(cos(an), sin(an), -sin(an), cos(an)) * o; float sz = .035 + .065 * h2 * h2, l = length(o * vec2(1., 1.35) + vec2(0., .3 * abs(o.x))) / sz, in1 = smoothstep(1., .82, l) * gm;
+      vec3 sc = mix(vec3(.72, .66, .58), h1 < .3 ? vec3(.60, .36, .30) : h1 < .5 ? vec3(.24, .23, .27) : vec3(.70, .60, .44), .55); s = mix(s * (1. - .35 * smoothstep(1.5, .9, l) * gm), sc * (.80 + .20 * sin(atan(o.x, o.y + sz) * 22.)), in1); d.xy += oo / sz * .5 * in1; } }
     // water left behind: in the hollows between ribs, in long pools, and as a film where the last wave ran out
-    float pool = damp * smoothstep(.15, .04, slope) * smoothstep(.56, .64, tF(p * vec2(.05, .085) + 3.) + (m2 - .5) * .10 - tr * .035 * ta), film = max(pool, soak * smoothstep(.2, .06, slope) * (.55 + .45 * smoothstep(.3, .6, m2))); s = mix(s, vec3(.20, .185, .15), pool * .8); n2 *= 1. - sandK * min(1., film * 1.3);
+    float pool = damp * smoothstep(.15, .04, slope) * smoothstep(.56, .64, tF(p * vec2(.05, .085) + 3.) + (m2 - .5) * .10 - tr * .035 * ta), film = max(pool, soak * smoothstep(.2, .06, slope) * (.55 + .45 * smoothstep(.3, .6, m2))); s = mix(s, vec3(.20, .185, .15), pool * .8); n2 += (d.xy * 2. - 1.) * .30 * (1. - soak) * sandK; n2 *= 1. - sandK * min(1., film * 1.3);
     // the wrack line: weed, shells and small stones where the last high tide turned
     float wrk = sea * smoothstep(.16, .0, abs(y - .62 + (m1 - .5) * .5 + (m2 - .5) * .28)) * smoothstep(.46, .62, tF(p * 1.9 + 5.) + (m2 - .5) * .2); s = mix(s, vec3(.075, .058, .035) * (.7 + .8 * d.w), wrk * .85 * mix(.5, 1., hug)); float sp = tN(p * 19.); s = mix(s, vec3(.66, .60, .54) * (.8 + .4 * m3), smoothstep(.90, .95, sp) * step(.55, tN(p * .7 + 9.)) * sea * smoothstep(22., 8., dist) * .6);
     col = mix(col, s, sandK); h = mix(h, .5, sandK); tRough = mix(tRough, mix(.96, mix(.6, .35, soak), damp), sandK); tFilm = film * sandK; sandN = sandK; dirt0 *= 1. - sandK; }
@@ -282,12 +295,14 @@ vec3 terrainAlbedo(){
   #endif
   if (sn > .01){ col = mix(col, SNOW * (.93 + .1 * m3), sn); Nw = normalize(mix(Nw, N, sn * .7)); tRough = mix(tRough, .62, sn); tAO = mix(tAO, 1., sn); n2 *= 1. - sn; h = mix(h, .45, sn);
   #ifdef WIDE
-  tSnow = sn; col *= mix(1., .93 + .14 * tN(p * 46.) * tN(p * 21. + 9.) * 2., sn * smoothstep(9., 3., dist)); if (dist < 90.){ float e = max(.05, dist * .004), s0 = snowSkin(p); n2 -= vec2(snowSkin(p + vec2(e, 0.)) - s0, snowSkin(p + vec2(0., e)) - s0) / e * sn * smoothstep(90., 30., dist) * mix(1., .30, smoothstep(.06, .28, slope)) * (1. - prn.z); }
+  tSnow = sn; col *= mix(1., .93 + .14 * tN(p * 46.) * tN(p * 21. + 9.) * 2., sn * smoothstep(9., 3., dist)); if (dist < 140.){ float e = max(.08, dist * .005), nr = smoothstep(14., 4., dist); vec4 lie = snowLie(p); vec2 q = vec2(e, 0.), g = vec2(snowSkin(p + q.xy, nr) - snowSkin(p - q.xy, nr), snowSkin(p + q.yx, nr) - snowSkin(p - q.yx, nr)) / (2. * e) * smoothstep(140., 60., dist) * mix(1., .4, smoothstep(.06, .28, slope));
+    float open = smoothstep(.50, .68, tN(p * .042 + 11.)) * smoothstep(.03, .13, -dot(N.xz, vec2(.86, .51))) * (1. - lie.w) * smoothstep(48., 22., dist); if (open > .01) g += snowRipple(p) * open;
+    g = mix(g, g * .35 + (vec2(tN(p * 3.1), tN(p * 3.1 + 40.)) - .5) * .34 * smoothstep(40., 15., dist), lie.z) + lie.xy; float gr = smoothstep(11., 3., dist); if (gr > .01) { vec2 k = p * 34.; g += ((vec2(tN(k), tN(k.yx + 70.)) - .5) * .10 + (vec2(tN(k * 2.7 + 9.), tN(k.yx * 2.7 + 33.)) - .5) * .15) * gr; } n2 -= g * sn * (1. - .7 * prn.z); col *= mix(vec3(1.), vec3(.84, .88, .94), lie.z * sn); }
   #endif
   }
   tAO *= 1. - .55 * ct.x * ct.x;
   #ifdef WIDE
-  tTrod = prn.z; { float so = max(max(sandK, mudK), sn); n2 += prn.xy * so; col *= mix(vec3(1.), mix(vec3(prn.w), mix(vec3(.62, .74, .92), vec3(1.), prn.w) * mix(vec3(1.), vec3(.80, .88, .98), prn.z), sn), so); tAO *= mix(1., prn.w, so * .6); }
+  tTrod = prn.z; { float so = max(max(sandK, mudK), sn); n2 += prn.xy * so; col *= mix(vec3(1.), mix(vec3(prn.w), mix(vec3(.62, .74, .92), vec3(1.), prn.w) * mix(vec3(1.), vec3(.60, .73, .93), smoothstep(.1, .8, prn.z)), sn), so); tAO *= mix(1., prn.w, so * .6); }
   #endif
   #ifdef SHORE
   { float so = max(smoothstep(.3, .7, sh), dirt0) * (1. - rockW) * step(0., wet) * smoothstep(.85, .5, wet) * step(dist, 40.); if (so > .01){ vec4 pr = printAt(p, (cameraPosition - vW) / max(dist, .01), uAtmos[0].xyz, .06, dist); n2 = n2 * (1. - .6 * pr.z * so) + pr.xy * so; col *= mix(1., pr.w * (1. - .18 * pr.z), so); tAO *= mix(1., pr.w, so * .6); } }
@@ -310,7 +325,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
   const shore = WIDE && !wide && !backdrop && !prop && !cliff // the valley's own beach takes prints too
   m.name = wide ? 'terrain wide' : backdrop ? 'backdrop' : cliff ? 'cliff' : prop ? 'boulder' : 'terrain'
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, groundUniforms, contactUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms }, wide ? { ...skyUniforms, ...outerUniforms, ...trampleUniforms, ...printUniforms, ...holeUniforms, ...giantUniforms, uTide, uNrm: { value: wideNormals() }, uGroundTex: { value: wideColour() } } : shore ? printUniforms : {})
+    Object.assign(s.uniforms, groundUniforms, contactUniforms, { uNrm: { value: normalTexture() }, uDetail: detailUniform, uTime: ctx.uniforms.uTime, ...farUniforms }, wide ? { ...skyUniforms, ...outerUniforms, ...trampleUniforms, ...printUniforms, ...lieUniforms, ...holeUniforms, ...giantUniforms, uTide, uNrm: { value: wideNormals() }, uGroundTex: { value: wideColour() } } : shore ? printUniforms : {})
     s.defines = { ...(s as any).defines }
     const D = backdrop ? (WIDE ? '#define FARGRASS vec3(.075, .145, .045), vec3(.20, .245, .08)\n' : '#define FARGRASS vec3(.055, .17, .07), vec3(.16, .27, .085)\n') + '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define BIGN 1.1\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : (wide ? '#define BSC .31\n' : '#define BSC .125\n') + '#define BIGN .45\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
     const LAND = wide ? '#define WIDE\n#define RL 1.\n#define CRACK .15\n#define CAUS .4\n#define SNOW mix(vec3(.80, .85, .93), mix(vec3(.50, .58, .72), vec3(.64, .69, .76), smoothstep(.3, .7, m1 * .6 + m2 * .4)), vLa.w)\n#define ALP (vLa.w + vLb.x * .4)\n#define CLING vLa.w\n#define MOSSY (1. - max(vLb.y, vLb.w))\nvarying vec4 vLa, vLb; varying vec2 vLv;\n' : '#define RL 2.\n#define CRACK 1.\n#define CAUS 1.\n#define SNOW vec3(.80, .85, .93)\n#define ALP 1.\n#define CLING 0.\n#define MOSSY 1.\n', colour = wide ? COLOR.replaceAll(`/ ${WORLD_SIZE}.0`, `/ ${WIDE_SIZE}.0`) : COLOR
@@ -319,7 +334,7 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
     // Every piece shares the identity transform. Skip five vertex texture
     // reads for the batch id and matrix. Fused boulders need their matrices.
     if (!prop && !cliff) s.vertexShader = '#undef USE_BATCHING\n' + s.vertexShader
-    s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + LAND + (prop ? '#define PROP\n' : '') + (shore ? '#define SHORE\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + (wide ? SKY_GLSL + TRAMPLE_GLSL + PRINT_GLSL + HOLE_GLSL + GIANT_GLSL + 'uniform float uTide;\n' : shore ? PRINT_GLSL : '') + colour.replace('//WIDEGLSL', wide ? OUTER_GLSL : ''))
+    s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + LAND + (prop ? '#define PROP\n' : '') + (shore ? '#define SHORE\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + (wide ? SKY_GLSL + TRAMPLE_GLSL + PRINT_GLSL + LIE_GLSL + HOLE_GLSL + GIANT_GLSL + 'uniform float uTide;\n' : shore ? PRINT_GLSL : '') + colour.replace('//WIDEGLSL', wide ? OUTER_GLSL : ''))
       .replace('#include <map_fragment>', (wide ? 'if (dugOut(vW.xz)) discard;\n' : '') + 'diffuseColor.rgb = terrainAlbedo();')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRough;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(tNrm, 0.)).xyz);')
@@ -384,7 +399,7 @@ export function createTerrain(ctx: Ctx) {
   detailUniform.value = detailTexture(ctx.renderer, ctx.quality === 'high' ? 1024 : 512)
   const s = ctx.spaces.world.scene, lens = () => ctx.cam.camera; buildChunks(s, terrainMaterial(ctx), lens, ctx.quality === 'high', heightGrid, GRID, 1)
   if (WIDE) buildChunks(s, terrainMaterial(ctx, false, false, false, true), lens, ctx.quality === 'high', wideGrid(), WGRID, STEP, (x, z) => Math.abs(x) < HALF && Math.abs(z) < HALF, landPaint)
-  if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx); createGuards(ctx); createDowns(ctx); setupGiant(ctx); createSnowCross(ctx); createHamlet(ctx); createWhiteHare(ctx); createRootGate(ctx); createOldWood(ctx) }
+  if (WIDE) { createChalk(ctx); createDrift(ctx); createBars(ctx); createGuards(ctx); createDowns(ctx); setupGiant(ctx); createSnowCross(ctx); createHamlet(ctx); createWhiteHare(ctx); bakeLie(); createRootGate(ctx); createOldWood(ctx) }
   buildBackdrop(ctx, terrainMaterial(ctx, true))
 }
 export function updateTerrain(ctx: Ctx, cam: THREE.Vector3) {

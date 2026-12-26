@@ -197,6 +197,10 @@ First playable: sixteen stops with bell posts, call, ride, doze, pay. Rules and 
 
 ## Snow, ice and aurora (26 December, afternoon)
 - **Snow** (`terrain.ts` SNOW_LIGHT, `snowSkin`, `glint`): cream in the sun, blue-violet turned away; the eye narrows on it (`daylight.ts` `bright`). Glitter lies fixed in the world.
+- **How it lies** (`snowSkin`, `snowRipple` in `terrain.ts`; `snowlie.ts` round the hamlet): round swells, ripples only in patches on open slopes that face the wind, hollows and drifts at walls, collars at poles, trodden lanes from door to door. The map is drawn from `HOUSES` and `LAMPS`; a new house needs its lane in `lanes()`. Pictures: `docs/media/snowcross*-before-after.jpg`.
+- Near the feet: fine grain and more flakes; a paw in snow also presses a soft hole round itself (`press('paw')` in `prints.ts`).
+- **Sand** close by is grain now, with single dark and pale grains and a few shells, most of them near the last tide line; the soil texture's clods and chips no longer show where the ground is sandy. Picture: `docs/media/sand-before-after.jpg`.
+- The cyan snow at 21 h was the aurora's light on the land, seen facing away from the curtains: less than half as strong now.
 - **Tracks and powder** (`snowplay.ts`): `track('ski' | 'board' | 'sledge', x, z, x2, z2, edge)`, `spray(x, y, z, dx, dz, amount)`. 4000 strokes are remembered and pressed again when one comes back; not in the save.
 - **Ice** (`ice.ts`): both tarns. `onIce(x, z)`, `skate(x, z, x2, z2, press)`; lines are in the save, half a minute of snowfall covers them.
 - **Aurora** (`aurora.ts`): `auroraTonight()` 0, 1, 2 (a great one), from the morning on, for whoever speaks of it. One night in four, never two running; after two nights in Whitecap without it, the third has it.

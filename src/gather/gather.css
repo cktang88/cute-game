@@ -21,6 +21,7 @@
 .gs .cell kbd { position: absolute; left: 4px; top: 4px; min-width: 19px; padding: 1px 4px; font-size: 13px; z-index: 1 } .gs .cell[data-r]::before { left: auto; right: 8px } .gs .cell.on { transform: translateY(-4px); --f: var(--marigold) } .gs .cell.on::after { opacity: 1; border-width: 3px }
 .gs .cell.none { --f: var(--panel-2) } .gs .cell.none img { filter: grayscale(1); opacity: .5 } .gs .cell.none .n { background: var(--panel-3); color: var(--ink) } .gs.ask { outline: 3px solid var(--accent); outline-offset: 2px } .gs.finger .cell kbd { display: none }
 .seedbar .hint { opacity: 0 !important } .panel-open .gs, .talking .gs { opacity: 0; visibility: hidden }
+#ui > .gs.foot { pointer-events: none } /* only to be read */
 .gt { position: absolute; left: 0; top: 0; padding: 6px 14px; border-radius: var(--radius-s); background: var(--ink); color: var(--paper); font-weight: 700; font-size: 16px; white-space: nowrap; opacity: 0; transition: opacity .1s; pointer-events: none !important; z-index: 2 } .gt.on { opacity: 1 }
 @media (max-width: 720px) { .gs.finger { bottom: 206px } .bed-view .gs.finger { bottom: 14px } .gs .cell { width: 66px } }
 .gs-end { display: flex; gap: 5px 14px; align-items: center; justify-content: center; flex-wrap: wrap }

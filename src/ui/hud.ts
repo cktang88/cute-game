@@ -65,7 +65,7 @@ export class Hud {
   toast(msg: string, o: Parameters<UiApi['toast']>[1] = {}) {
     const k = o.kind ?? 'info', key = (o.title ?? '') + msg, same = [...this.toasts.children].find(c => c.getAttribute('data-m') === key && !c.classList.contains('out')); if (same) return
     const icon = o.icon && this.ctx.items.has(o.icon) ? this.ctx.items.icon(o.icon) : o.icon ?? { item: 'bag', info: 'leaf', good: 'check', warn: 'warn' }[k]
-    const t = el('div', 'toast ' + k + (o.title ? ' learnt' : ''), `<i>${iconHtml(icon)}</i><span>${o.title ? `<b>${esc(o.title)}</b>` : ''}${esc(msg).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</span>`); t.dataset.m = key; this.toasts.append(t); while (this.toasts.children.length > 4) this.toasts.firstChild!.remove()
+    const t = el('div', 'toast ' + k + (o.title ? ' learnt' : ''), `<i>${iconHtml(icon)}</i><span>${o.title ? `<b>${esc(o.title)}</b>` : ''}${esc(msg).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</span>`); t.dataset.m = key; this.toasts.append(t); while (this.toasts.children.length > 8) this.toasts.firstChild!.remove()
     this.said.set(t, ((o.title ? 5600 : 2600) + msg.length * 45) / 1000)
   }
   /** How long each notice still stays, in the game's own time: on a slow machine nobody misses one. */
@@ -176,7 +176,9 @@ export class Hud {
     const root = document.documentElement; root.classList.toggle('exploring', this.quiet < 0 && !touch)
     let spare = this.rows.size - (innerHeight / zoom < 620 ? 3 : 5); for (const r of this.rows.values()) if (spare-- > 0) r.t = 0 // the oldest make room
     const pan = c.ui.openPanel ? document.querySelector('#ui > .panel')?.getBoundingClientRect() : null, under = (t: HTMLElement) => { if (!pan || t.classList.contains('warn')) return false; const r = t.getBoundingClientRect(); return r.left < pan.right && r.right > pan.left && r.top < pan.bottom && r.bottom > pan.top }
-    for (const [t, left] of this.said) if (t.classList.toggle('hud-waits', under(t))) continue /* half of it would be behind the panel: it is said when that closes */; else if (left - dt > 0) this.said.set(t, left - dt); else { this.said.delete(t); t.classList.add('out'); setTimeout(() => t.remove(), 300) }
+    // over a talk no notice, over a scene one, elsewhere three; the rest wait their turn and lose nothing of their time
+    let room = root.classList.contains('talking') ? 0 : c.input.locked && !c.ui.openPanel ? 1 : 3
+    for (const [t, left] of this.said) if (t.classList.toggle('hud-later', !t.classList.contains('warn') && room-- <= 0)) continue; else if (t.classList.toggle('hud-waits', under(t))) continue /* half of it would be behind the panel: it is said when that closes */; else if (left - dt > 0) this.said.set(t, left - dt); else { this.said.delete(t); t.classList.add('out'); setTimeout(() => t.remove(), 300) }
     for (const [k, r] of this.rows) if ((r.t -= dt) < 0) { this.rows.delete(k); r.e.classList.add('out'); setTimeout(() => r.e.remove(), 300) }
     this.hints(dt); if (this.hint.classList.contains('on')) this.clearHint()
     if (this.bannerEl && (this.bannerAge += dt) > (settings.reducedMotion ? 1.2 : 1.9)) this.bannerEl.classList.add('kept') // seen: now it gets out of the view's way

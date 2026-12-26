@@ -1,4 +1,5 @@
 /** The notice board. Three wants at a time, each open to more than one good answer. They never expire. */
+import { today } from './market.ts'
 import { keep } from './cost.ts'
 import * as THREE from 'three'
 import type { Ctx, ItemDef } from '../core/types.ts'
@@ -115,18 +116,18 @@ const CSS = `.shop-notes { display: grid; grid-template-columns: repeat(3, 1fr);
 @media (max-width: 760px) { .shop-note.old { flex-direction: column; align-items: start; gap: 10px } .shop-notes { grid-template-columns: 1fr } .shop-note { min-height: 0 } }`
 let styled = false; const R = rng(41)
 export function refill(ctx: Ctx) {
-  while (S.wants.length < 3) { const busy = S.wants.map(w => WANTS.find(x => x.key === w.key)?.by), pool = WANTS.filter(w => !S.done.includes(w.key) && !S.wants.some(x => x.key === w.key) && !busy.includes(w.by)); if (!pool.length) { if (!S.done.length) return; S.done.splice(0, Math.ceil(S.done.length / 2)); continue } S.wants.push({ key: pool[Math.floor(R() * Math.min(pool.length, S.done.length < 3 ? 12 : pool.length))].key, day: now(ctx) }) }
+  while (S.wants.length < 3 - (today(ctx).notes ?? 0)) { /* what you have answered today leaves a gap until tomorrow: a board can be done with */ const busy = S.wants.map(w => WANTS.find(x => x.key === w.key)?.by), pool = WANTS.filter(w => !S.done.includes(w.key) && !S.wants.some(x => x.key === w.key) && !busy.includes(w.by)); if (!pool.length) { if (!S.done.length) return; S.done.splice(0, Math.ceil(S.done.length / 2)); continue } S.wants.push({ key: pool[Math.floor(R() * Math.min(pool.length, S.done.length < 3 ? 12 : pool.length))].key, day: now(ctx) }) }
 }
 export function openBoard(ctx: Ctx) {
   if (!styled) { style(CSS); styled = true } refill(ctx); const root = h('div')
-  const list = () => { const g = h('div', 'shop-notes'); for (const s of S.wants) { const w = WANTS.find(x => x.key === s.key); if (!w) continue; s.read = true; const n = h('article', 'shop-note'), b = h('button', 'btn small', 'Offer something'); b.onclick = () => offer(w); n.append(rich(w.text), h('div', 'by', who(w.by).name), b); g.append(n) } if (under()) { const n = h('article', 'shop-note old'), b = h('button', 'btn small', 'Look underneath'); b.onclick = () => { ctx.ui.close('board'); setTimeout(() => lift(ctx), 60) }; n.append(rich('*...house, by the lake. Orders will...*'), h('div', 'by', 'The rest is under the others'), b); g.append(n) } root.replaceChildren(g) }
+  const list = () => { const g = h('div', 'shop-notes'); for (const s of S.wants) { const w = WANTS.find(x => x.key === s.key); if (!w) continue; s.read = true; const n = h('article', 'shop-note'), b = h('button', 'btn small', 'Offer something'); b.onclick = () => offer(w); n.append(rich(w.text), h('div', 'by', who(w.by).name), b); g.append(n) } if (under()) { const n = h('article', 'shop-note old'), b = h('button', 'btn small', 'Look underneath'); b.onclick = () => { ctx.ui.close('board'); setTimeout(() => lift(ctx), 60) }; n.append(rich('*...house, by the lake. Orders will...*'), h('div', 'by', 'The rest is under the others'), b); g.append(n) } if (!g.childElementCount) g.append(h('p', 'soft', 'All of them answered. Somebody will want something by tomorrow.')); root.replaceChildren(g) }
   const offer = (w: Want, said = '') => {
     const ids = ctx.inventory.all().map(i => i.id).filter(id => !['furniture', 'decor', 'keepsake'].includes(ctx.items.get(id).category)), back = h('button', 'btn small quiet', 'Back to the board'); back.onclick = list
     const top = h('div', 'card marigold'); top.append(rich(said || w.text), h('div', 'soft', who(w.by).name), ...(said ? [h('p', '', `Would do: ${WOULD[w.key][0].toLowerCase()}${WOULD[w.key].slice(1)}`)] : [])); const c = h('div', 'col', '', [top, ids.length ? pickGrid(ctx, ids, id => give(w, id)) : h('p', 'soft', 'Your bag is empty. It suits you, but it does not help.'), h('div', 'pin', '', [back])]); c.style.gap = '14px'; root.replaceChildren(c)
   }
   const give = (w: Want, id: string) => {
     const t = thing(ctx, id); if (!w.ok(t)) { ctx.audio.play('rustle'); offer(w, w.no); return } if (!S.wants.some(x => x.key === w.key) || !ctx.inventory.remove(id)) return
-    const pay = (t.p ? Math.min(140, t.d.value) : Math.round(t.d.value * 1.25)) + (w.pay ?? 20); S.wants = S.wants.filter(x => x.key !== w.key); S.done.push(w.key); ctx.inventory.petals += pay; ctx.audio.play('sell'); warm(w.by, 4); let extra = ''
+    const pay = (t.p ? Math.min(140, t.d.value) : Math.round(t.d.value * 1.25)) + (w.pay ?? 20); S.wants = S.wants.filter(x => x.key !== w.key); S.done.push(w.key); today(ctx).notes = (today(ctx).notes ?? 0) + 1; ctx.inventory.petals += pay; ctx.audio.play('sell'); warm(w.by, 4); let extra = ''
     if (w.gift?.item) { reward(ctx, null, { item: w.gift.item }); extra = ctx.items.get(w.gift.item).name } else if (w.gift?.decor) { const l = [...ctx.items.list('decor'), ...ctx.items.list('furniture')].filter(d => d.value < 160); if (l.length) { const d = l[Math.floor(R() * l.length)]; ctx.inventory.add(d.id); extra = d.name } }
     if (S.done.length === 4 && !S.details.includes('wave')) reward(ctx, null, { detail: 'wave' })
     const card = h('div', 'card moss'), p = h('span', 'price'); p.innerHTML = uiIcon('petal'); p.append(String(pay)); card.append(rich(w.yes), h('div', 'by soft', who(w.by).name)); const r = h('div', 'row', extra ? `And ${/^\w+['’]s /.test(extra) ? extra[0] + extra.slice(1).toLowerCase() : extra.toLowerCase()}, wrapped in a page of the almanac.` : 'Left for you behind the board, in a twist of paper.'); r.prepend(p)
