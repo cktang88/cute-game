@@ -52,8 +52,8 @@ const float B = 1250., H = 3000., CELL = 5000.;
 vec3 ch(vec2 p){ vec3 q = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
 float smn(float a, float b, float k){ float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
 // one cloud per cell: a wide flat-bottomed bank, then broad shoulders, then a few low heads of unequal size. Every head sits on something wider, so no necks, ears or pairs
-float heap(vec3 p){
-  vec2 c = floor(p.xz / CELL); vec3 r = ch(c + 11.); float far = length((c + .5) * CELL - uDrift); if (r.x > uCover * smoothstep(3000., 4400., far)) return 900.;
+float heapOf(vec3 p, vec2 c){
+  vec3 r = ch(c + 11.); float far = length((c + .5) * CELL - uDrift); if (r.x > uCover * smoothstep(3000., 4400., far)) return 900.;
   float S = mix(1150., 1800., r.y) * (.9 + .15 * smoothstep(4000., 14000., far)); vec3 q = p - vec3((c.x + .5) * CELL + (r.z - .5) * 700., B, (c.y + .5) * CELL + (r.x * 9.7 - floor(r.x * 9.7) - .5) * 700.); if (length(q.xz) > S * 1.75) return length(q.xz) - S * 1.5;
   float ang = r.y * 37.7, ca = cos(ang), sa = sin(ang); q.xz = mat2(ca, sa, -sa, ca) * q.xz; q.x -= q.y * .18;
   float peak = mix(-.34, .34, fract(r.z * 7.3)), tall = 1.0 + .6 * fract(r.x * 23.1), d = 900.;
@@ -66,6 +66,9 @@ float heap(vec3 p){
   for (int k = 0; k < 4; k++){ vec3 h = ch(c * 5. + float(k) * 3.1 + 90.); vec2 e = vec2(cos(h.x * 6.28), sin(h.x * 6.28)) * (1.12 + .3 * h.y); d = min(d, (length((q - vec3(e.x, .10 + .14 * h.z, e.y) * S) * vec3(.62, 1.5, .8)) - (.05 + .08 * h.z) * S)); }
   return d;
 }
+// a cloud reaches up to 1150 m over the edge of its cell, so the nearest cell on either side is asked as well: without them it ends in a straight wall, seen edge on in the four quarters of the sky
+float heap(vec3 p){ vec2 q = p.xz / CELL, c = floor(q), n = sign(fract(q) - .5), e = (.5 - abs(fract(q) - .5)) * CELL; float d = heapOf(p, c);
+  if (e.x < 1600.) d = min(d, heapOf(p, c + vec2(n.x, 0.))); if (e.y < 1600.) d = min(d, heapOf(p, c + vec2(0., n.y))); if (max(e.x, e.y) < 1600.) d = min(d, heapOf(p, c + n)); return d; }
 float gD = 0.;
 float dens(vec3 p, bool fine){
   gD = 0.; if (p.y < B - 20. || p.y > B + H) return 0.; p.xz += uDrift; float d = heap(p); gD = d; if (d > 400.) return 0.; float h = clamp((p.y - B) / 900., 0., 1.);

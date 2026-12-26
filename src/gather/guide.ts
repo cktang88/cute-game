@@ -31,7 +31,7 @@ export function guideSetup(c: Ctx, plots: readonly Bed[], mine: (b: number) => b
       { text: 'Dig four squares of the empty bed', done: slept || planted || dug >= 4, count: `${Math.min(4, dug)} of 4`, at: spot(empty.find(p => !p.tilled) ?? empty[0]) },
       { text: 'Plant something in the dug soil', done: slept || planted, at: spot(all.find(p => p.tilled && !p.id) ?? empty[0]) },
       { text: 'Water what is dry in the beds', done: slept || has('watered') && !dry, count: dry ? `${thirsty.filter(p => p.wet <= 0.2).length} left` : undefined, at: spot(dry ?? empty[0]) },
-      { text: 'Go to bed. A nap passes the time', done: slept, at: bedSpot(c) },
+      c.clock.hour >= 6 && c.clock.hour < 17 ? { text: 'Leave it to grow until evening', done: slept, at: bedSpot(c), short: 'It does that by itself. Or take a nap, that passes the time' } : { text: 'Go to bed, it grows overnight', done: slept, at: bedSpot(c) },
       { text: ripe ? 'Pick what has ripened' : dry ? 'Water it once more' : 'Give it a few more hours', done, at: spot(ripe ?? dry ?? empty[0]) },
     ]
   }

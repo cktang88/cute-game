@@ -18,7 +18,7 @@ import { bubble, hush } from './bubble.ts'
 import { barred, survey } from './sight.ts'
 
 type Mood = Parameters<CritterRig['mood']>[0]
-let on: { b: Body; lines?: number; near?: boolean; until: number; line?: number; t0?: number; shy?: boolean; /** where you stand until it is over */ x?: number; z?: number; /** it may be broken off here */ free?: boolean } | null = null; const eye = new THREE.Vector3(), to = new THREE.Vector3(), mine = new THREE.Vector3(), theirs = new THREE.Vector3()
+let on: { b: Body; lines?: number; near?: boolean; until: number; line?: number; t0?: number; shy?: boolean; /** where you stand until it is over */ x?: number; z?: number; /** it may be broken off here */ free?: boolean; /** you are in the way of the picture */ hide?: boolean } | null = null; const eye = new THREE.Vector3(), to = new THREE.Vector3(), mine = new THREE.Vector3(), theirs = new THREE.Vector3()
 export const talking = () => !!on
 /** Things a particular villager can also do for you: open the cart, buy from you, hand over a letter. */
 export const services: Record<string, { label: string; run(ctx: Ctx): void }> = {}
@@ -72,6 +72,7 @@ function close(ctx: Ctx, b: Body) {
     for (const o of [null, ...bodies]) { if (o === b || o?.inside) continue; const P = o ? o.pos : p, ex = P.x - x, ez = P.z - z, dep = -(ex * vx + ez * vz); if (dep < 0.15 || o && dep > D + 1) continue; const lat = (ex * rx + ez * rz) / dep, rad = 0.42 * (o ? 1 : ctx.player.look.size) / dep, edge = t * asp; bad += Math.max(0, Math.min(1, (edge - Math.abs(lat) + rad) / edge)) * 4 }
     if (bad < best) { best = bad; eye.set(x, y, z); to.set(skull.x - rx * X0 * D, skull.y - (asp < 1 ? 0.5 : 0.34) * t * D, skull.z - rz * X0 * D); fv = 2 * Math.atan(t) * 180 / Math.PI }
   }
+  { const ex = p.x - eye.x, ez = p.z - eye.z, vx = skull.x - eye.x, vz = skull.z - eye.z, l = Math.hypot(vx, vz) || 1, dep = (ex * vx + ez * vz) / l, lat = Math.abs(ex * vz - ez * vx) / l; on.hide = dep > -0.35 && lat < 0.5 * ctx.player.look.size + Math.max(0, dep) * Math.tan(fv * Math.PI / 360) * asp } /* no clear side, as on a gallery: then you are not drawn, rather than half of your face */
   on.near = true; ctx.cam.focus({ position: eye, target: to, fov: fv })
 }
 let fv = 34
@@ -90,7 +91,7 @@ function frame(ctx: Ctx, b: Body) {
   to.copy(theirs).lerp(mine, 0.29); to.y = theirs.y * 0.72 + mine.y * 0.28 - 0.12; ctx.cam.focus({ position: eye, target: to, fov: 33 })
 }
 /** Hands the view back on the side it was talking from, so the other head is never between you and the lens. */
-function settle(ctx: Ctx) { const p = ctx.player.position, y = Math.atan2(eye.x - p.x, eye.z - p.z), c = ctx.cam; c.yaw += Math.atan2(Math.sin(y - c.yaw), Math.cos(y - c.yaw)); c.focus(null) }
+function settle(ctx: Ctx) { veil(ctx, false); const p = ctx.player.position, y = Math.atan2(eye.x - p.x, eye.z - p.z), c = ctx.cam; c.yaw += Math.atan2(Math.sin(y - c.yaw), Math.cos(y - c.yaw)); c.focus(null) }
 /** Something new to say, or null. Nothing is ever told twice: one step of a story, or two other things, is a day's worth, and nothing personal comes out on the day you meet. */
 function choose(ctx: Ctx, b: Body): Talk | null {
   const v = b.v, p = person(v.id), D = Math.floor(ctx.clock.day), w = seen(ctx, v, b.stop?.at ?? ''), ok = (t: Talk) => !t.if || t.if(w), told = p.day === D ? p.told ?? 0 : 0; if (told >= 2) return null
@@ -177,7 +178,7 @@ export async function converse(ctx: Ctx, b: Body) {
 export async function tete(ctx: Ctx, b: Body, f: (say: (l: Say[], ask?: string[]) => Promise<number>) => Promise<void>, o: { /** they have been put where they are, camera and all */ staged?: boolean } = {}) {
   if (on || !b.rig) return; const un = ctx.input.lock('talk'), pl = ctx.player; b.busy = 'talk'; on = { b, until: 0 }
   if (!o.staged) { settleIn(ctx, b); pl.yaw = Math.atan2(b.pos.x - pl.position.x, b.pos.z - pl.position.z); frame(ctx, b) } else on.lines = 2 /* the scene has its own camera */; on.free = !o.staged
-  try { await f((l, ask) => speak(ctx, b, l, ask)) } finally { b.rig?.talk(false); b.rig?.mood('neutral'); on = null; if (o.staged) ctx.cam.focus(null); else settle(ctx); un(); b.busy = null }
+  try { await f((l, ask) => speak(ctx, b, l, ask)) } finally { b.rig?.talk(false); b.rig?.mood('neutral'); on = null; veil(ctx, false); if (o.staged) ctx.cam.focus(null); else settle(ctx); un(); b.busy = null }
 }
 /** Until nothing is open. By the clock on the wall, since a panel may be swapped for another on the way. */
 const shut = (ctx: Ctx) => new Promise<void>(r => { const f = () => ctx.ui.openPanel ? void setTimeout(f, 50) : r(); f() })
@@ -235,7 +236,7 @@ const gifts = (ctx: Ctx) => ctx.inventory.all().filter(i => !['material', 'furni
 async function sure(ctx: Ctx, b: Body, id: string) { const d = ctx.items.get(id); return !id.startsWith('jw_') && d.category !== 'gem' && d.value < 60 || await ctx.ui.dialogue([{ who: '', text: `${d.name}. On your stall it would fetch about ${d.value} petals. Give it to ${b.v.name}?` }], ['Keep it', 'Give it']) === 1 }
 /** A grid of things from the bag. Shared by gifts and the notice board. */
 export function pickGrid(ctx: Ctx, ids: string[], pick: (id: string) => void) {
-  const g = h('div', 'grid'); for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'); c.dataset.cat = d.category; if (d.rarity) c.dataset.r = String(d.rarity); lazyIcon(im, id); im.alt = d.name; c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); const n = ctx.inventory.count(id); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => pick(id); g.append(c) } return g
+  const g = h('div', 'grid'); g.dataset.nopick = '' /* no key gives away what nobody has chosen */; for (const id of ids) { const d = ctx.items.get(id), c = h('button', 'cell'), im = h('img'); c.dataset.cat = d.category; if (d.rarity) c.dataset.r = String(d.rarity); lazyIcon(im, id); im.alt = d.name; c.title = d.name; c.setAttribute('aria-label', d.name); c.append(im); const n = ctx.inventory.count(id); if (n > 1) c.append(h('span', 'n', String(n))); c.onclick = () => pick(id); g.append(c) } return g
 }
 /** Their face when they have it. The last of what they say is handed back, so that the talk goes on. */
 async function give(ctx: Ctx, b: Body, id: string): Promise<Last> {
@@ -245,7 +246,10 @@ async function give(ctx: Ctx, b: Body, id: string): Promise<Last> {
   if (jw || sc >= 0.4) void b.rig?.act('cheer'); const ok = sc >= 0.35, g = b.v.gift, l = jw ? ok ? g.love : g.fine : ok ? g.goods : g.fine, n = l.length - 1; if (!ok) { await speak(ctx, b, l); return { line: RATHER[b.v.id], n: n + 1 } } await speak(ctx, b, l.slice(0, n)); return { line: l[n], n }
 }
 export function wearIt(b: Body, id: string) { person(b.v.id).wearing = id; b.rig?.setLook({ ...b.v.look, necklace: id }) }
-export function talkTick(ctx: Ctx, dt: number) { sway(ctx, dt); if (!on) return; const { b } = on, p = ctx.player.position; if (on.x !== undefined && !ctx.player.carried && ctx.player.state !== 'sit') { p.x = on.x; p.z = on.z!; ctx.player.velocity.x = ctx.player.velocity.z = 0 } /* nothing moves you while somebody is speaking to you */ if (ctx.time > on.until) b.rig?.talk(false); const turn = on.near ? 0.4 : 0; if (!b.seated) face(b, p.x + (eye.x - p.x) * turn, p.z + (eye.z - p.z) * turn, dt); const T = ctx.time - (on.t0 ?? 0), away = on.shy ? T > 0.25 && T < 2.4 : (on.line ?? 0) % 3 === 1 && T > 0.5 && T < 1.5, s = (on.line ?? 0) % 2 ? 1 : -1; b.rig?.lookAt(away ? mine.set(p.x + (p.z - b.pos.z) * 0.9 * s, p.y + (on.shy ? 0.25 : 1.15), p.z - (p.x - b.pos.x) * 0.9 * s) : on.near ? mine.set(p.x, eye.y, p.z).lerp(eye, 0.6) : mine.set(p.x, p.y + 0.8, p.z).lerp(eye, 0.3)) }
+let size = 0
+/** You, drawn or not drawn, while somebody else is in the picture; only once the lens has arrived. */
+function veil(ctx: Ctx, yes: boolean) { const o = ctx.player.object.scale; if (yes === size > 0) return; if (yes) { size = o.x; o.setScalar(size * 1e-3) } else { o.setScalar(size); size = 0 } }
+export function talkTick(ctx: Ctx, dt: number) { sway(ctx, dt); veil(ctx, !!on?.near && !!on.hide && !ctx.ui.openPanel && ctx.cam.camera.position.distanceTo(eye) < 0.5); if (!on) return; const { b } = on, p = ctx.player.position; if (on.x !== undefined && !ctx.player.carried && ctx.player.state !== 'sit') { p.x = on.x; p.z = on.z!; ctx.player.velocity.x = ctx.player.velocity.z = 0 } /* nothing moves you while somebody is speaking to you */ if (ctx.time > on.until) b.rig?.talk(false); const turn = on.near ? 0.4 : 0; if (!b.seated) face(b, p.x + (eye.x - p.x) * turn, p.z + (eye.z - p.z) * turn, dt); const T = ctx.time - (on.t0 ?? 0), away = on.shy ? T > 0.25 && T < 2.4 : (on.line ?? 0) % 3 === 1 && T > 0.5 && T < 1.5, s = (on.line ?? 0) % 2 ? 1 : -1; b.rig?.lookAt(away ? mine.set(p.x + (p.z - b.pos.z) * 0.9 * s, p.y + (on.shy ? 0.25 : 1.15), p.z - (p.x - b.pos.x) * 0.9 * s) : on.near ? mine.set(p.x, eye.y, p.z).lerp(eye, 0.6) : mine.set(p.x, p.y + 0.8, p.z).lerp(eye, 0.3)) }
 /** While they talk, plants shrink out of the way of the speaker as they otherwise do for you. Set just before drawing, after the main loop has set it to the player. */
 export function setupTalk(ctx: Ctx) {
   const w = ctx.spaces.world.scene, was = w.onBeforeRender

@@ -17,8 +17,10 @@ export const panels = {
     sleeve.append(x, t); s.append(tray, sleeve); root.append(s)
     cur = { keys: p.keys, watch: edges(tray, body), id: p.id, el: s, onClose: p.onClose, unlock: ctx.input.lock('panel:' + p.id), back: document.activeElement }
     document.documentElement.classList.add('panel-open'); if (!swap) ctx.audio.play('ui-open')
-    requestAnimationFrame(() => { if (cur?.el === s && !s.contains(document.activeElement)) (s.querySelector<HTMLElement>('[data-focus]') ?? focusables(body)[0] ?? x).focus({ preventScroll: true }) })
+    panels.at = performance.now(); s.tabIndex = -1 // where nothing is picked beforehand, the panel itself has the keys
+    requestAnimationFrame(() => { if (cur?.el === s && !s.contains(document.activeElement)) (s.querySelector('[data-nopick]') ? s : s.querySelector<HTMLElement>('[data-focus]') ?? focusables(body)[0] ?? x).focus({ preventScroll: true }) })
   },
+  /** when it opened: the press that hurried a talk along must not answer what comes after it */ at: 0,
   /** Lets the open panel have a key before it moves focus or presses a button. */
   takes: (e: KeyboardEvent) => !!cur?.keys?.(e),
   close(id?: string) {

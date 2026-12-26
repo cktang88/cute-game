@@ -1,3 +1,4 @@
+import { held } from '../core/view.ts'
 import { back } from '../core/lost.ts'
 import type { AudioApi, Ctx, System, UiApi } from '../core/types.ts'
 import { onSettings, settings } from '../core/settings.ts'
@@ -57,7 +58,7 @@ function keys(ctx: Ctx) {
     if (panels.takes(e)) { e.preventDefault(); e.stopImmediatePropagation(); return }
     if (d) { e.preventDefault(); e.stopImmediatePropagation(); if (!(talk.active && !panels.node && !focusables(s).length)) moveFocus(s, d[0], d[1]) }
     else if (e.code === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); const l = focusables(s), i = l.indexOf(a!); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]?.focus() }
-    else if (['Enter', 'NumpadEnter', 'Space', 'KeyE'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) activate(s, a) }
+    else if (['Enter', 'NumpadEnter', 'Space', 'KeyE'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && !(s === panels.node && performance.now() - panels.at < 400)) activate(s, a) }
   }, true)
   addEventListener('keyup', settle, true); addEventListener('focusout', settle, true)
 }
@@ -76,7 +77,7 @@ function tools(e: KeyboardEvent) {
 }
 function activate(s: Element, a: HTMLElement | null) { if (talk.active && !panels.node && !(a?.classList.contains('opt'))) talk.advance(); else if (a && s.contains(a)) {
     // a panel that redraws itself throws away the button that was pressed: carry on from the same place
-    const i = focusables(s).indexOf(a); a.click(); requestAnimationFrame(() => { if (!a.isConnected && scope() === s && !s.contains(document.activeElement)) { const l = focusables(s); l[Math.min(i, l.length - 1)]?.focus() } })
+    const i = focusables(s).indexOf(a); a.click(); requestAnimationFrame(() => { if (!a.isConnected && scope() === s && !s.contains(document.activeElement)) { const l = focusables(s); (s.querySelector<HTMLElement>('[data-nopick]') && s instanceof HTMLElement ? s : l[Math.min(i, l.length - 1)])?.focus() } })
   }
 }
 const padWas: boolean[] = [], padNew = new Set<number>(); let padRep = 0
@@ -110,7 +111,7 @@ export const uiSystems: System[] = [{
   },
   update(ctx, dt) {
     const I = ctx.input; pad(ctx, dt)
-    if (I.pressed('cancel') && !left) { if (talk.active && !panels.id) { if (!talk.leave()) talk.skip() } else if (panels.id) ctx.ui.close(); else if (!I.locked && !title.on) openPause(ctx) }
+    if (I.pressed('cancel') && !left) { if (talk.active && !panels.id) { if (!talk.leave()) talk.skip() } else if (panels.id) ctx.ui.close(); else if (held.end) held.end(); else if (!I.locked && !title.on) openPause(ctx) }
     const free = !talk.active && !title.on && (!I.locked || !!panels.id)
     if (free) for (const [a, id, open] of [['inventory', 'bag', bag.open], ['journal', 'journal', journal.open]] as const) if (I.pressed(a)) { if (panels.id === id) ctx.ui.close(id); else { hud.markUsed(id); open() } }
     // letters, and the next thing to do; on a gamepad the left shoulder

@@ -28,6 +28,10 @@ const all = new Map<string, Lead>(), read = new Set<string>(), subs = new Set<()
 let events: Emitter | null = null, followed: string | null = null, /** the player said: nothing, thank you */ none = false, /** chosen for the player, not by them */ auto = false, key = '', t = 0, ready = false
 /** What the player picked themselves: it stays until it is done or they pick another. '' for nothing at all. A mark of their own on the map, or a job that is gone for an hour, only stands in front of it. */
 let want: string | null = null
+/** What the player has begun with their own hands, though nobody chose it: followed like the story, until something else is begun. */
+let own: string | null = null, had = new Map<string, string>(), morning = false, since = 1e9
+const did = (l: Lead) => l.state === 'done' ? 1e6 : l.steps?.().filter(s => s.done).length ?? 0
+/** Seconds for which what one is busy with is not exchanged for something else one also did on the way. */ const HANDS = 60
 const begun = (l: Lead) => !!l.steps?.().some(s => s.done), live = (l?: Lead | null) => !!l && (l.state === 'open' || l.state === 'new')
 const can = (l: Lead) => !l.step?.short
 const rank = (l: Lead) => (l.state === 'open' ? 0 : l.state === 'new' ? 10 : 20) + (l.main ? 0 : 5)
@@ -46,11 +50,16 @@ function look(dt = 0) {
     const s = l.status(), steps = s === 'open' || s === 'new' ? l.steps?.() ?? [] : []; l.step = steps.find(q => !q.done) ?? null; l.spot = s === 'open' || s === 'new' ? l.step?.at ?? l.at() : null; if (l.spot) { const q = leads.nearer?.(l); l.riddle = !!q?.r; l.spot = q ?? l.spot }
     if (s !== l.state) { l.state = s; news.push([l.id, s]) } l.unread = s === 'new' && !!l.letter && !read.has(l.id)
   } catch (e) { console.error('[lead]', l.id, e) }
+  // something begun or carried on by hand is what the player is doing now, whatever was put forward before; not what the night or a ride has done
+  const moved: Lead[] = []; since += dt
+  for (const l of all.values()) try { const was = had.get(l.id), n = did(l); had.set(l.id, `${l.state},${n}`); if (!was || !live(l) || l.id === 'pin') continue; const [s, k] = was.split(','); if (n > +k || l.state === 'open' && s === 'hidden') moved.push(l) } catch (e) { console.error('[lead]', l.id, e) }
+  if (ready && moved.length && !morning && !leads.led?.() && !none && want === null && (auto || !followed)) { const now = moved.find(l => l.id === followed); if (now) { own = now.id; since = 0 } else if (since > HANDS || followed !== own) { const l = moved.find(can); if (l) { followed = own = l.id; auto = true; since = 0 } } }
+  morning = false; if (own && !live(all.get(own))) own = null
   const f = followed ? all.get(followed) : null; if (!live(f)) followed = null
   if (want && all.get(want)?.state === 'done') want = null
   if (want !== null && (auto || !followed) && (want === '' ? !followed : live(all.get(want)))) { followed = want || null; none = !want; auto = false }
   if (followed && f && auto && !can(f) && leads.list().some(l => l !== f && can(l) && (l.state === 'open' || l.state === 'new' && !l.unread))) followed = null // never on top while there is nothing to be done about it
-  if (auto && !none && f && !f.main && !(begun(f) && can(f)) && leads.list().some(l => l.main && l.state !== 'done' && can(l))) followed = null // a side job was only ever a stand-in
+  if (auto && !none && f && !f.main && !((begun(f) || own === f.id) && can(f)) && leads.list().some(l => l.main && l.state !== 'done' && can(l))) followed = null // a side job was only ever a stand-in
   if (!followed && !none) { auto = true; followed = (leads.list().find(l => l.main && l.state !== 'done' && can(l)) /* the story before a side job, even if its letter is still shut */ ?? leads.list().find(l => can(l) && (l.state === 'open' || l.state === 'new' && !l.unread)) ?? leads.list().find(l => l.main && l.state !== 'done'))?.id ?? null }
   if (followed) seek(all.get(followed)!, dt)
   const k = [...all.values()].map(l => `${l.id},${l.state},${l.unread},${l.step?.text},${l.step?.count},${l.step?.short},${l.spot?.x},${l.spot?.z},${l.spot?.r},${l.spot?.space}`).join('|') + followed
@@ -61,6 +70,8 @@ export const leads = {
   nearer: null as null | ((l: Lead) => Spot | null),
   /** Where the player is while free to look about, or null. Set by ui. */
   here: null as null | (() => { x: number; z: number; space: string } | null),
+  /** The player is being taken along, in the wagon or a basket: what is passed was not begun by hand. Set by ui. */
+  led: null as null | (() => boolean),
   /** 0: only what it looks like. 1: nearer. 2: the place itself. */
   get hint() { return sought.t >= PLAIN ? 2 : sought.t >= NEARER ? 1 : 0 },
   add(d: LeadDef) { all.set(d.id, { ...d, state: 'hidden', step: null, spot: null, unread: false }) },
@@ -87,11 +98,11 @@ export const leads = {
   /** Ask everything again at once, instead of within half a second. */
   refresh: () => look(),
   setup(e: Emitter, save: SaveApi) {
-    events = e
-    save.slice<{ r: string[]; f: string | null; n: boolean; a?: boolean; w?: string | null }>('leads', {
-      save: () => ({ r: [...read], f: followed, n: none, a: auto, w: want }),
+    events = e; e.on?.('day', () => { morning = true })
+    save.slice<{ r: string[]; f: string | null; n: boolean; a?: boolean; w?: string | null; o?: string | null }>('leads', {
+      save: () => ({ r: [...read], f: followed, n: none, a: auto, w: want, o: own }),
       load: d => {
-        read.clear(); for (const i of d.r) read.add(i)
+        read.clear(); for (const i of d.r) read.add(i); own = d.o ?? null; had = new Map(); since = 1e9
         // Older saves did not distinguish an automatic suggestion from the player's choice.
         followed = d.f; none = d.n; auto = d.a ?? false
         want = d.w !== undefined ? d.w : none ? '' : auto || followed === 'pin' ? null : followed

@@ -87,6 +87,7 @@ let again = false
 export function music(ctx: Ctx) { if (stage) return false; c = ctx; again = true; open(); for (const b of bodies) heard.add(b.v.id); return true }
 function open() {
   stage = 'gather'; t = 0; n = 0; wait = 0; quiet.hides = i => i.space === 'world' && Math.hypot(i.position.x - C.x, i.position.z - C.z) < 14 && /^(Pick|Pluck|Gather|Shake|Dig|Water|Take|Cut|Harvest)\b/.test(i.prompt() ?? ''); shout = 6; heard.clear(); guests.on = true; lights(true); const p = spotOf('isolde'), y = heightAt(p.x, p.z)
+  stay = { space: 'world', position: new THREE.Vector3(C.x, heightAt(C.x, C.z) + 0.6, C.z), radius: 11, priority: -0.6, prompt: () => stage === 'gather' && ripe && !again && !talking() ? 'Stay for the dance' : null, interact: still }; ripe = false; c.interactables.add(stay)
   chair = theChair(); chair.name = 'shop:chair'; chair.position.set(p.x, y, p.z); chair.rotation.set(0, p.yaw, 0.035); chair.traverse(o => { o.userData.noReflect = true }); c.spaces.world.scene.add(chair)
   const id = S.tale.circlet; if (id) { wearIt(body('isolde'), id); const g = person('isolde').gifts; if (!g.includes(id)) g.push(id) }
 }
@@ -98,7 +99,7 @@ function hurry() {
     b.pos.set(bx, c.spaces.world.groundAt(bx, bz), bz); b.inside = false; send(b, s)
   }
 }
-let wait = 0
+let wait = 0, ripe = false, stay: Interactable | null = null
 /** Everybody in place, whatever kept them, and you in the gap. Only ever done on a cut. */
 function settle(you = true) {
   for (const b of bodies) if (b.v.id !== 'tilly' && b.busy !== 'talk') { const s = PLACES['eve-' + b.v.id]; if (b.inside || Math.hypot(b.pos.x - s.x, b.pos.z - s.z) > 0.5) { b.inside = false; b.pos.set(s.x, c.spaces.world.groundAt(s.x, s.z), s.z) } send(b, s) }
@@ -148,15 +149,19 @@ let cue = -1, shot: Body | null = null
 function on(b: Body, up: number) { shot = b; const P = c.player.position; seat(b.pos.x, b.pos.y + up, b.pos.z, b.v.id === 'tilly' ? 4.2 : b.v.id === 'wick' ? 2 : 2.7, b.v.id === 'wick' ? 0.05 : 0.45, b.v.id === 'tilly' ? Math.atan2(P.x - C.x, P.z - C.z) : Math.atan2(C.x - b.pos.x, C.z - b.pos.z)) }
 const wide = new THREE.Vector3(), eye = new THREE.Vector3(), aim = new THREE.Vector3()
 function close(finished: boolean) {
-  if (un) c.cam.focus(null); quiet.hides = null; stage = ''; again = false; yours = 0; un?.(); un = null; guests.on = false; c.audio.evening(false); lights(false); chair?.removeFromParent(); chair = null; for (const i of its) c.interactables.delete(i); its = []
+  if (stay) c.interactables.delete(stay); stay = null; ripe = false; if (un) c.cam.focus(null); quiet.hides = null; stage = ''; again = false; yours = 0; un?.(); un = null; guests.on = false; c.audio.evening(false); lights(false); chair?.removeFromParent(); chair = null; for (const i of its) c.interactables.delete(i); its = []
   for (const b of bodies) release(c, b); if (finished) over()
+}
+/** You have said that you will stay: everybody falls quiet, and she walks out. */
+function still() {
+  if (stage !== 'gather') return; stage = 'still'; cue = -1; settle(); un = c.input.lock('evening'); seat(C.x, heightAt(C.x, C.z) + 0.6, C.z, 9.5, 2.5, YOU); wide.copy(eye); t = 0; n = 0; const b = body('tilly'); if (Math.hypot(b.pos.x - C.x, b.pos.z - C.z) > 7) { const s = PLACES['eve-tilly']; b.inside = false; b.pos.set(s.x, c.spaces.world.groundAt(s.x, s.z), s.z) } hold(b); send(b, { x: C.x, z: C.z, yaw: Math.atan2(c.player.position.x - C.x, c.player.position.z - C.z) })
 }
 /** `due`: tonight is the night. */
 export function eveningTick(ctx: Ctx, dt: number, due: boolean) {
   c = ctx; const h = c.clock.hour; if (!stage) { if (due && h >= 18.4 && h < 23.5) open(); return } t += dt
   if (stage === 'gather') {
     if (!due && !again || h < 18 && h > 1) { close(false); return } if (near(38) && t > 1) { if (n === 0) { n = 1; hurry(); c.audio.evening(true) } } else if (n && !near(60)) { n = 0; c.audio.evening(false) }
-    const at = n && near(11) && !c.player.carried /* only going past, in the wagon */; wait = at ? wait + dt : 0; if (at && !talking() && !c.ui.openPanel && (t > 12 && here() >= 10 || wait > 18)) { if (again) { settle(false); begin(); return } stage = 'still'; cue = -1; settle(); un = c.input.lock('evening'); seat(C.x, heightAt(C.x, C.z) + 0.6, C.z, 9.5, 2.5, YOU); wide.copy(eye); t = 0; n = 0; const b = body('tilly'); if (Math.hypot(b.pos.x - C.x, b.pos.z - C.z) > 7) { const s = PLACES['eve-tilly']; b.inside = false; b.pos.set(s.x, c.spaces.world.groundAt(s.x, s.z), s.z) } hold(b); send(b, { x: C.x, z: C.z, yaw: Math.atan2(c.player.position.x - C.x, c.player.position.z - C.z) }) } return
+    const at = n && near(11) && !c.player.carried /* only going past, in the wagon */; wait = at ? wait + dt : 0; if (at && !talking() && !c.ui.openPanel && (t > 12 && here() >= 10 || wait > 18)) { if (again) { settle(false); begin(); return } ripe = true } return
   }
   if (!near(40)) { close(stage === 'dance' && t > 8); return }
   if (stage === 'still') {

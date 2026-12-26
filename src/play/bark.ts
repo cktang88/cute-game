@@ -36,9 +36,9 @@ export function bark(ctx: Ctx) {
   ctx.save.slice('bark', { save: () => ({ kept: [...S.kept, ...boats.filter(q => q.mode === 'run').map(q => ({ sail: q.sail, day: ctx.clock.day }))] /* one on its way has arrived by the time you are back */, gone: S.gone, n: S.n }), load: (d: Partial<typeof S>) => { S.kept = d.kept ?? []; S.gone = d.gone ?? []; S.n = d.n ?? 0; for (const q of boats) if (q.mode === 'run') q.m.removeFromParent(); boats = boats.filter(q => q.mode !== 'run'); shown = ''; settle(ctx) } })
   dev({ group: 'Activities', label: 'Bark boats at the aqueduct', find: 'bark boat aqueduct channel', state: () => running() ? `${S.kept.length} in the basin, ${S.gone.length} in the village` : 'dry: the sluices first', actions: { Go: c => { const p = paths[0].getPointAt(0.05); c.player.teleport(p.x + 0.9, p.z + 0.5, -2) }, 'A day later': c => { for (const k of S.kept) k.day -= 2; settle(c) } } })
 }
-let seen = 0 // the day on which the basin was last looked at from above: once a day is enough
+let day = 0, seen = 0 // the day on which the basin was last looked at from above: once a day is enough
 export function barkTick(ctx: Ctx, dt: number) {
-  if (!paths.length) return; const on = running(), P = ctx.player.position, by = Math.hypot(P.x - basin.x, P.z - basin.z) < 70, vil = Math.hypot(P.x - FOUNTAIN.x, P.z - FOUNTAIN.z) < 70; if (!by && !vil && !boats.some(b => b.mode === 'run')) { for (const q of boats) q.m.visible = false; if (Math.floor(ctx.time) % 5 === 0) settle(ctx); return }
+  if (!paths.length) return; const on = running(), P = ctx.player.position, by = Math.hypot(P.x - basin.x, P.z - basin.z) < 70, vil = Math.hypot(P.x - FOUNTAIN.x, P.z - FOUNTAIN.z) < 70; if (!by && !vil && !boats.some(b => b.mode === 'run')) { for (const q of boats) q.m.visible = false; if (Math.floor(ctx.time) % 5 === 0) settle(ctx); return } if (day !== ctx.clock.day) { day = ctx.clock.day; settle(ctx) } /* somebody who stays in the village past midnight finds the boat too */
   nudge.y = -99; for (const q of [...boats]) {
     const m = q.m, bob = Math.sin(ctx.time * 2.3 + q.a * 3)
     if (q.mode === 'run') { const p = paths[q.way], L = p.getLength(); m.visible = on

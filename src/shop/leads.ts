@@ -22,6 +22,7 @@ import { STALL } from './trade.ts'
 import { BOARD, WANTS } from './wants.ts'
 import { talking } from './talk.ts'
 import { eveningOn } from './evening.ts'
+import { DANCE } from '../explore/places/village.ts'
 import { lostDue, SHEETS, TREE } from './lost.ts'
 import { LETTER } from './people/lost.ts'
 import { BEARING, BELL, FOUNT, hear, MILL, WHEEL } from './works.ts'
@@ -57,8 +58,8 @@ const slept = () => S.did.includes('slept')
 interface Plot { id: string; title: string; who: string; letter?: string; main?: boolean; /** its letter may be sent */ due(): boolean; begun(): boolean; done(): boolean; at(): Spot | null; steps(): Step[]; /** does not wait for a morning */ now?: true }
 /** In the order they are sent. */
 const PLOT: Plot[] = [
-  { id: 'evening', title: 'The Long Evening', who: 'Tilly', main: true, now: true, letter: 'The lanterns go up on the green tonight. Come when they are lit, after half past six. I will be there early. I am always early.', due: () => gone('circlet') && ready(c) === 'evening', begun: () => false, done: () => gone('evening'), at: () => FOUNT,
-    steps: () => [{ text: 'Go to the green after 18:30', done: false }] },
+  { id: 'evening', title: 'The Long Evening', who: 'Tilly', main: true, now: true, letter: 'The lanterns go up on the green tonight. Come when they are lit, after half past six. I will be there early. I am always early.', due: () => gone('circlet') && ready(c) === 'evening', begun: () => false, done: () => gone('evening'), at: () => ({ x: DANCE.x, z: DANCE.z }),
+    steps: () => [{ text: eveningOn() ? 'Stay for the dance on the green' : 'Go to the green after 18:30', done: false }] },
   { id: 'kettle', title: 'A letter from Ansel', who: 'Dorrit', main: true, now: true, letter: 'I\'ve got a letter for you, and it\'s from *him*, and I haven\'t held it up to the light. I haven\'t. Come and find me and I\'ll put it in your hand.', due: () => gone('evening') && ready(c) === 'kettle', begun: () => !!S.ansel, done: () => gone('kettle'), at: () => HOME,
     steps: () => [{ text: 'Get the letter from Dorrit', count: S.ansel ? undefined : out('dorrit'), done: !!S.ansel, at: at('dorrit') }, { text: 'Put the kettle on at home', done: false, at: inside('kitchen') }] },
   { id: 'lost', title: 'Barnaby has not come home', who: 'Bettony', main: true, now: true, letter: LETTER, due: () => lostDue() && !eveningOn() && ready(c) !== 'evening' && ready(c) !== 'kettle', begun: () => S.mail.lost !== undefined && (S.lost.pages.length > 0 || S.lost.found), done: () => valley.has('lost'), at: () => S.lost.found ? BRIDGE : S.lost.pages.length > 3 ? { ...TREE, r: 30 } : SHEETS[0],

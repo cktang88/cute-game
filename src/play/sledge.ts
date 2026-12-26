@@ -65,7 +65,7 @@ function build(ctx: Ctx, r: Run) {
   const bb = new Batch(9460); bb.use('metal', '#d9a94f', { rough: 0.28 }); bb.lathe([[0.2, -0.36], [0.17, -0.3], [0.125, -0.2], [0.11, -0.08], [0.06, -0.02], [0, 0]], 0, 0, 0, 20); bb.lathe([[0, -0.01], [0.1, -0.09], [0.15, -0.3], [0.2, -0.36]], 0, 0, 0, 20); bb.blob(0.04, 0.05, 0.04, 0, -0.37, 0, { d: 4 }); const bell = bb.mesh(uberDouble); bell.position.set(ex - Math.cos(pe.a) * 0.62, ey + 1.93, ez + Math.sin(pe.a) * 0.62); W.scene.add(bell)
   const m = b.mesh(uber); m.name = 'play:sledge run'; W.scene.add(m); for (const q of steps) W.platforms.add((x, z) => { const h = stepH(q, x, z); return h > 0.02 ? wideHeight(x, z) + h : -Infinity })
   const c: Course = { r, line, len, gates, steps, top: { x: p0.x, z: p0.z, a: p0.a }, end: { x: pe.x, z: pe.z, a: pe.a, hit: -9 }, trays, bell, on: true }; courses.push(c)
-  ctx.interactables.add({ space: 'world', position: new THREE.Vector3(rx, ry + 0.8, rz), radius: 2.2, priority: 2, prompt: () => S.on || S.t < 0.6 ? null : `Go down ${r.name.replace('The', 'the')} on a tray`, interact: () => begin(ctx, c) })
+  ctx.interactables.add({ space: 'world', position: new THREE.Vector3(rx, ry + 0.8, rz), radius: 2.9, priority: 2, prompt: () => S.on || S.t < 0.6 ? null : `Go down ${r.name.replace('The', 'the')} on a tray`, interact: () => begin(ctx, c) })
   ctx.interactables.add({ space: 'world', position: new THREE.Vector3(ex, ey + 1, ez), radius: 2.6, priority: 2, prompt: () => S.on || S.t < 0.6 ? null : 'Back up to the trays', interact: () => { const free = ctx.input.lock('sledge'); void ctx.enter('world', p0.x - s0 * 0.6, p0.z - c0 * 0.6, p0.a).finally(free) } })
 }
 const n = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), mx = new THREE.Matrix4(), X = V(), Z = V(), fl = V(), hl = V(), hr = V(), eye = V(), ev = V(), want = V()
@@ -94,7 +94,7 @@ function begin(ctx: Ctx, run: Course | null, face?: number) {
     // the slow point the lens keeps to: heavy, a little ahead, and blind to hops
     { const w = 1.9, gy = W.groundAt(S.x, S.z, S.y + 0.5); want.set(S.x + Math.sin(S.yaw) * S.v * 0.9, gy + 0.7, S.z + Math.cos(S.yaw) * S.v * 0.9); const ax = (want.x - eye.x) * w * w - ev.x * 2 * w, ay = (want.y - eye.y) * w * w - ev.y * 2 * w, az = (want.z - eye.z) * w * w - ev.z * 2 * w, l = Math.hypot(ax, ay, az), lim = l > 5 ? 5 / l : 1; ev.x += ax * lim * dt; ev.y += ay * lim * dt; ev.z += az * lim * dt; eye.addScaledVector(ev, dt) }
     if (calm) { if (Math.abs(ctx.cam.yaw - mine) > 0.004) looked = 2.5; else looked -= dt; const d = wrap(S.yaw + Math.PI - ctx.cam.yaw), w = looked < 0 && S.v > 1 ? Math.sign(d) * cl((Math.abs(d) - 0.3) * 0.5, 0, 0.3) : 0; turn += cl(w - turn, -0.3 * dt, 0.3 * dt); ctx.cam.yaw += turn * dt; mine = ctx.cam.yaw }
-    bar(ctx, [{ a: 'jump', label: 'Hop' }, { a: 'interact', label: 'Get off' }], S.v < 2 && S.t > 2 ? 'push, steer, or brake with your feet' : 'steer, brake with your feet')
+    bar(ctx, [{ a: 'jump', label: 'Hop' }, { a: 'interact', label: 'Get off' }], S.v < 2 && S.t > 2 ? 'push, steer, or brake with your feet' : 'steer, brake with your feet', run ? S.through > 0 || S.v > 7 ? 'gone' : 'edge' : 'edge')
     if (v < 0.35 && S.air <= 0 && kick <= 0 && !(m.y > 0.3)) S.still += dt; else S.still = 0; if (free && S.t > 0.5 && S.air <= 0 && I.pressed('interact') || S.still > (S.done ? 0.7 : 2.6) || (gone += dt) > 240) ctx.player.carry(null); return S.yaw
   } }
   ctx.player.carry(c)

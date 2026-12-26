@@ -10,8 +10,8 @@ const P: [string, string, string][] = [
   ['#f2a83c', '#b04c58', '#ff9038'], // maple
   ['#8fbc5c', '#3a8478', '#acd050'], // elder
   ['#6c8733', '#3a6638', '#8a9a34'], // moss tufts
-  ['#93b081', '#54807c', '#6f8a58'], // tamarisk: grey green, and little light comes through
-  ['#749f62', '#33706c', '#7a9c4c'], // shore pine: deep, not lime against the sun
+  ['#b3bd90', '#6d8f7e', '#a3a468'], // tamarisk: grey green, and little light comes through
+  ['#86ab62', '#3a7468', '#8fae50'], // shore pine: deep, not lime against the sun
   ['#86b25c', '#2f6f6a', '#c4d846'], // tower cedar: dark within, and lit through like stained glass against the sun
 ]
 export const KIND_COUNT = P.length

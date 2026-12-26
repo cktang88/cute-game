@@ -7,6 +7,7 @@ import { photo } from '../world/pipeline.ts'
 import { uiIcon } from '../ui/icons.ts'
 import { snaps } from './art.ts'
 import { furn, home } from './home.ts'
+import { houseGround } from './plan.ts'
 let on = false; const hint = matchMedia('(pointer: coarse)')
 const hung = () => new Set([home.items, ...Object.values(home.sets).map(k => k.items)].flatMap(l => l.map(p => p.snap)))
 /** The album holds 23. The oldest goes first, but never one that hangs on a wall. Whoever adds one may drop the first beyond 24, so it is kept below that. */
@@ -16,50 +17,56 @@ export const latest = () => { const h = hung(); return [...snaps].reverse().find
 export const photoState = { get on() { return on }, tick: (_dt: number) => {} }
 const E = (cls: string, html = '') => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; return e }
 const what = (id: string) => id[0] === 'd' ? 'Drawing' : 'Photograph'
+/** How the camera was left: the next time it is picked up it is as one had it. `at`: where it stood, only while one is away in the album. */
+const kept = { fov: 0, roll: 0, soft: false, hide: false, at: null as null | { p: THREE.Vector3; q: THREE.Euler } }
 /** Everything taken so far, newest first. What hangs on a wall somewhere cannot be thrown away from here. */
-export function openAlbum(ctx: Ctx) {
+export function openAlbum(ctx: Ctx, back?: () => void) {
   const el = E('house-homes house-album'), h = hung(); if (!snaps.length) el.innerHTML = '<p class="soft">Nothing in it yet. Press P anywhere to take a photograph.</p>'
   for (const s of [...snaps].reverse()) {
-    const f = E('house-shot', `<img alt="${what(s.id)} from day ${s.day}" src="${s.url}"><div class="row"><span class="soft">Day ${s.day}${h.has(s.id) ? ', hangs at home' : ''}</span></div>`); el.append(f); if (h.has(s.id)) continue
+    const f = E('house-shot', `<button type="button"><img alt="${what(s.id)} from day ${s.day}, larger" src="${s.url}"></button><div class="row"><span class="soft">Day ${s.day}${h.has(s.id) ? ', hangs at home' : ''}</span></div>`); el.append(f); f.querySelector('button')!.onclick = () => { // as large as there is room for, in the same panel
+      const all = [...el.childNodes], e = E('house-look', `<img alt="${what(s.id)} from day ${s.day}" src="${s.url}"><div class="row"><button type="button" class="btn small">Back to the album</button><span class="soft">Day ${s.day}. ${h.has(s.id) ? 'It hangs at home.' : 'To hang it at home: Decorate, Paintings, Your picture.'}</span></div>`)
+      el.classList.remove('house-homes', 'house-album'); el.replaceChildren(e); const b = e.querySelector('button')!; b.focus(); b.onclick = () => { el.classList.add('house-homes', 'house-album'); el.replaceChildren(...all) } }; if (h.has(s.id)) continue
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small'; b.textContent = 'Throw away'; let sure = false; b.onclick = () => { if (!sure) { sure = true; b.textContent = 'Really?'; return } const i = snaps.indexOf(s); if (i >= 0) snaps.splice(i, 1); f.remove(); ctx.save.write() }; f.querySelector('.row')!.append(b)
   }
-  ctx.ui.open({ id: 'album', title: 'Album', element: el, width: 'wide' })
+  ctx.ui.open({ id: 'album', title: 'Album', element: el, width: 'wide', onClose: back })
 }
 /** Is the lens inside a piece of furniture? */
 const inPiece = (p: THREE.Vector3) => home.items.some(t => { const k = furn(t); if (['rug', 'wall', 'window', 'ceiling'].includes(k.kind) || k.size[1] < 0.3 || p.y > t.y + k.size[1] + 0.1 || Math.abs(t.x - p.x) > 3 || Math.abs(t.z - p.z) > 3) return false; const q = Math.cos(t.r), s = Math.sin(t.r), x = p.x - t.x, z = p.z - t.z; return Math.abs(x * q - z * s) < k.size[0] / 2 + 0.12 && Math.abs(x * s + z * q) < k.size[2] / 2 + 0.12 })
 export function openCamera(ctx: Ctx) {
   if (on) return; on = true
-  const un = ctx.input.lock('photo'), C = ctx.cam.camera, P = C.position.clone(), q = new THREE.Euler().setFromQuaternion(C.quaternion, 'YXZ'), me = ctx.player.position.clone(), keys = new Set<string>(), root = E('house-snapmode'), blurs = ctx.quality !== 'low'
-  let fov = C.fov, roll = 0, soft = false, hide = false, down = false, front = false; document.exitPointerLock?.()
+  const un = ctx.input.lock('photo'), C = ctx.cam.camera, P = C.position.clone(), q = new THREE.Euler().setFromQuaternion(C.quaternion, 'YXZ'), me = ctx.player.position.clone(), keys = new Set<string>(), root = E('house-snapmode')
+  let fov = kept.fov || C.fov, roll = kept.roll, soft = kept.soft, hide = kept.hide, down = false, front = false; if (kept.at) { P.copy(kept.at.p); q.copy(kept.at.q); kept.at = null }; document.exitPointerLock?.()
   const K = (k: string) => `<kbd>${k}</kbd>`
-  root.innerHTML = `<div class="house-frame"></div><p class="house-phelp">${hint.matches ? 'Drag to turn' : `${K('W')}${K('A')}${K('S')}${K('D')} move ${K('Q')}${K('E')} down, up <b>Drag</b> turn <b>Wheel</b> lens`}</p>
-    <div class="house-pbar"><label>Lens<input aria-label="Lens" class="slider" type="range" min="18" max="75" value="${Math.round(fov)}" data-k="fov"></label><label>Tilt<input aria-label="Tilt" class="slider" type="range" min="-30" max="30" value="0" data-k="roll"></label>
-    ${blurs ? '<button class="chip" data-b="soft" aria-pressed="false">Soft focus</button>' : ''}<button class="chip on" data-b="me" aria-pressed="true">You</button><button class="btn small" data-b="face">Face me${K('F')}</button><button class="btn small" data-b="wave">Wave${K('T')}</button>
+  root.innerHTML = `<div class="house-frame"></div><p class="house-phelp">${hint.matches ? 'Drag to turn' : `${K('W')}${K('A')}${K('S')}${K('D')} move ${K('Q')}${K('E')} down, up <b>Drag</b> turn <b>Wheel</b> zoom`}</p>
+    <div class="house-pbar"><label>Zoom<input aria-label="Zoom" class="slider" type="range" min="18" max="75" value="${93 - Math.round(fov)}" data-k="fov"></label><label>Tilt<input aria-label="Tilt" class="slider" type="range" min="-30" max="30" value="${Math.round(roll * 180 / Math.PI)}" data-k="roll"><output></output></label>
+    <button class="chip" data-b="soft" aria-pressed="false">Soft focus</button><button class="chip on" data-b="me" aria-pressed="true">You</button><button class="btn small" data-b="face">Face me${K('F')}</button><button class="btn small" data-b="wave">Pose${K('T')}</button>
     <button class="btn small main" data-b="go">${uiIcon('camera')}Take it${K('Space')}</button><button class="btn small" data-b="album">Album</button><button class="btn small" data-b="x">Done${K('P')}</button></div>`
   ctx.ui.root.append(root); document.documentElement.classList.add('house-snapping'); const B = (k: string) => root.querySelector<HTMLButtonElement>(`[data-b=${k}]`)
-  const lens = root.querySelector<HTMLInputElement>('[data-k=fov]')!, tilt = root.querySelector<HTMLInputElement>('[data-k=roll]')!, fill = (i: HTMLInputElement) => i.style.setProperty('--p', `${(+i.value - +i.min) / (+i.max - +i.min) * 100}%`), zoom = (v: number) => { fov = Math.max(18, Math.min(75, v)); lens.value = String(fov); fill(lens) }
-  fill(lens); fill(tilt); lens.oninput = () => zoom(+lens.value); tilt.oninput = () => { roll = +tilt.value * Math.PI / 180; fill(tilt) }
+  const lens = root.querySelector<HTMLInputElement>('[data-k=fov]')!, tilt = root.querySelector<HTMLInputElement>('[data-k=roll]')!, fill = (i: HTMLInputElement) => i.style.setProperty('--p', `${(+i.value - +i.min) / (+i.max - +i.min) * 100}%`), zoom = (v: number) => { fov = Math.max(18, Math.min(75, v)); lens.value = String(93 - fov); fill(lens) }, tilted = () => { let v = +tilt.value; if (Math.abs(v) < 2) tilt.value = String(v = 0) /* level is easy to find again */; roll = v * Math.PI / 180; fill(tilt); root.querySelector('output')!.textContent = v ? `${v}°` : 'level' }
+  fill(lens); tilted(); lens.oninput = () => zoom(93 - +lens.value); tilt.oninput = tilted
   const press = (k: string, v: boolean) => { const b = B(k); b?.classList.toggle('on', v); b?.setAttribute('aria-pressed', String(v)) }
-  const close = () => { if (!on) return; on = false; photo.focus = null; photoState.tick = () => {}; ctx.player.object.visible = true; root.remove(); document.documentElement.classList.remove('house-snapping'); un(); for (const [n, f] of ev) removeEventListener(n, f as any, true) }
+  press('soft', soft); press('me', !hide)
+  const close = () => { if (!on) return; on = false; Object.assign(kept, { fov, roll, soft, hide }); photo.focus = null; photoState.tick = () => {}; ctx.player.object.visible = true; root.remove(); document.documentElement.classList.remove('house-snapping'); un(); for (const [n, f] of ev) removeEventListener(n, f as any, true) }
   let gone = 0; const shoot = () => {
     ctx.pipeline.render(ctx.space.scene, C, 0.016); const cv = ctx.renderer.domElement, s = document.createElement('canvas'), W = 560, H = 420, f0 = root.querySelector('.house-frame')!.getBoundingClientRect(), c0 = cv.getBoundingClientRect(), k = cv.width / c0.width /* exactly what the frame shows */
     s.width = W; s.height = H; s.getContext('2d')!.drawImage(cv, (f0.left - c0.left) * k, (f0.top - c0.top) * k, f0.width * k, f0.height * k, 0, 0, W, H); const url = s.toDataURL('image/jpeg', 0.78); snaps.push({ id: 's' + Date.now().toString(36), url, day: ctx.clock.day })
     const f = E('house-snapflash'); document.body.append(f); setTimeout(() => f.remove(), 520); ctx.audio.play('ui-click', { pitch: 1.6 }); ctx.save.write()
     root.querySelector('.house-print')?.remove(); const p = document.createElement('button'); p.type = 'button'; p.className = 'house-print'; p.innerHTML = `<img alt="The photograph just taken" src="${url}"><span>Kept. ${snaps.length === 1 ? 'To hang it: Decorate, Paintings, Your picture.' : `${snaps.length} in the album.`}</span>`; p.onclick = album; root.append(p); clearTimeout(gone); gone = window.setTimeout(() => p.remove(), 5000)
   }
-  const album = () => { close(); openAlbum(ctx) }
+  const album = () => { close(); openAlbum(ctx, () => { kept.at = { p: P.clone(), q: q.clone() }; q.z = 0; setTimeout(() => { if (!on && !ctx.ui.openPanel && !ctx.input.locked) openCamera(ctx); kept.at = null }) }) }
   /** In front of the player, at the height of the eyes, looking back; again, and it is behind them. */
   const face = () => {
     front = !front; me.copy(ctx.player.position); const inside = ctx.space.id === 'house', at = new THREE.Vector3(me.x, me.y + 0.62, me.z), to = new THREE.Vector3(), p = new THREE.Vector3(), was = new THREE.Vector3(), far = Math.min(4, Math.max(1.3, 0.89 / Math.tan(fov * Math.PI / 360))); let best = 0
     // from whichever side there is the most room, straight on if it makes no difference
-    for (const turn of [0.35, -0.35, 0.8, -0.8, 1.25, -1.25]) for (let d = 0.55; d <= far + 0.01; d += 0.12) {
+    let by = 0; for (const turn of [0.35, -0.35, 0.8, -0.8, 1.25, -1.25, 1.9, -1.9, 2.5, -2.5, Math.PI]) if (Math.abs(turn) < 1.5 || front && best < 1.2) for (let d = 0.1; d <= far + 0.01; d += 0.06) {
       const a = ctx.player.yaw + (front ? 0 : Math.PI) + turn; p.set(at.x + Math.sin(a) * d, at.y + 0.12, at.z + Math.cos(a) * d); const g = ctx.space.groundAt(p.x, p.z, p.y); if (g > -Infinity && p.y < g + 0.3) p.y = g + 0.3
-      if (inside && (hold(was.copy(p)).distanceTo(p) > 0.05 || inPiece(p))) break; if (d > best + 0.1) { best = d; to.copy(p) }
+      if (inside && (houseGround(p.x, p.z) === -Infinity || d > 0.4 && hold(was.copy(p)).distanceTo(p) > 0.05 || inPiece(p))) break; if (d > 0.6 && d > best + 0.1) { best = d; by = turn; to.copy(p) }
     }
-    if (!best) to.set(at.x + Math.sin(ctx.player.yaw) * 0.8, at.y, at.z + Math.cos(ctx.player.yaw) * 0.8)
+    if (Math.abs(by) > 1.5) ctx.player.turnTo(to) // nose to the wall: they turn round for it
+    if (!best) to.set(at.x + Math.sin(ctx.player.yaw) * 0.25, at.y + 1.1, at.z + Math.cos(ctx.player.yaw) * 0.25) // hemmed in all round: from above
     P.copy(to); q.y = Math.atan2(P.x - at.x, P.z - at.z); q.x = Math.atan2(at.y - P.y, Math.hypot(P.x - at.x, P.z - at.z))
   }
-  const wave = () => { void ctx.player.act('wave') }
+  let pose = 0; const POSES = ['wave', 'cheer'] as const, wave = () => { void ctx.player.act(POSES[pose++ % POSES.length]) }
   B('go')!.onclick = shoot; B('x')!.onclick = close; B('album')!.onclick = album; B('face')!.onclick = face; B('wave')!.onclick = wave; B('me')!.onclick = () => { hide = !hide; press('me', !hide) }; const sb = B('soft'); if (sb) sb.onclick = () => { soft = !soft; press('soft', soft); if (!soft) photo.focus = null }
   const kd = (e: KeyboardEvent) => {
     const act = ({ Escape: close, KeyP: close, Space: shoot, KeyF: face, KeyT: wave } as Record<string, () => void>)[e.code]; if (!act) { keys.add(e.code); return }
