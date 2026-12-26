@@ -6,7 +6,8 @@ import { curve } from '../world/maths.ts'
 import { land } from '../world/lands.ts'
 import { clearGround, isClear } from '../world/flora/api.ts'
 import { roadDist } from '../world/wide/ground.ts'
-import { ROADS, shoreZ } from '../world/wide/plan.ts'
+import { giantAt } from '../world/wide/giant.ts'
+import { ROADS, shoreZ, WALLS } from '../world/wide/plan.ts'
 import { landHere, soil, soilAt } from '../world/wide/soil.ts'
 import { at, C, hash1, mix, n3, ring, Sculpt, ss, TAU, type P3, type RGB } from './geo.ts'
 import { plantMat, plantWindMat } from './materials.ts'
@@ -69,10 +70,14 @@ export function sculptDowns(s: Sculpt, id: string, v: number): THREE.Material | 
 export const inFlint = (x: number, z: number, day: number) => { const k = hash1(Math.round(x * 13 + z * 7) + day * 31); return k < 0.36 ? 1 : k < 0.6 ? 2 : 0 }
 
 export interface Lying { kind: Downs; x: number; z: number; v: number }
+/** Kept free for others: the sledge runs, the sheepfold with its way in, the dew pond, the chalk giant and the foot of the walls. */
+const RUNS: [number, number][][] = [[[196, 396], [182, 390], [168, 385], [142, 370], [115, 359], [91, 354]], [[106, 498], [92, 474], [67, 465]], [[316, 360], [342, 374], [371, 380], [411, 405]]]
+const near = (x: number, z: number, l: readonly (readonly [number, number])[], r: number) => { for (let i = 1; i < l.length; i++) { const [ax, az] = l[i - 1], dx = l[i][0] - ax, dz = l[i][1] - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(x - ax - dx * t, z - az - dz * t) < r) return true } return false }
+export const keptFree = (x: number, z: number) => giantAt(x, z) < 1.5 || Math.hypot(x - 222, z - 420) < 9 || near(x, z, [[222, 420], [236, 420]], 4) || Math.hypot(x - 238, z - 408) < 10 || RUNS.some(l => near(x, z, l, 3.6)) || WALLS.some(l => near(x, z, l, 1.1))
 /** Along every road of the Saltings on alternate sides, then out on the grass. The ground is cleared under each, so that no blade hides it. */
 export function sowDowns(): Lying[] {
   const r = rng(6117), g = soil(), w = {} as ReturnType<typeof landHere>, out: Lying[] = [], L = land('saltings'); let side = 1, n = 0
-  const good = (x: number, z: number) => { if (Math.max(Math.abs(x), Math.abs(z)) < 258 || isClear(x, z)) return false; soilAt(x, z, g); landHere(x, z, w); return w.saltings > 0.6 && g.above > 0.9 && g.slope < 0.3 && g.site < 0.4 && g.mud < 0.2 }
+  const good = (x: number, z: number) => { if (Math.max(Math.abs(x), Math.abs(z)) < 258 || isClear(x, z) || keptFree(x, z)) return false; soilAt(x, z, g); landHere(x, z, w); return w.saltings > 0.6 && g.above > 0.9 && g.slope < 0.3 && g.site < 0.4 && g.mud < 0.2 }
   const warm = (x: number, z: number) => { const f = heightAt(x, z - 1.5) - heightAt(x, z + 1.5); return f > 0.22 /* it falls to the south */ }
   const put = (kind: Downs, x: number, z: number) => {
     const v = Math.floor(r() * 3); n++; if (kind !== 'ring') { out.push({ kind, x, z, v }); clearGround(x, z, kind === 'berry' ? 0.9 : 0.75); return }
