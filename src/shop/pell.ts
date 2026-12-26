@@ -63,17 +63,21 @@ const put = (p: THREE.Vector3, yaw: number) => { b.pos.copy(p); b.yaw = yaw; b.s
 /** Pell somewhere else for the length of a scene. Returns the way back. */
 let lent = false
 export function lend(p: THREE.Vector3, yaw: number) { lent = busy = true; put(p, yaw); return () => { lent = busy = false; put(home, 0) } }
+/** The light stands still, and Pell has not yet looked along it with you. */
+const toLook = () => has('pl-met') && turned() && !has('pl-look')
 const known = () => registerPerson({ ...PELL })
 const give = () => { if (!has('pl-slip')) { did('pl-slip'); c.ui.toast('One of Ansel\'s slips. It is in your field notes, with the Saltings.', { kind: 'good', title: 'An empty box' }) } }
 
 async function talk() {
-  if (busy || talking() || !b.rig) return; busy = true; const extra = pellSays.map(f => f()).find(Boolean)
+  if (busy || talking() || !b.rig) return; if (toLook() && !woke()) return look().catch(e => { if (e !== LEFT) throw e; void b.rig?.act('wave') })
+  busy = true; const extra = pellSays.map(f => f()).find(Boolean)
   try {
     if (!has('pl-met')) {
       const back = woke(); void b.rig.act('wave'); await tete(c, b, async say => { for (const q of (back ? MEET_AFTER : MEET)(c.clock.hour)) await bit(say, q) }); did('pl-met'); known(); leads.read('saltings'); leads.propose('saltings', true); if (back) { give(); did('pl-look') }
       if (!turned()) { await fade(true); put(up, inland); await fade(false) }
     } else if (extra && !(woke() && !has('pl-answer') && (c.clock.hour >= 17 || c.clock.hour < 5))) { await tete(c, b, extra)
     } else if (woke() && !has('pl-answer')) {
+      if (toLook()) await look()
       if (c.clock.hour >= 17 || c.clock.hour < 5) await evening(); else if (!has('pl-asked')) { await tete(c, b, async say => { await bit(say, ASKED) }); did('pl-asked') } else await tete(c, b, async say => { await say([NEXT.wait('', '')]) })
     } else if (has('pl-answer')) {
       const D = Math.floor(c.clock.day), n = T['pl-n'] ?? 0, late = c.clock.hour > 19 || c.clock.hour < 5; await tete(c, b, async say => { if (T['pl-day'] !== D) { T['pl-day'] = D; T['pl-n'] = n + 1; const q = DAYS[n % DAYS.length]; await bit(say, has('mi-done') && q === NOT_YET ? SHE_CAME : q) } const y = BYE[late ? 1 : 0]; await say([late ? 'It is a good night for it.' : 'You are here again. I had you down for today, but only in pencil.'], [y[0]]); await say([y[1]]) })
@@ -82,7 +86,7 @@ async function talk() {
   } catch (e) { if (e !== LEFT) throw e; void b.rig?.act('wave')} finally { busy = false }
 }
 /** The light has been stopped in its place, and you both look along it. */
-async function look() { busy = true; try { await tete(c, b, async say => { for (const q of LOOK) await bit(say, q) }); did('pl-look'); give(); c.save.write() } finally { busy = false } }
+async function look() { busy = true; try { await tete(c, b, async say => { if (!woke()) for (const q of LOOK) await bit(say, q); else await bit(say, { ...LOOK[1], ask: LOOK[1].ask!.slice(0, 1) }) /* the mirror stands already */ }); did('pl-look'); give(); c.save.write() } finally { busy = false } }
 
 /** A little after eight, on the seat for two. */
 async function evening() {
@@ -126,7 +130,7 @@ function place() {
   const on = (a: number, r: number) => V(X + Math.sin(a) * r, g, Z + Math.cos(a) * r); up = on(gap + 0.36, OUT); seat = on(inland, OUT)
   const hx = X + 1.6, hz = Z + 9.1; home = V(hx, heightAt(hx, hz), hz); cups(X + 1.4, heightAt(X + 1.4, Z + 10.3) + 0.76, Z + 10.3)
   b = { v: { id: 'pell', ...PELL, home: { x: home.x, z: home.z, yaw: 0 }, day: [] } as unknown as Villager, rig: null, pos: home.clone(), yaw: 0, path: [], dest: { x: home.x, z: home.z, yaw: 0 }, stop: null, there: true, inside: false, busy: null, seated: 0, stuck: 0, near: [], nearT: 0, speed: 0, act: 5, stroll: 0, look: null, it: null! }
-  b.it = { space: 'world', position: b.pos, radius: 2.4, priority: 1.5, prompt: () => busy || !b.rig || talking() ? null : !has('pl-met') ? 'Say hello' : woke() && !has('pl-answer') && (c.clock.hour >= 17 || c.clock.hour < 5) ? 'Sit with Pell until it gets dark' : 'Talk to Pell', interact: () => { void talk() } }; c.interactables.add(b.it); if (has('pl-met')) known()
+  b.it = { space: 'world', position: b.pos, radius: 2.4, priority: 1.5, prompt: () => busy || !b.rig || talking() ? null : !has('pl-met') ? 'Say hello' : woke() && !has('pl-answer') && (c.clock.hour >= 17 || c.clock.hour < 5) ? 'Sit with Pell until it gets dark' : toLook() && !woke() ? 'Look along the light with Pell' : 'Talk to Pell', interact: () => { void talk() } }; c.interactables.add(b.it); if (has('pl-met')) known()
 }
 let asked = -1, reply = 0
 export function pellTick(dt: number) {
@@ -139,7 +143,6 @@ export function pellTick(dt: number) {
   if (!b.rig) { b.rig = c.makeCritter(PELL.look); b.rig.root.rotation.order = 'YXZ'; c.spaces.world.scene.add(b.rig.root) }
   const r = b.rig as Rig, high = has('pl-met') && !turned() || h > 18.4 || h < 5, there = high ? up : home
   if (!busy && b.pos.distanceToSquared(there) > 1 && b.pos.distanceTo(p) > 26 && there.distanceTo(p) > 12) put(there, 0)
-  if (!busy && turned() && !woke() && has('pl-met') && !has('pl-look') && b.pos.distanceTo(p) < 7 && !c.input.locked && !c.ui.openPanel && c.player.state !== 'sit') void look()
   if (!busy && !b.seated) { const n = b.pos.distanceTo(p) < 6, want = n ? Math.atan2(p.x - b.pos.x, p.z - b.pos.z) : high ? inland : 0; b.yaw += Math.atan2(Math.sin(want - b.yaw), Math.cos(want - b.yaw)) * Math.min(1, dt * 3); r.lookAt(n ? look0.set(p.x, p.y + 0.8, p.z) : null); if (!n && (b.act -= dt) < 0) { b.act = 9 + (h % 1) * 6; void r.act(high ? 'notlook' : 'cup') } }
   r.root.position.copy(b.pos); r.root.rotation.y = b.yaw; r.update(dt, { speed: 0, grounded: true })
 }

@@ -227,7 +227,7 @@ const HAT: Record<string, () => [string, number]> = { beanie: () => [FACES.Marlo
 const SCARVES: Record<string, string> = { rust: RUST, moss: MOSS, cream: P, ink: NAVY, plum: PLUM, mustard: GOLD }
 const rgb = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), light = (h: string) => { const [a, b, c] = rgb(h); return (a * 0.3 + b * 0.59 + c * 0.11) / 255 }
 const mix = (h: string, t: number) => '#' + rgb(h).map(v => Math.round(v * t).toString(16).padStart(2, '0')).join('')
-export interface Outfit { species: string; base: string; belly: string; accent: string; eyes: string; hat?: string; scarf?: string; necklace?: string; glasses?: string; bag?: string }
+export interface Outfit { species: string; base: string; belly: string; accent: string; eyes: string; hat?: string; scarf?: string; necklace?: string; jewels?: string[]; glasses?: string; bag?: string }
 /** The player, in the colours and clothes they have on. */
 export function self(l: Outfit, m: Mood = 'neutral', still = false) {
   const k = KIND[l.species] ?? KIND.redpanda, src = FACES[k.of], own = { base: l.base, belly: l.belly, accent: l.accent, dark: mix(l.base, 0.62) }, tint = (s = '') => s.replace(/#[0-9a-f]{6}/g, h => k.ink[h] ? own[k.ink[h]] : h)
@@ -244,5 +244,5 @@ export function self(l: Outfit, m: Mood = 'neutral', still = false) {
   const sc = l.scarf ? SCARVES[l.scarf] ?? (/^#[0-9a-f]{6}$/i.test(l.scarf) ? l.scarf : RUST) : '', knit = sc && (light(sc) > 0.6 ? mix(sc, 0.72) : light(sc) > 0.3 ? mix(sc, 0.66) : P)
   const strap = l.bag === 'pack' ? both(line('M66 150Q58 190 60 236', '#5c3320', 11) + line('M66 152Q58 190 60 236', TAN, 1.8)) : l.bag === 'satchel' ? line('M62 148L142 224', '#5c3320', 9) + line('M64 150L140 222', TAN, 1.8) : l.bag === 'basket' ? `<g transform="translate(-98 -26)">` + line('M126 206Q128 164 150 164T174 206', BROWN, 6) + fill('M118 198H182L172 256H128z', TAN, `stroke="${P}" stroke-width="2"`) + line('M120 208H180M122 219H178M134 199V230M150 199V230M166 199V230', BROWN, 2.2) + petal(136, 194, 13, RASP) + petal(158, 192, 13, P) + '</g>' : ''
   f.front = strap + (sc ? scarf(sc) + line('M70 153l3 9M86 160l1 9M104 162l-1 9M121 158l-3 9M119 188h15M118 195h16', knit, l.scarf === 'ink' || l.scarf === 'plum' ? 4 : 2.4) : '') + (l.necklace ? line(sc ? 'M78 172Q100 196 114 176' : 'M70 150Q100 190 130 150', GOLD, 2.6) + dot(sc ? 97 : 100, sc ? 188 : 174, 6.500, RASP, 6.500, `stroke="${GOLD}" stroke-width="2.6"`) : '')
-  return print('self' + m + still + JSON.stringify([l.species, l.base, l.belly, l.accent, l.eyes, l.hat, l.scarf, l.necklace, l.glasses, l.bag]), f, m, still)
+  return print('self' + m + still + JSON.stringify([l.species, l.base, l.belly, l.accent, l.eyes, l.hat, l.scarf, l.necklace, l.jewels, l.glasses, l.bag]), f, m, still)
 }

@@ -94,7 +94,7 @@ function begin(ctx: Ctx, run: Course | null, face?: number) {
     // the slow point the lens keeps to: heavy, a little ahead, and blind to hops
     { const w = 1.9, gy = W.groundAt(S.x, S.z, S.y + 0.5); want.set(S.x + Math.sin(S.yaw) * S.v * 0.9, gy + 0.7, S.z + Math.cos(S.yaw) * S.v * 0.9); const ax = (want.x - eye.x) * w * w - ev.x * 2 * w, ay = (want.y - eye.y) * w * w - ev.y * 2 * w, az = (want.z - eye.z) * w * w - ev.z * 2 * w, l = Math.hypot(ax, ay, az), lim = l > 5 ? 5 / l : 1; ev.x += ax * lim * dt; ev.y += ay * lim * dt; ev.z += az * lim * dt; eye.addScaledVector(ev, dt) }
     if (calm) { if (Math.abs(ctx.cam.yaw - mine) > 0.004) looked = 2.5; else looked -= dt; const d = wrap(S.yaw + Math.PI - ctx.cam.yaw), w = looked < 0 && S.v > 1 ? Math.sign(d) * cl((Math.abs(d) - 0.3) * 0.5, 0, 0.3) : 0; turn += cl(w - turn, -0.3 * dt, 0.3 * dt); ctx.cam.yaw += turn * dt; mine = ctx.cam.yaw }
-    bar(ctx, [{ a: 'jump', label: 'Hop' }, { a: 'interact', label: 'Get off' }], S.v < 2 && S.t > 2 ? 'push, steer, or brake with your feet' : 'steer, brake with your feet')
+    bar(ctx, [{ a: 'jump', label: 'Hop' }, { a: 'interact', label: 'Get off' }], S.v < 2 && S.t > 2 ? 'push, steer, or brake with your feet' : 'steer, brake with your feet', run ? S.through > 0 || S.v > 7 ? 'gone' : 'edge' : 'edge')
     if (v < 0.35 && S.air <= 0 && kick <= 0 && !(m.y > 0.3)) S.still += dt; else S.still = 0; if (free && S.t > 0.5 && S.air <= 0 && I.pressed('interact') || S.still > (S.done ? 0.7 : 2.6) || (gone += dt) > 240) ctx.player.carry(null); return S.yaw
   } }
   ctx.player.carry(c)

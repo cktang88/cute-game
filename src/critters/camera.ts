@@ -5,7 +5,7 @@ import { heightAt, pathDist } from '../world/layout.ts'
 import { settings } from '../core/settings.ts'
 import { look } from './input.ts'
 import { MOVE } from './moves.ts'
-import { beyond, hold, pivot, place, rise, round, tether } from './indoor.ts'
+import { roundRoom, beyond, hold, pivot, place, rise, round, tether } from './indoor.ts'
 import { setVeil } from './veil.ts'
 import { env, newFrame, social, Spring } from './rig.ts'
 
@@ -19,6 +19,8 @@ const FACING = [{ x: 92, z: 98, r: 7 }]
 /** Where one works on the ground and chooses squares of it: inside the garden fence (GARDEN in gather/wild.ts). The view stands higher and a little further back there. */
 const TEND = { x0: -39.5, x1: -16, z0: 55.5, z1: 77, pitch: 0.76, back: 0.3, over: 2 }
 /** Cloth overhead, which has no collider: middle, half size, and how high above the ground it hangs. The stall's awning. */
+/** Lamps with a gallery round them: the lens stays outside the glass. */
+const LAMPS = [{ x: 174, z: 548, y: 46 }]
 const CLOTH = [{ x: 92, z: 95.75, hx: 2.9, hz: 1.8, lo: 1.5, hi: 2.8 }]
 const U = new THREE.Vector3(), V = new THREE.Vector3()
 /** The angle between two ways of looking. */
@@ -96,6 +98,7 @@ export function createCamera(ctx: Ctx): Cam {
     eyeT = Math.min(1, eyeT + dt / 3.4); const s = 1 - eyeT * eyeT * eyeT * (eyeT * (eyeT * 6 - 15) + 10); yaw += (api.yaw - yaw) * (1 - Math.exp(-dt * 40)); pitch += (api.pitch - pitch) * (1 - Math.exp(-dt * 40)); room = dist = api.distance + distBy * s; at.copy(e.at).addScaledVector(eyeBy, s); aim(yaw, pitch + pitchBy * s); pos.copy(at).addScaledVector(D, room)
     const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.3 - pos.y; liftV += (5 * (Math.max(0, g) - eyeLift) - 4.5 * liftV) * Math.min(dt, 0.05); eyeLift += liftV * dt; pos.y += eyeLift; T.copy(at); rot.setFromRotationMatrix(M.lookAt(pos, T, UP)); if (first) eyeQ.copy(rot).invert().premultiply(camera.quaternion) /* the way it looked a moment ago, given up slowly */; if (first) outV.set(0, 0, 0); else if (dt > 1e-5) outV.subVectors(pos, camera.position).divideScalar(dt).clampLength(0, 5); camera.position.copy(pos); camera.quaternion.copy(rot); if (s > 0) { QT.identity().slerp(eyeQ, s); camera.quaternion.premultiply(QT); W0.set(0, 0, -1).applyQuaternion(camera.quaternion).add(pos); camera.quaternion.setFromRotationMatrix(M.lookAt(pos, W0, UP)) } if (Math.abs(camera.fov - settings.fov) > 0.01) { camera.fov = settings.fov; camera.updateProjectionMatrix() } camera.updateMatrixWorld(); ctx.player.object.visible = true; fresh = false; setVeil(ctx.space, camera, ctx.player.position, ctx.player.look.size, false) /* in a boat or a basket: no hole in its side */
   }
+  let skirtX = 0, skirtZ = 0, /** how far the view indoors looks down, and the hand's own part a frame ago */ tip = 0, pitch0 = 0
   const api: Cam = {
     camera, yaw: 0, pitch: 0.26, distance: 4.6,
     focus(n) { asked = n }, get framed() { return given && !!asked }, snap() { fresh = true }, kick(v) { dip.kick(-v) },
@@ -123,7 +126,8 @@ export function createCamera(ctx: Ctx): Cam {
       const pitchTo = Math.min(1.25, api.pitch + tendBy * tk); yaw += dy * e; pitch += (pitchTo - pitch) * e
       { const fast = Math.abs(dy * e) / Math.max(dt, 1e-4) > 1.6; beyond.k = fresh ? 1 : cl(beyond.k + (fast ? -dt * 5 : dt * 1.6), 0, 1) }
       const h = p.look.size * (p.state === 'sit' ? 0.62 : 0.86), calm = steady ? 0 : 1
-      if (fresh) { yaw = api.yaw; pitch = pitchTo; sy.x = p.position.y; sy.v = 0; ahead.set(0, 0, 0); dist = room = api.distance }
+      if (fresh && inside && roundRoom(p.position)) api.pitch = Math.max(api.pitch, 0.5)
+      if (fresh) { yaw = api.yaw; pitch = Math.max(pitchTo, api.pitch); sy.x = p.position.y; sy.v = 0; ahead.set(0, 0, 0); dist = room = api.distance }
       Q.set(v.x, 0, v.z).multiplyScalar(0.075 * calm); ahead.lerp(Q, 1 - Math.exp(-dt * 2.6))
       { const g0 = steady && !fresh && p.state === 'jump' ? ctx.space.groundAt(p.position.x, p.position.z, p.position.y + 0.1) : NaN; aloft = p.state === 'jump' ? Math.min(1.3, aloft + 4 * dt) : 0; const to = g0 > -1e3 ? Math.max(g0, p.position.y - aloft) : p.position.y; floor = !steady || fresh ? to : floor + (to - floor) * (1 - Math.exp(-dt * 14)) } // a hop does not take the horizon with it: the view follows the ground below
       settle = fresh ? 0.3 : settle - dt
@@ -168,6 +172,10 @@ export function createCamera(ctx: Ctx): Cam {
         if (!inside && !gl && !tending && room > 1.6) { to = lead * 0.135 * room; Q.copy(D); D.set(rx * lead, 0, rz * lead); const l = clear(Math.abs(to) + 0.5, near); D.copy(Q); to = lead * Math.max(0, Math.min(Math.abs(to), l - 0.5)) }
         off += (to - off) * (1 - Math.exp(-dt * (fresh ? 1e3 : 1.1))); Q.set(rx * off, 0, rz * off) }
       pos.copy(at).add(Q).addScaledVector(D, room)
+      // drawing in slowly must not take the lens through the glass of a lamp one walks round: it slides along the outside instead. Rock and walls open by themselves (veil.ts)
+      if (steady && !inside && !fresh) { const l = Math.hypot(skirtX, skirtZ), k = l > 1e-4 ? Math.max(0, 1 - 2.4 * dt / l) : 0; let X = pos.x + skirtX * k, Z = pos.z + skirtZ * k // from where it was, never from the other side
+        for (const c of near) if (c.kind === 'circle' && LAMPS.some(q => Math.abs(q.x - c.x) + Math.abs(q.z - c.z) < 0.3 && pos.y > q.y) && pos.y < (c.y1 ?? 60) + 0.2 && pos.y > (c.y0 ?? -60)) { const x = X - c.x, z = Z - c.z, d = Math.hypot(x, z), R = c.r + 0.32; if (d < R && d > 0.05 && Math.hypot(at.x - c.x, at.z - c.z) > R) { X = c.x + x / d * R; Z = c.z + z / d * R } }
+        skirtX = X - pos.x; skirtZ = Z - pos.z; pos.x = X; pos.z = Z } else skirtX = skirtZ = 0
       if (inside) { // a target that leaps, as past a door post, is followed at a run; everything else at once
         Q.copy(IN).sub(at)
         if (steady && !fresh) { // the calm way: turning with the player's hand is free, but the lens itself only ever glides nearer, further, up or down
@@ -180,7 +188,11 @@ export function createCamera(ctx: Ctx): Cam {
       // back against a wall: rise and look out over the ears rather than step back into the plaster
       const near2 = inside ? 0 : cl((2.2 - room) / 2, 0, 1); squeeze = fresh || !steady ? near2 : squeeze + cl(near2 - squeeze, -0.5 * dt, 0.6 * dt); const tight = inside ? 0 : squeeze, snug = inside ? cl((2 - room) / 1.4, 0, 1) : 0; pos.y += tight * 1.25
       if (!inside) { const g = Math.max(ctx.space.groundAt(pos.x, pos.z, pos.y), ctx.space.waterAt(pos.x, pos.z)) + 0.25, need = Math.max(0, g - pos.y); if (fresh || !steady) { up.x = need; up.v = 0 } else { let soon = need; if (speed > 0.5) for (const t of [0.15, 0.3, 0.45]) soon = Math.max(soon, ctx.space.groundAt(pos.x + v.x * t, pos.z + v.z * t, pos.y + 0.4) + 0.25 - pos.y); up.to(soon, dt) } /* what the lens is about to pass over, it begins to rise for in good time */ const bare = (ctx.space.id === 'world' ? Math.max(heightAt(pos.x, pos.z), ctx.space.waterAt(pos.x, pos.z)) : g - 0.25) + 0.06 - pos.y; up.x = Math.max(up.x, steady ? bare : 0); /* never into earth or water; the top of a wall may be brushed, a leap over it is worse */ pos.y += up.x }
-      T.copy(at); T.y += (1 - cl(room / 3, 0, 1)) * 0.1 + near01 * 0.3 + wade * 0.34; T.x -= D.x * tight * 0.5; T.z -= D.z * tight * 0.5; /* down over the shoulder, with the hero well in the picture */ T.add(Q); if (!inside) { /* however close and high the lens is, the hero stays well within the picture */ const h = Math.hypot(pos.x - at.x, pos.z - at.z), low = Math.min(1.3, Math.atan2(pos.y - Math.min(at.y - 0.3, p.position.y + 0.5), h) - 0.2) /* falling too */, l = Math.hypot(pos.x - T.x, pos.z - T.z); if (low > 0) T.y = Math.min(T.y, pos.y - Math.tan(low) * l) } if (snug) { const s = snug * 0.75; T.x -= Math.sin(yaw) * s; T.z -= Math.cos(yaw) * s } rot.setFromRotationMatrix(M.lookAt(pos, T, UP))
+      T.copy(at); T.y += (1 - cl(room / 3, 0, 1)) * 0.1 + near01 * 0.3 + wade * 0.34; T.x -= D.x * tight * 0.5; T.z -= D.z * tight * 0.5; /* down over the shoulder, with the hero well in the picture */ T.add(Q); if (!inside) { /* however close and high the lens is, the hero stays well within the picture */ const h = Math.hypot(pos.x - at.x, pos.z - at.z), low = Math.min(1.3, Math.atan2(pos.y - Math.min(at.y - 0.3, p.position.y + 0.5), h) - 0.2) /* falling too */, l = Math.hypot(pos.x - T.x, pos.z - T.z); if (low > 0) T.y = Math.min(T.y, pos.y - Math.tan(low) * l) } if (snug) { const s = snug * 0.75; T.x -= Math.sin(yaw) * s; T.z -= Math.cos(yaw) * s }
+      // a wall close behind lifts the lens over the ears: the view itself hardly tips with it, and slowly. Up and down belong to the player's hand
+      if (inside && steady) { const h = Math.max(0.05, Math.hypot(T.x - pos.x, T.z - pos.z)), to = Math.atan2(pos.y - T.y, h), mine = pitch - pitch0, most = Math.max(0.75, pitch), low = Math.min(1.02, Math.atan2(pos.y - p.position.y - 0.72 * p.look.size, Math.max(0.05, Math.hypot(at.x - pos.x, at.z - pos.z))) - 0.4), want = Math.max(Math.min(to, most), low) /* nobody leaves their own picture */
+        if (fresh) tip = want; else { tip += mine; const r = (tip < low ? 0.42 : 0.3) * dt; tip += cl(want - tip, -r, r) } T.y = pos.y - Math.tan(cl(tip, -1.3, 1.3)) * h } else tip = 0
+      pitch0 = pitch; rot.setFromRotationMatrix(M.lookAt(pos, T, UP))
       const f0 = settings.fov + (inside ? steady ? 10 : 6 : 0) + calm * ((gl ? 9 : cl((speed - 5) / 4, 0, 1) * 5.5) + tight * 15 + snug * 9); if (fresh || steady) { sf.x = f0; sf.v = 0 } const fov = steady ? f0 : sf.to(f0, dt)
       // cinematic framing blends in and out over the follow camera
       if (f) { const e2 = 1 - Math.exp(-dt * 5); const far = steady && (Math.abs(f.position.distanceTo(fp)) > 2.5 || turned(f.position, f.target, fp, ft) > 0.5); if (k < 0.02 || far) { fp.copy(f.position); ft.copy(f.target); ff = f.fov ?? 40 } else { fp.lerp(f.position, e2); ft.lerp(f.target, e2); ff += ((f.fov ?? 40) - ff) * e2 } }

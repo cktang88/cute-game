@@ -1,3 +1,4 @@
+import { withGrip } from './grip.ts'
 import type { Persona } from './personas.ts'
 import * as THREE from 'three'
 import type { CritterLook } from '../core/types.ts'
@@ -161,7 +162,7 @@ function flower(put: (g: THREE.BufferGeometry, c: Parameters<Pieces['add']>[1], 
 /** Cloth, metal, horn and quills: vertex colour plus a small procedural weave with real relief. */
 export function wearMaterial(u: FurUniforms) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide })
-  m.onBeforeCompile = s => { s.uniforms.uHat = u.uHat; s.uniforms.uPuff = u.uPuff
+  m.onBeforeCompile = s => { s.uniforms.uHat = u.uHat; s.uniforms.uPuff = u.uPuff; s.uniforms.uGrip = u.uGrip; s.uniforms.uPaw = u.uPaw; s.vertexShader = withGrip(s.vertexShader)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uHat; uniform float uPuff; attribute vec2 aMat; varying vec2 vMat; varying vec2 vSt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = aMat; vSt = uv; if (uHat.y > .1 && uHat.y < .165 && aMat.y < -.5) transformed.y = min(transformed.y, uHat.x - .012 + .1 * smoothstep(.24, .3, length(position.xz)));\nif (aMat.y > 6.5) transformed += vec3(position.x * .25, .105, .06) * uPuff * uv.y * uv.y;') // quills lie flat under a brim
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       varying vec2 vMat; varying vec2 vSt;
@@ -183,5 +184,5 @@ export function wearMaterial(u: FurUniforms) {
         if (vMat.y > 3.5 && vMat.y < 5.5) { float nv = saturate(dot(normal, normalize(vViewPosition))); vec3 amb = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.05)); vec3 r = reflect(-normalize(vViewPosition), normal); float sky = smoothstep(-.1, .9, r.y); outgoingLight += diffuseColor.rgb * amb * (sky * .9 + pow(1. - nv, 3.)) + (vMat.y > 4.5 ? diffuseColor.rgb * .5 * smoothstep(.2, .9, fract(nv * 5.)) : vec3(0.)); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-wear5'; return m
+  m.customProgramCacheKey = () => 'critter-wear6'; return m
 }

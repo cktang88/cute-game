@@ -17,7 +17,7 @@ else {
     async press(k) { await p.keyboard.down(key(k)); await step(0.1); await p.keyboard.up(key(k)); await step(0.4) },
     async look(x, y = 0) { await p.mouse.move(640, 330); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(640 + x * i / 8, 330 + y * i / 8); await step(0.05) } await p.mouse.up(); await step(0.3) },
     async wait(s) { await step(Math.min(60, +s)) }, async click(x, y) { await p.mouse.move(+x, +y); await p.mouse.down(); await step(0.1); await p.mouse.up(); await step(0.4) },
-    /* for whoever hunts a fault, not for the player */ async state() { return JSON.stringify(await p.evaluate(() => { const c = __game.ctx, o = c.player.position, l = c.camera.position, r = v => +v.toFixed(2); return { space: c.space.id, at: [r(o.x), r(o.y), r(o.z)], camYaw: r(c.cam.yaw), pitch: r(c.cam.pitch ?? 0), lens: [r(l.x), r(l.y), r(l.z)] } })) },
+    /* for whoever hunts a fault, not for the player */ async state() { return JSON.stringify(await p.evaluate(() => { const c = __game.ctx, o = c.player.position, l = c.cam.camera.position, r = v => +v.toFixed(2); return { space: c.space.id, at: [r(o.x), r(o.y), r(o.z)], camYaw: r(c.cam.yaw), pitch: r(c.cam.pitch ?? 0), lens: [r(l.x), r(l.y), r(l.z)] } })) },
     async shot(f) { await p.evaluate(() => { __game.render(); __game.render() }); await p.waitForTimeout(700); await p.screenshot({ path: f, type: 'jpeg', quality: 85, timeout: 60000 }) }
   }
   const FILE = `.shots/play-${b}.json`, keep = async () => { const save = await p.evaluate(async () => (await import('/src/core/save.ts')).save.write() ? localStorage.getItem((await import('/src/core/save.ts')).SAVE_KEY) : null).catch(() => null); if (save) writeFileSync(FILE, JSON.stringify({ played, halts, goals, save })) }

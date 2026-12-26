@@ -47,7 +47,7 @@ function keys(ctx: Ctx) {
   // Capture phase: while something modal is up, navigation keys belong to it and never reach the game.
   addEventListener('keydown', e => {
     if (slide(e) || devKeys(e)) return
-    if (e.code === 'KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) && (panels.id === 'homes' || !panels.id && (decor.on || !ctx.input.locked) && !document.querySelector('.shall.on') /* that card has the H while it is up */)) { e.preventDefault(); e.stopImmediatePropagation(); openHomes(ctx); return }
+    if (e.code === 'KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) && (panels.id === 'homes' || !panels.id && (decor.on || !ctx.input.locked) && !document.querySelector('.shall.on:not(.glance)') /* that card has the H while it is up */)) { e.preventDefault(); e.stopImmediatePropagation(); openHomes(ctx); return }
     const s = scope(); if (!s) { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !ctx.input.locked && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { if (e.code === 'KeyL') { e.preventDefault(); post.read(); return } if (e.code === 'KeyN') { post.next(); return } if (e.code === 'KeyT') { songs.skip(); return } } tools(e); return } const a = document.activeElement as HTMLElement | null, field = a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement, typing = field && a.type !== 'range'
     // the game does not hear keys pressed in a field, so leaving is seen to here
     if (e.code === 'Escape' && field && s.contains(a)) { e.preventDefault(); e.stopImmediatePropagation(); a.blur(); if (panels.id) ctx.ui.close(); return }
@@ -57,7 +57,7 @@ function keys(ctx: Ctx) {
     if (panels.takes(e)) { e.preventDefault(); e.stopImmediatePropagation(); return }
     if (d) { e.preventDefault(); e.stopImmediatePropagation(); if (!(talk.active && !panels.node && !focusables(s).length)) moveFocus(s, d[0], d[1]) }
     else if (e.code === 'Tab') { e.preventDefault(); e.stopImmediatePropagation(); const l = focusables(s), i = l.indexOf(a!); l[(i + (e.shiftKey ? -1 : 1) + l.length) % l.length]?.focus() }
-    else if (['Enter', 'NumpadEnter', 'Space', 'KeyE'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) activate(s, a) }
+    else if (['Enter', 'NumpadEnter', 'Space', 'KeyE'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && !(s === panels.node && performance.now() - panels.at < 400)) activate(s, a) }
   }, true)
   addEventListener('keyup', settle, true); addEventListener('focusout', settle, true)
 }
@@ -76,7 +76,7 @@ function tools(e: KeyboardEvent) {
 }
 function activate(s: Element, a: HTMLElement | null) { if (talk.active && !panels.node && !(a?.classList.contains('opt'))) talk.advance(); else if (a && s.contains(a)) {
     // a panel that redraws itself throws away the button that was pressed: carry on from the same place
-    const i = focusables(s).indexOf(a); a.click(); requestAnimationFrame(() => { if (!a.isConnected && scope() === s && !s.contains(document.activeElement)) { const l = focusables(s); l[Math.min(i, l.length - 1)]?.focus() } })
+    const i = focusables(s).indexOf(a); a.click(); requestAnimationFrame(() => { if (!a.isConnected && scope() === s && !s.contains(document.activeElement)) { const l = focusables(s); (s.querySelector<HTMLElement>('[data-nopick]') && s instanceof HTMLElement ? s : l[Math.min(i, l.length - 1)])?.focus() } })
   }
 }
 const padWas: boolean[] = [], padNew = new Set<number>(); let padRep = 0

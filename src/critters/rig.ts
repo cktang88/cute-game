@@ -1,6 +1,7 @@
+import { inside, lieOn } from './grip.ts'
 import { shadowRule } from '../world/sun.ts'
 import * as THREE from 'three'
-import type { CritterLook, CritterRig, Quality, Carry } from '../core/types.ts'
+import type { CritterLook, CritterRig, Quality, Carry, Ctx } from '../core/types.ts'
 import { ACTS, CH, chan, sample, type Act } from './acts.ts'
 import { castRough, getBody, pick, simplify, Pieces, trimmings, type Body } from './body.ts'
 import { createFaceUniforms, eyeGeometry, eyeMaterial, mouthGeometry, mouthMaterial } from './face.ts'
@@ -19,7 +20,9 @@ const crowd = { here: 0, share: 1 }
 export const social = { d: 99, next: 99, x: 0, z: 0, /** seconds left of leaning round to see the tool in hand */ tool: 0, /** everybody else in this space, last frame: x, y, z, height */ all: [] as number[], fill: [] as number[] }
 /** The camera calls this once a frame. The share eases, so nobody's coat thins at a stroke. */
 /** Real jewellery, from whoever makes it (the shop). `worn` is called whenever a body has been built or rebuilt, with its bones by name and at rest. While it is set, the stock pendant is left off for `jw_` ids, and the hat for a circlet. The bones, and anything hung on them, are dropped at the next rebuild. */
-export const adorn: { worn: null | ((root: THREE.Group, look: CritterLook, b: Body) => Body | void) } = { worn: null }
+export const adorn: { worn: null | ((root: THREE.Group, look: CritterLook, b: Body) => Body | void); /** what the mirror shows of your jewelry: a title and its buttons for each place you own something for */ row: null | ((ctx: Ctx, look: CritterLook, changed: () => void) => [string, HTMLElement][]) } = { worn: null, row: null }
+/** The jewelry of a look. A single piece in `necklace` that is not among them has been put on instead of them. */
+export const jewelsOf = (l: CritterLook): string[] => l.jewels && (!l.necklace || l.jewels.includes(l.necklace)) ? l.jewels : l.necklace?.startsWith('jw_') ? [l.necklace] : []
 export const newFrame = () => { social.d = social.next; social.next = 99; { const a = social.all; social.all = social.fill; social.fill = a; a.length = 0 }; const want = Math.max(0.42, Math.sqrt(4 / Math.max(4, crowd.here))); crowd.share += (want - crowd.share) * 0.08; crowd.here = 0 }
 
 /** Damped spring solved exactly, so it behaves the same at any frame rate. */
@@ -44,7 +47,9 @@ export interface CritterRigX extends CritterRig {
   /** where a hand should go during the current act, in world space */ actAt: THREE.Vector3 | null
   /** something else than the umbrella holds them up */ lifted: boolean
   /** what the arms carry: where the left and the right paw are, in the body's own space (feet at 0, front +z, before its size). The legs go on walking. */ arms: [THREE.Vector3 | null, THREE.Vector3 | null] | null
-  /** what the paws hold on to and the legs do while something carries the player, see Carry in core/types.ts */ hold: Pick<Carry, 'hands' | 'kick' | 'speed'> | null
+  /** the way the handle runs that each paw holds, left and right, in the body's own space: the paw closes round it. With `arms`, those are then the middle of the handle; without, ask `palm` where it lies */ bars: [THREE.Vector3 | null, THREE.Vector3 | null] | null
+  /** the middle of what a closed paw holds, in the world: 0 left, 1 right */ palm(i: 0 | 1, out: THREE.Vector3): THREE.Vector3
+  /** what the paws hold on to and the legs do while something carries the player, see Carry in core/types.ts */ hold: Pick<Carry, 'hands' | 'bars' | 'kick' | 'speed'> | null
   readonly acting: boolean
   /** flat studio floor: no foot placement, always full detail */ studio: boolean; /** the player: keeps more detail than the villagers */ hero: boolean
   /** never caught mid-blink, for portraits */ awake: boolean
@@ -59,6 +64,8 @@ export interface CritterRigX extends CritterRig {
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t, cl = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v
 const sm = (a: number, b: number, v: number) => { const t = cl((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 const T1 = new THREE.Vector3(), T2 = new THREE.Vector3(), T3 = new THREE.Vector3(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4(), M3 = new THREE.Matrix4(), HNL = new THREE.Vector3(), HNR = new THREE.Vector3(), W1 = new THREE.Vector3(), FT = new THREE.Vector3()
+/** The umbrella is held at one side, past the cheek: in front of the face nobody saw the paws. `POLE`: where; `STAFF`: the way its handle runs. */
+const POLE = new THREE.Vector3(-0.42, 0.6, 0.12), STEM = 0.3, STAFF = new THREE.Vector3(0, 1, 0), BAR = new THREE.Vector3(), LIE = [new THREE.Quaternion(), new THREE.Quaternion()], NOTURN = new THREE.Quaternion(), /** tools with a handle to close a paw round */ HANDLED = /trowel|pick|hammer/
 const MOODS = {
   //        lidTop lidBot tilt pupil curve open ear headR
   neutral: [0.03, CUTE.low, 0.06, 0.49, 0.8, 0, 0, 0], happy: [0.02, 0.2, 0.1, 0.6, 1.5, 0.62, -0.12, 0], surprised: [0, 0, 0.1, 0.5, -0.1, 0.45, -0.3, 0], sad: [0.26, 0.14, 0.95, 0.7, -0.5, 0, 0.55, 0.08], sleepy: [0.48, 0.05, 0.22, 0.62, 0.3, 0, 0.35, 0.1], smug: [0.2, 0.36, 0.06, 0.56, 1.0, 0, 0.05, -0.1],
@@ -95,13 +102,13 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
   const mesh = (g: THREE.BufferGeometry, m: THREE.Material, shadow: boolean) => { const s = new THREE.SkinnedMesh(g, m); s.bind(skel, new THREE.Matrix4()); s.boundingSphere = sphere; s.castShadow = shadow; s.receiveShadow = true; body.add(s); return s }
   const v3 = (p: readonly number[]) => new THREE.Vector3(p[0], p[1], p[2])
   /** something worth seeing on the chest, or on the left arm: the paws keep out of its way */ let front = false, wrist = false
-  let glider: THREE.Object3D | null = null, tool: THREE.Object3D | null = null, toolKind = ''
+  const closed = [0, 0], /** a raised tool leans away from the head */ leanOut = () => 0.6 * cl(-g('tool') * 1.4 - 0.2, 0, 1); let glider: THREE.Object3D | null = null, tool: THREE.Object3D | null = null, toolKind = ''
 
   function rebuild() {
     for (const o of [skin, fur, locks, bits, eyes, mouth, glass]) if (o) { body.remove(o); if (o === bits || o === eyes || o === mouth || o === glass) o.geometry.dispose() }
     for (const o of bones) if (o.parent === body) body.remove(o); skel?.dispose()
     if (glider) { body.remove(glider); glider = null } if (tool) { tool.removeFromParent(); tool = null; toolKind = '' }
-    b = getBody(L.species); const d = b.def, R = d.rest, jewel = !!adorn.worn && !!L.necklace?.startsWith('jw_'), W = jewel ? { ...L, necklace: undefined, hat: L.necklace!.startsWith('jw_circlet') ? undefined : L.hat, scarf: /^jw_(pendant|lock|clasp)/.test(L.necklace!) ? undefined : L.scarf } : L; front = jewel && /^jw_(pendant|lock|clasp|brooch|belt)/.test(L.necklace!); wrist = jewel && /^jw_(ring|bracelet)/.test(L.necklace!)
+    b = getBody(L.species); const d = b.def, R = d.rest, on = adorn.worn ? jewelsOf(L) : [], has = (r: RegExp) => on.some(id => r.test(id)), W = on.length ? { ...L, necklace: undefined, hat: has(/^jw_circlet/) ? undefined : L.hat, scarf: has(/^jw_(pendant|lock|clasp)/) ? undefined : L.scarf } : L; front = has(/^jw_(pendant|lock|clasp|brooch|belt)/); wrist = has(/^jw_(ring|bracelet)/)
     body.scale.setScalar(1); root.updateMatrixWorld(true)
     bones = BONES.map(n => { const o = new THREE.Bone(); o.name = n; return o })
     const parent: Record<string, string> = { chest: 'hips', head: 'chest', earL: 'head', earR: 'head', tipL: 'earL', tipR: 'earR', armL: 'chest', foreL: 'chest', handL: 'chest', armR: 'chest', foreR: 'chest', handR: 'chest', tail0: 'hips', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2', tail4: 'tail3' }
@@ -111,7 +118,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
     skin = mesh(b.skins[0], mSkin, true); castRough(skin); shadowRule(skin, { far: false }); fur = d.skin === 'skin' ? null : mesh(b.furNear, mFur, false); locks = b.locks ? mesh(b.locks, mLock, false) : null
     { const g = eyeGeometry(b, who); eyes = mesh(simplify(g, g.index!.count, 0.011, g.userData.parts), mEye, false) } if (!d.mouth.hidden) { mMouth.dispose(); mMouth = mouthMaterial(fa, !!d.mouth.wide); const mg = mouthGeometry(b); mouth = mesh(simplify(mg, mg.index!.count, 0.009), mMouth, false); mouth.renderOrder = 1 } else mouth = null
     const P = new Pieces(), G = new Pieces(); dress(b, W, P, G, who); trimmings(b, L, P); bits = mesh(P.build(), mBits, true); shadowRule(bits, { far: false }); { let a = 0, n = 0; bits.onBeforeShadow = (_r, _o, _c, _s, g) => { a = g.drawRange.start; n = g.drawRange.count; pick(g, true) }; bits.onAfterShadow = (_r, _o, _c, _s, g) => g.setDrawRange(a, n) } glass = G.idx.length ? mesh(G.build(), lens, false) : null; if (glass) { glass.renderOrder = 2; glass.receiveShadow = false }
-    { const h = d.parts.find(q => q.bone === B.handL && q.tag === 'hand'), k = h ? (h.r as readonly number[])[0] / 0.05 : 0; if (!h || d.antlers || d.horns || d.skin === 'feather') fu.uToe.value.set(9, 0, 0); else fu.uToe.value.set(R.handL[0] + 0.041 * k, R.handL[1] - 0.02, 0.0143 * k) }
+    { const h = d.parts.find(q => q.bone === B.handL && q.tag === 'hand'), k = h ? (h.r as readonly number[])[0] / 0.05 : 0; if (!h || d.antlers || d.horns || d.skin === 'feather') fu.uToe.value.set(9, 0, 0); else fu.uToe.value.set(R.handL[0] + 0.041 * k, R.handL[1] - 0.02, 0.0143 * k); fu.uPaw.value.set(R.handL[0], R.handL[1], R.handL[2], !h || d.antlers || d.horns || d.skin === 'feather' ? 0 : k) }
     fu.uMaskTex.value = b.mask; { const e = b.eyes[0]; fu.uEyeP.value.set(Math.abs(e.p.x), e.p.y, e.p.z, e.r * who.eye); fu.uBrowP.value.set(who.cock ?? 0, who.thick ?? 1); fa.uWho.value.set(who.flat, who.slit ?? 0, who.glow ?? 1); fu.uBrow.value.w = d.id === 'redpanda' || d.id === 'fox' ? 1 : d.id === 'sloth' || d.id === 'bear' ? -2 : (KEEPERS as string[]).includes(d.id) ? -1 : 0 } { const e = b.eyes[0]; fu.uCheek.value.set(e.p.x * 1.08, e.p.y - e.r * 1.75, e.p.z - 0.01) } if (W.hat) fu.uHat.value.set(d.top - 0.012, W.hat === 'flowers' ? 0.17 : 0.16); else fu.uHat.value.set(9, 0); fu.uWrap.value.set(W.scarf ? 1 : 0, !L.bag ? 0 : L.bag === 'pack' || L.bag === 'basket' ? 2 : 1); fu.uHeadC.value.set(...d.hc); fu.uDens.value = 18 * (d.dens ?? 1); fu.uPattern.value = d.pattern === 'spots' ? 1 : d.pattern === 'tabby' ? 2 : 0; fu.uSkin.value = d.skin === 'skin' ? 1 : 0
     const m = { belly: 0, accent: 0, dark: 0, len: 1 }; d.headMask(d.eye.az + 0.1, d.eye.el + 0.5, m); if (d.id === 'owl') { m.belly = 0.9; m.accent = 0.05 } else if (d.id !== 'badger') { m.accent = 0; m.belly *= 0.4 }
     setFurColors(fu, L); fa.uLid.value.copy(fu.uBase.value).lerp(fu.uBelly.value, m.belly).lerp(fu.uAccent.value, m.accent); fa.uTeeth.value = L.species === 'beaver' ? 1.55 : /squirrel|bunny|mouse/.test(L.species) ? 1 : 0; fa.uIris.value.set(L.eyes); { const c = fa.uIris.value, l = c.r * 0.3 + c.g * 0.6 + c.b * 0.1; c.multiplyScalar(l < 0.07 ? Math.min(5, 0.07 / Math.max(l, 0.004)) : l > 0.24 ? 0.24 / l : 1) } // even dark eyes need some light in them
@@ -155,7 +162,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
   const emit = (e: RigEvent, bone?: number, name?: string) => { if (!api.onEvent) return; if (bone === undefined) W1.setFromMatrixPosition(root.matrixWorld); else { bones[bone].updateWorldMatrix(true, false); W1.setFromMatrixPosition(bones[bone].matrixWorld) } api.onEvent(e, W1, name) }
 
   const api: CritterRigX = {
-    root, height: 1.05, wet: 0, onEvent: null, actAt: null, hold: null, arms: null, lifted: false, studio: false, hero, awake: false, vy: 0, gusts: 3,
+    root, height: 1.05, wet: 0, onEvent: null, actAt: null, hold: null, arms: null, bars: null, palm(i, out) { const q = bones[i ? B.handR : B.handL]; q.updateWorldMatrix(true, false); return inside(out, NOTURN, i ? -1 : 1, fu.uPaw.value.w).applyMatrix4(q.matrixWorld) }, lifted: false, studio: false, hero, awake: false, vy: 0, gusts: 3,
     climb(d) { climbK = 0; climbD = d; void api.act('climb') }, gust() { gustT = 0; sp.earA.kick(-6); sp.earB.kick(-6); sp.squash.kick(1.6) },
     get acting() { return act !== null },
     sit(on, back = false) { sitting = on; if (on) hug = back }, sleep(on) { sleeping = on }, land(v) { sp.squash.kick(-Math.min(6, v * 0.42)); sp.crouch.kick(Math.min(1.7, v * 0.13)); sp.earA.kick(v * 0.9); sp.earB.kick(v * 0.9); sp.hp.kick(v * 0.22); tailP.forEach(s => s.kick(-v * 0.35)) }, crouch(on) { low = on },
@@ -286,10 +293,14 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         if (sitK > 0.01) h.lerp(T1.set(side * 0.115, 0.31 - cu, 0.17), sitK)
         if (sl > 0.01) h.lerp(T1.set(side * 0.1, 0.05, 0.33 + lg).applyMatrix4(M2), sl)
         if (sw > 0.01) { const a = t * lerp(4.5, 9, cl(kick / 4, 0, 1)) + (Lft ? 0 : Math.PI); h.lerp(T1.set(side * 0.13, 0.27 + Math.sin(a) * 0.08, 0.36 + lg + Math.cos(a) * 0.1).applyMatrix4(M2), sw) }
-        if (gl > 0.01) h.lerp(T1.set(side * 0.055, 0.8, 0.27).applyMatrix4(M2), gl)
+        if (gl > 0.01) h.lerp((Lft ? T1.set(0.37, 0.52 + 0.03 * Math.sin(t * 2.3), 0.1 + 0.03 * Math.sin(t * 1.7)) /* out for balance */ : T1.copy(POLE)).applyMatrix4(M2), gl)
         if (sh > 0.01) h.x += side * 0.04 * sh
         const own = api.hold ? null : api.arms?.[Lft ? 0 : 1], grip = api.hold?.hands?.[Lft ? 0 : 1] ?? own, gk = Lft ? (gripL += ((grip ? 1 : 0) - gripL) * (1 - Math.exp(-dt * 9))) : (gripR += ((grip ? 1 : 0) - gripR) * (1 - Math.exp(-dt * 9)))
         if (grip) { root.updateWorldMatrix(true, false); if (own) T2.copy(own); else root.worldToLocal(T2.copy(grip)).divideScalar(L.size); (Lft ? GRL : GRR).copy(T2.applyMatrix4(M2)) } if (gk > 0.01) h.lerp(Lft ? GRL : GRR, gk)
+        // what runs through the paw: a bar somebody names, the handle of a tool, the umbrella's
+        const i = Lft ? 0 : 1, world = api.hold ? api.hold.bars?.[i] : null, mine = api.hold ? null : api.bars?.[i], swung = !Lft && !!tool && !!act && HANDLED.test(toolKind), hung = !Lft && gl > 0.5 && !api.lifted && !api.hold; let bar: THREE.Vector3 | null = null
+        if (world) { root.updateWorldMatrix(true, false); bar = BAR.copy(world).transformDirection(M3.copy(root.matrixWorld).invert()).transformDirection(M2) } else if (mine) bar = BAR.copy(mine).transformDirection(M2); else if (swung) bar = BAR.set(-Math.sin(leanOut()), Math.cos(leanOut()) * Math.cos(g('tool')), Math.cos(leanOut()) * Math.sin(g('tool'))); else if (hung) bar = BAR.copy(STAFF).transformDirection(M2)
+        const shut = (closed[i] += ((bar && fu.uPaw.value.w ? 1 : 0) - closed[i]) * (1 - Math.exp(-dt * 11))); if (Lft) fu.uGrip.value.x = shut; else fu.uGrip.value.y = shut
         const w = g('w'); if (act && w > 0.001) {
           const o = Lft ? HAND.L : HAND.R; T1.set(A[o], A[o + 1], A[o + 2]); if (act.body) T1.applyMatrix4(M2); else T1.y -= cr
           if (api.actAt && act.reach && (act.reach === 'LR' || !Lft)) { const near = Math.exp(-(((actT - act.hit) / 0.085) ** 2)); T2.copy(api.actAt); root.worldToLocal(T2); T2.divideScalar(L.size).applyMatrix4(M2); if (act.reach === 'LR') T2.x += side * 0.05; const lb = Lft ? limbs.aL : limbs.aR; W1.subVectors(T2, lb.a); const mx = (lb.l1 + lb.l2) * 1.3; if (W1.length() > mx) W1.setLength(mx); if (W1.z > 0.02) T1.lerp(T2.copy(lb.a).add(W1), near * 0.85) }
@@ -297,15 +308,18 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         }
         const lb = Lft ? limbs.aL : limbs.aR, hand = bones[Lft ? B.handL : B.handR]
         solve(lb, lb.a, h, bones[Lft ? B.armL : B.armR], bones[Lft ? B.foreL : B.foreR], hand, 1.32)
-        hand.quaternion.copy(bones[Lft ? B.foreL : B.foreR].quaternion)
+        const fore = bones[Lft ? B.foreL : B.foreR], held = !!bar && !!fu.uPaw.value.w; if (held) { // across the handle, and the handle in the bend of the paw
+          T1.copy(lb.d2).applyQuaternion(fore.quaternion); lieOn(LIE[i], bar!, T1, side); if (!swung && (grip || hung)) { h.addScaledVector(inside(T2, LIE[i], side, fu.uPaw.value.w), -shut); solve(lb, lb.a, h, bones[Lft ? B.armL : B.armR], fore, hand, 1.32) } }
+        hand.quaternion.copy(fore.quaternion)
         // palms face back when the arms hang, forward when raised
         const face = cl(1 - (h.y - (0.355 + lg - cr)) * 4, 0, 1) * (1 - g('w') * 0.7) * (1 - sw); hand.quaternion.multiply(Q1.setFromAxisAngle(lb.d2, side * face * 2.4))
+        if (shut > 0.01) hand.quaternion.slerp(LIE[i], shut)
         if (sl > 0.01) { Q2.setFromUnitVectors(lb.d2, T1.set(0, -0.55, 0.83)); Q1.setFromRotationMatrix(M3.extractRotation(M2)).multiply(Q2); hand.quaternion.slerp(Q1, sl) }
       }
-      if (tool && act) { tool.position.copy(bones[B.handR].position); tool.rotation.set(g('tool'), 0, 0); if (toolKind === 'can') { tool.position.y -= 0.05 } }
+      if (tool && act) { tool.position.copy(bones[B.handR].position); if (closed[1] > 0.01 && HANDLED.test(toolKind)) tool.position.addScaledVector(inside(T1, bones[B.handR].quaternion, -1, fu.uPaw.value.w), closed[1]); tool.rotation.set(g('tool'), 0, HANDLED.test(toolKind) ? leanOut() : 0); if (toolKind === 'can') { tool.position.y -= 0.05 } }
       // ---- glider
-      if (gl > 0.02 && !glider) { glider = gliderFor(L); body.add(glider) }
-      if (glider) { glider.visible = gl > 0.02 && !api.lifted; if (glider.visible) { T1.set(0, 0.8, 0.27); glider.position.copy(T1); { const k = Math.max(0.02, gl); glider.scale.set(k * (1 - gu * 0.1), k * (1 + gu * 0.32), k * (1 - gu * 0.1)) } (glider.userData.charms as Charm[]).forEach((c, i) => { const on = i < api.gusts ? 1 : 0; c.lit += (on - c.lit) * Math.min(1, dt * (on ? 5 : 3)); c.m.emissiveIntensity = 0.03 + c.lit * (1.5 + 0.35 * Math.sin(t * 3 + i * 1.7)); c.m.color.set('#6d665c').lerp(GOLD, c.lit); const p = c.lit > 0.03 && c.lit < 0.97 ? Math.sin(c.lit * Math.PI) * 0.7 : 0; c.k.scale.setScalar(0.85 + c.lit * 0.25 + p); c.o.rotation.set(-0.35 - gu * 0.9 + Math.sin(t * 2.6 + i) * 0.12, 0, Math.sin(t * 2.1 + i * 2) * 0.16) }); glider.rotation.set(-0.1 + Math.sin(t * 2.3) * 0.05, t * 0.0, roll * 0.8 + Math.sin(t * 1.9) * 0.05) } }
+      if (gl > 0.02 && !glider) { glider = gliderFor(L, STEM); body.add(glider) }
+      if (glider) { glider.visible = gl > 0.02 && !api.lifted; if (glider.visible) { { const k = Math.max(0.02, gl); glider.scale.set(k * (1 - gu * 0.1), k * (1 + gu * 0.32), k * (1 - gu * 0.1)) } (glider.userData.charms as Charm[]).forEach((c, i) => { const on = i < api.gusts ? 1 : 0; c.lit += (on - c.lit) * Math.min(1, dt * (on ? 5 : 3)); c.m.emissiveIntensity = 0.03 + c.lit * (1.5 + 0.35 * Math.sin(t * 3 + i * 1.7)); c.m.color.set('#6d665c').lerp(GOLD, c.lit); const p = c.lit > 0.03 && c.lit < 0.97 ? Math.sin(c.lit * Math.PI) * 0.7 : 0; c.k.scale.setScalar(0.85 + c.lit * 0.25 + p); c.o.rotation.set(-0.35 - gu * 0.9 + Math.sin(t * 2.6 + i) * 0.12, 0, Math.sin(t * 2.1 + i * 2) * 0.16) }); glider.rotation.set(-0.1 + Math.sin(t * 2.3) * 0.05, t * 0.0, roll * 0.8 - 0.12 + Math.sin(t * 1.9) * 0.05); glider.position.set(0, STEM * glider.scale.y, 0).applyQuaternion(glider.quaternion).add(POLE); STAFF.set(0, 1, 0).applyQuaternion(glider.quaternion) } }
       // ---- ears: springs driven by what the head just did
       if ((flickIn -= dt) < 0) { flickIn = 1.5 + rnd() * 5; if (!sleeping || rnd() < 0.4) (rnd() < 0.5 ? sp.earA : sp.earB).kick((rnd() < 0.5 ? -1 : 1) * (5 + rnd() * 4)) }
       const back = sp.ear.to(Md[6] + (sl > 0.3 ? 0 : who.ear ?? 0) + g('ear') + ru * 0.5 - (seen > 0.15 && seen < 1.6 ? 0.3 : 0) + sw * 0.4 + sl * 0.35 + gl * 0.3 + gu * 0.7 + sh * 0.3, dt), eTarget = cl(-vy * 0.05, -0.45, 0.5) + w1 * Math.sin(ph * 2 - 0.9) * lerp(0.24, 0.42, run) * amp + calmB * Math.sin(breath - 0.5) * 0.05

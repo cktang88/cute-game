@@ -13,7 +13,7 @@ import { iconHtml, uiIcon } from './icons.ts'
 import { hasLabel, cutArt } from './labels.ts'
 import { journal } from './journal.ts'
 import { leads } from '../core/leads.ts'
-import { way } from './letters.ts'
+import { way, doorTo } from './letters.ts'
 
 export let zoom = 1
 /** Big screens get a bigger interface; the text-size setting multiplies it. */
@@ -127,9 +127,10 @@ export class Hud {
   private pin = el('div', 'hud-flame', uiIcon('lead')); private pinT = 0; private pinWay: DOMRect[] = []; private pinAt: THREE.Vector3 | null = null; private pinOf: Interactable | null = null
   /** "Here" is said on the thing itself: within twelve metres of what is followed, where the light in the world has gone out, a small flame stands over it, or at the edge it lies behind. */
   private point(dt: number) {
-    const c = this.ctx, l = leads.now, s = l?.spot
+    const c = this.ctx, l = leads.now, s = l?.spot, door = l && s && settings.guide !== 'off' && this.pinT - dt < 0 ? doorTo(c, l) : null
     if ((this.pinT -= dt) < 0) { this.pinT = 0.2; this.pinWay = this.pinAt ? this.boxes() : []; this.pinAt = null; this.pinOf = null; const p = c.player.position
-      if (l && s && !s.r && settings.guide !== 'off' && (s.space ?? 'world') === c.space.id && Math.hypot(s.x - p.x, s.z - p.z) < 12 && !/^In the|indoors/.test(way(c, l).text)) {
+      if (door && (!door.porch || door.far < 12)) this.pinAt = new THREE.Vector3(door.x, c.space.groundAt(door.x, door.z, p.y + 1) + (door.porch ? 2 : 1.9), door.z) // the way there leads through this door
+      else if (l && s && !s.r && settings.guide !== 'off' && (s.space ?? 'world') === c.space.id && Math.hypot(s.x - p.x, s.z - p.z) < 12 && !/^In the|indoors/.test(way(c, l).text)) {
         let best = 2.2; for (const i of c.interactables) if (i.space === c.space.id) { const d = Math.hypot(i.position.x - s.x, i.position.z - s.z) + (s.y === undefined ? 0 : Math.abs(i.position.y - s.y) * 0.5); if (d < best && i.prompt()) { best = d; this.pinOf = i } }
         const g = this.pinOf?.position; this.pinAt = new THREE.Vector3(g?.x ?? s.x, (g?.y ?? s.y ?? c.space.groundAt(s.x, s.z, p.y + 3)) + 0.85, g?.z ?? s.z) } }
     const at = this.pinAt, on = !!at && !c.input.locked && !c.ui.openPanel && !(interaction.current && interaction.label && (interaction.current === this.pinOf || interaction.current.position.distanceTo(at) < 2.4)); this.pin.classList.toggle('on', on); if (!on) return
@@ -145,7 +146,7 @@ export class Hud {
   }
   /** Everything on screen just now that a prompt must keep clear of: notices, cards, the bar, the corner map, whatever other parts of the game put there, and the thumb's buttons. */
   private lying() {
-    const W = innerWidth, H = innerHeight, seen = (e: Element) => { if (e.classList.contains('out')) return false; if (e.classList.contains('hud-yield')) return true; const r = e.getBoundingClientRect(); return r.width > 12 && r.height > 8 && !(r.width > W * 0.92 && r.height > H * 0.5) && +getComputedStyle(e).opacity > 0.15 }
+    const W = innerWidth, H = innerHeight, seen = (e: Element) => { if (e.classList.contains('out')) return false; if (e.classList.contains('hud-yield') || e.matches('.leadline.on') /* also while it fades: it is back at the first standstill */) return true; const r = e.getBoundingClientRect(); return r.width > 12 && r.height > 8 && !(r.width > W * 0.92 && r.height > H * 0.5) && +getComputedStyle(e).opacity > 0.15 }
     const own = [...this.ctx.ui.root.children].filter(e => e !== this.prompt && e !== this.pin && e !== this.toasts && e !== this.ticker && !e.matches('.stage, .panel, .dlg, .title, .homeward:not(.on)'))
     return [...own, ...this.toasts.children, ...this.ticker.children, ...(this.bannerEl ? [this.bannerEl] : []), ...document.querySelectorAll('.tc-b')].filter(seen)
   }
@@ -180,6 +181,7 @@ export class Hud {
     if ((homeward.away || c.player.carried) && this.bannerEl) this.bannerT = 0 // the sign of a place one has left
     if (this.bannerEl) { if ((this.bannerT -= dt) < 0) { const b = this.bannerEl; this.bannerEl = null; b.classList.add('out'); setTimeout(() => b.remove(), 700); this.bannerT = 0.8 } }
     else if (this.banners.length && (this.bannerT -= dt) < 0 && !c.input.locked && !c.player.carried && !document.querySelector('.arrival.on')) this.showBanner(this.banners.shift()!)
+    if (this.stage.childElementCount) { const q = this.ctx.ui.root.querySelector<HTMLElement>(':scope > .leadline.on'); this.stage.style.top = q ? `${Math.max(172, q.offsetTop + q.offsetHeight + 14)}px` : '' } // below the task, however tall it has grown
     this.point(dt)
     // prompt, by the thing itself
     const cur = interaction.current, on = !!cur && !!interaction.label && !c.input.locked
@@ -193,8 +195,10 @@ export class Hud {
       w.copy(c.player.position); w.y += 0.6; w.project(c.cam.camera); const me = (w.x * 0.5 + 0.5) * W; if (Math.abs(x - me) > 26) this.flip = x < me; const gap = 104 - Math.abs(x - me); if (w.z < 1 && gap > 0) x += this.flip ? -gap : gap
       const far = this.wide + 34; if (this.flip && x < far) this.flip = false; else if (!this.flip && x > W - far) this.flip = true; this.prompt.classList.toggle('flip', this.flip)
       x = Math.min(W - (this.flip ? 40 : far), Math.max(this.flip ? far : 40, x)); y = Math.min(H - 90, Math.max(90, y))
+      if (!this.prompt.classList.contains('on')) this.look = 0 // nothing remembered from before it was there
       ;[x, y] = this.spot(x, y, H, dt); this.prompt.classList.toggle('flip', this.flip)
-      const k = this.prompt.classList.contains('on') ? 1 - Math.exp(-dt * 16) : 1; this.px += (x - this.px) * k; this.py += (y - this.py) * k
+      const l = this.flip ? this.px - this.wide - 24 : this.px - 30, r = this.flip ? this.px + 30 : this.px + this.wide + 24, over = this.inWay.some(q => q.left < r && q.right > l && q.top < this.py + 24 && q.bottom > this.py - 24) // it glides, but never across a card
+      const k = this.prompt.classList.contains('on') && !over ? 1 - Math.exp(-dt * 16) : 1; this.px += (x - this.px) * k; this.py += (y - this.py) * k
       this.prompt.style.transform = `translate(${this.px.toFixed(1)}px,${this.py.toFixed(1)}px)`
       this.prompt.style.setProperty('--h', String(interaction.progress))
       // let go too soon: the word Hold speaks up

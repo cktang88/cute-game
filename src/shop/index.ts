@@ -18,6 +18,7 @@ import { setupWeek } from './week.ts'
 import { hail, hailTest, hailTick, setupHail } from './hail.ts'
 import { lostTest, lostTick, setupLost } from './lost.ts'
 import { setupFish } from './fish.ts'
+import { setupWearing } from './jewelry/wearing.ts'
 import { arrive, bodies, club, setupFolk, spot, type Body, updateFolk, willing } from './folk.ts'
 import { registerKeepsakes } from './keepsakes.ts'
 import { pellTest, pellTick, setupPell } from './pell.ts'
@@ -35,7 +36,7 @@ import { openingTick, setupOpening } from './opening.ts'
 import { buildBench, buildBuyer, buildCart } from './props.ts'
 import { openBuyer, openSeller, setupSellers } from './sellers.ts'
 import type { Stop } from './people/types.ts'
-import { did, initState, person, S, wear } from './state.ts'
+import { did, initState, person, redress, S, unwear, wear, wornAll } from './state.ts'
 import { costTick, keep, type Block } from './cost.ts'
 import './jewelry/worn.ts'
 import { found } from '../explore/state.ts'
@@ -77,11 +78,11 @@ export const shopTest = { ware: wareAt, ansel: anselTest, after: afterTest, work
 export const shopSystems: System[] = [{
   name: 'shop',
   setup(ctx) {
-    registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); setupAnsel(ctx); setupAfter(ctx); setupWorks(ctx); setupWeek(ctx); setupFish(ctx); setupLost(ctx); hail.converse = converse; setupHail(ctx); setupLeads(ctx); setupPell(ctx); setupHobday(ctx); setupHare(ctx); setupFlock(ctx); setupAsides(ctx); setupBoats(ctx); setupCottage(ctx); setupUnlock(ctx); setupCollection(ctx); hints.trays = openTrays; refill(ctx); seatSable()
+    registerJewelry(ctx); registerKeepsakes(ctx); furnish(ctx); setupStall(ctx); setupBoard(ctx); setupSellers(); setupOpening(ctx); setupAnsel(ctx); setupAfter(ctx); setupWorks(ctx); setupWeek(ctx); setupFish(ctx); setupWearing(ctx); setupLost(ctx); hail.converse = converse; setupHail(ctx); setupLeads(ctx); setupPell(ctx); setupHobday(ctx); setupHare(ctx); setupFlock(ctx); setupAsides(ctx); setupBoats(ctx); setupCottage(ctx); setupUnlock(ctx); setupCollection(ctx); hints.trays = openTrays; refill(ctx); seatSable()
     setupTalk(ctx); setupFolk(ctx, b => { void converse(ctx, b) }, b => b.busy === 'shop' && !willing.has(b) ? null : person(b.v.id).met ? `Talk to ${b.v.name}` : 'Say hello')
-    registerItemAction({ id: 'wear', label: 'Wear', icon: 'wear', main: true, when: d => d.category === 'jewelry' && S.worn !== d.id, run: id => { wear(ctx, id); ctx.audio.play('place'); return false } }); registerItemAction({ id: 'unwear', label: 'Take it off', icon: 'wear', main: true, when: d => !!d.id && S.worn === d.id, run: () => { wear(ctx, ''); ctx.audio.play('place'); return false } })
-    initState(ctx, () => { if (S.worn) wear(ctx, S.worn); raise(ctx); dress(ctx); registerMet(); refill(ctx); loaded = true })
-    ctx.events.on('item:remove', d => { if (d.id === S.worn && d.total < 1) wear(ctx, '') }) // given away, sold or put on the stall: it is not on you any more
+    registerItemAction({ id: 'wear', label: 'Wear', icon: 'wear', main: true, when: d => d.category === 'jewelry' && !wornAll().includes(d.id), run: id => { wear(ctx, id); ctx.audio.play('place'); return false } }); registerItemAction({ id: 'unwear', label: 'Take it off', icon: 'wear', main: true, when: d => !!d.id && wornAll().includes(d.id), run: id => { unwear(ctx, id); ctx.audio.play('place'); return false } })
+    initState(ctx, () => { redress(ctx); raise(ctx); dress(ctx); registerMet(); refill(ctx); loaded = true })
+    ctx.events.on('item:remove', d => { if (d.total < 1) unwear(ctx, d.id) }) // given away, sold or put on the stall: it is not on you any more
     ctx.events.on('poi:discover', d => { if (!S.poi.includes(d.id)) S.poi.push(d.id); S.lastPoi = { id: d.id, day: ctx.clock.day } }); ctx.events.on('sale', d => { S.lastSale = { id: d.id, buyer: d.buyer ?? '', day: ctx.clock.day }; if (d.buyer === 'Fennimore') did('fennimore') }); (window as unknown as { __shop?: unknown }).__shop = shopTest
   },
   update(ctx, dt) { if (loaded && !document.documentElement.classList.contains('at-title')) { loaded = false; makeGood(ctx) } jewelTick(); kitTick(); benchTick(dt); updateFolk(ctx, dt); talkTick(ctx, dt); tradeTick(ctx, dt); costTick(ctx, dt); openingTick(ctx, dt); anselTick(ctx, dt); afterTick(ctx, dt); worksTick(dt); lostTick(dt); hailTick(dt); leadsTick(ctx, dt); pellTick(dt); hobdayTick(dt); hareTick(dt); flockTick(dt); cottageTick(dt); boatsTick(dt); asidesTick(ctx); bubbleTick(ctx, dt); visited(ctx, dt); noticed(ctx, dt) },

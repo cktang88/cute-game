@@ -14,7 +14,8 @@ export const toolMesh = (k: string) => kinds[k]()
 
 /** Origin at the paws. A patchwork umbrella, or one very good leaf. */
 export const GLIDERS = ['patchwork', 'leaf'] as const
-export function gliderFor(l: CritterLook): THREE.Object3D { const g = canopy(l), leaf = l.glider ? l.glider === 'leaf' : /frog|mouse|hedgehog/.test(l.species); g.userData.charms = charms(g, leaf); return g }
+/** `stem`: how much longer the handle is than the common one. */
+export function gliderFor(l: CritterLook, stem = 0): THREE.Object3D { const g = canopy(l, stem), leaf = l.glider ? l.glider === 'leaf' : /frog|mouse|hedgehog/.test(l.species); g.userData.charms = charms(g, leaf); return g }
 /** Three little glass leaves along the back edge, where the player sees them: one glows for every gust still in hand. */
 function charms(g: THREE.Object3D, leaf: boolean) {
   const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.055, -0.05, 0, -0.14); s.quadraticCurveTo(-0.055, -0.05, 0, 0)
@@ -26,7 +27,7 @@ function charms(g: THREE.Object3D, leaf: boolean) {
   })
 }
 export type Charm = ReturnType<typeof charms>[number]
-function canopy(l: CritterLook): THREE.Object3D {
+function canopy(l: CritterLook, stem: number): THREE.Object3D {
   const kind = l.glider ?? (l.species === 'frog' || l.species === 'mouse' || l.species === 'hedgehog' ? 'leaf' : 'patchwork'), g = new THREE.Group()
   if (kind === 'leaf') {
     const nx = 28, nz = 40, pos: number[] = [], col: number[] = [], idx: number[] = [], a = new THREE.Color('#7fa648'), c = new THREE.Color('#d8e29a'), d = new THREE.Color('#4f7a34')
@@ -38,7 +39,7 @@ function canopy(l: CritterLook): THREE.Object3D {
     }
     const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); h.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); h.setIndex(idx); h.computeVertexNormals()
     g.add(me(h, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide, emissive: '#5d7a20', emissiveIntensity: 0.12 })))
-    const s = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.06, 0), new THREE.Vector3(0, 0.12, -0.01), new THREE.Vector3(0, 0.36, -0.06)]); g.add(me(new THREE.TubeGeometry(s, 12, 0.014, 8), mat('#a9b868')))
+    const s = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.06 - stem, 0), new THREE.Vector3(0, 0.12, -0.01), new THREE.Vector3(0, 0.36, -0.06)]); g.add(me(new THREE.TubeGeometry(s, 12, 0.014, 8), mat('#a9b868')))
     return g
   }
   const P = ['#b5563e', '#e6cf9c', '#5b7f7a', '#d99a55', '#8a5a6e', '#7d8f56', '#efe3cb', '#44607c'], ribs = 8, seg = 8, R = 0.72, pos: number[] = [], col: number[] = [], idx: number[] = []
@@ -53,7 +54,7 @@ function canopy(l: CritterLook): THREE.Object3D {
   }
   const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); h.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); h.setIndex(idx); h.computeVertexNormals()
   g.add(me(h, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide, emissive: '#6a4a30', emissiveIntensity: 0.12 })))
-  g.add(me(new THREE.CylinderGeometry(0.011, 0.011, 0.74, 10), wood, 0, 0.28, 0), me(new THREE.SphereGeometry(0.022, 12, 10), brass, 0, 0.66, 0), me(new THREE.TorusGeometry(0.035, 0.012, 8, 16, Math.PI), wood, 0.035, -0.09, 0, Math.PI))
+  g.add(me(new THREE.CylinderGeometry(0.011, 0.011, 0.74 + stem, 10), wood, 0, 0.28 - stem / 2, 0), me(new THREE.SphereGeometry(0.022, 12, 10), brass, 0, 0.66, 0), me(new THREE.TorusGeometry(0.035, 0.012, 8, 16, Math.PI), wood, 0.035, -0.09 - stem, 0, Math.PI))
   for (let i = 0; i < ribs; i++) { const a = i / ribs * Math.PI * 2, e = pt(a, 0.98, 0); g.add(me(new THREE.SphereGeometry(0.011, 8, 6), brass, e[0], e[1], e[2])) }
   return g
 }

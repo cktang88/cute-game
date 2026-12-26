@@ -1,4 +1,5 @@
 /** The tearoom on the green, inside: shut up at first, then cleared by hand, then the player's own. src/cafe runs the business in it. */
+import { doorstep } from '../core/doorstep.ts'
 import * as THREE from 'three'
 import type { Ctx, Interactable, System } from '../core/types.ts'
 import { decor } from './decorate.ts'
@@ -95,7 +96,7 @@ export const cafeRoom = {
 function have() { if (!home.ready) finishBuild(); if (!owned.has('cafe')) own('cafe'); if (!home.items.some(p => p.room === 'cafe')) { stock(); if (st.phase === 'ready') settleAll() } if (!cloths.size || st.phase === 'ready') dress() }
 export async function enterCafe(c: Ctx) {
   const d = tearoom.door; if (c.space.id !== 'world' || Math.hypot(c.player.position.x - d.x, c.player.position.z - d.z) > 30) { await c.enter('world', d.x, d.z - 1.4, 0); await new Promise(r => setTimeout(r, 700)) }
-  const f = document.getElementById('fade'); f?.classList.add('on'); await new Promise(r => setTimeout(r, 340)); have(); try { takeGreen(c) } catch (e) { console.error('[tearoom] view', e) } await c.enter('house', IN.x, IN.z, IN.yaw); look = 0.3; if (st.phase === 'shut' && !st.done.length) setTimeout(() => c.ui.banner('The Long Spoon', 'Shut since the last Long Evening. Somebody left a cup.'), 700)
+  const f = document.getElementById('fade'); f?.classList.add('on'); await new Promise(r => setTimeout(r, 340)); have(); try { takeGreen(c) } catch (e) { console.error('[tearoom] view', e) } await c.enter('house', IN.x, IN.z, IN.yaw); doorstep.at = { x: d.x, z: d.z - 1.1, yaw: Math.PI }; look = 0.3; if (st.phase === 'shut' && !st.done.length) setTimeout(() => c.ui.banner('The Long Spoon', 'Shut since the last Long Evening. Somebody left a cup.'), 700)
 }
 let fresh = true
 export async function leaveCafe(c: Ctx) { const d = tearoom.door; if (WET.k > 0.5) setTimeout(() => c.ui.toast('It stops raining as you open the door. It does that.'), 900); fresh = true; await c.enter('world', d.x, d.z - 1.1, Math.PI) }

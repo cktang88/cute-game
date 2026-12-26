@@ -101,3 +101,17 @@ test('a hidden or moved letter does not select an unrelated marker', async () =>
   assert.equal(leads.forMap({ x: 10, z: 2, lead: 'fishing' }), undefined)
   assert.equal(leads.forMap({ x: 10, z: 2 }), undefined)
 })
+
+test('what the player begins by hand is followed, unless they have chosen something', async () => {
+  for (const chosen of [false, true]) {
+    const { leads } = await import(`../src/core/leads.ts?page=${++page}`); let slice, night, planks = 0, crabs = 'hidden', aboard = false
+    leads.setup({ emit() {}, on: (n, f) => { if (n === 'day') night = f } }, { slice(_, s) { slice = s } }); leads.led = () => aboard
+    const at = () => ({ x: 1, z: 2 }); leads.add({ id: 'box', title: 'box', main: true, status: () => 'new', letter: 'x', at }); leads.add({ id: 'bridge', title: 'b', status: () => 'open', at, steps: () => [1, 2, 3].map(i => ({ text: 'p' + i, done: planks >= i })) }); leads.add({ id: 'crabs', title: 'c', status: () => crabs, at })
+    leads.tick(0); assert.equal(leads.now.id, 'box'); if (chosen) leads.follow('box'); const want = id => assert.equal(leads.now.id, chosen ? 'box' : id)
+    aboard = true; planks = 1; leads.refresh(); assert.equal(leads.now.id, 'box'); aboard = false                // only driven past
+    night(); planks = 2; leads.refresh(); assert.equal(leads.now.id, 'box')                                     // the night did it
+    crabs = 'open'; leads.refresh(); want('crabs'); leads.refresh(); want('crabs')                             // begun, and it stays so
+    planks = 3; leads.refresh(); want('crabs')                                                                 // something else on the way, a moment later
+    const again = (await import(`../src/core/leads.ts?page=${++page}`)).leads; let s2; again.setup({ emit() {} }, { slice(_, s) { s2 = s } }); for (const id of ['box', 'crabs']) again.add({ id, title: id, main: id === 'box', status: () => 'open', at }); s2.load(structuredClone(slice.save())); again.tick(0); assert.equal(again.now.id, chosen ? 'box' : 'crabs')
+  }
+})

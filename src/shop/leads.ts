@@ -22,6 +22,7 @@ import { STALL } from './trade.ts'
 import { BOARD, WANTS } from './wants.ts'
 import { talking } from './talk.ts'
 import { eveningOn } from './evening.ts'
+import { DANCE } from '../explore/places/village.ts'
 import { lostDue, SHEETS, TREE } from './lost.ts'
 import { LETTER } from './people/lost.ts'
 import { BEARING, BELL, FOUNT, hear, MILL, WHEEL } from './works.ts'
@@ -46,7 +47,7 @@ const gone = (k: typeof S.tale.done[number]) => S.tale.done.includes(k), has = (
 const nearest = (gem: string, to: { x: number; z: number }): Spot => { let b = poi('pier', 30), d = 1e9; for (const s of seamList) if (s.gem === gem) { const q = Math.hypot(s.x - to.x, s.z - to.z); if (q < d) { d = q; b = { x: s.x, z: s.z, r: 14, look: { item: gem, say: 'Its colour shows in the clefts of a grey rock, knee high' } } } } return b }
 
 /** The moonstones about the place the order book names. */
-const pale = (): Spot => { const p = POIS.find(p => p.name === where()) ?? HOME; let b: (typeof seamList)[number] | null = null, d = 1e9; for (const s of seamList) if (s.gem === 'moonstone' && c.clock.day >= s.back) { const q = Math.hypot(s.x - p.x, s.z - p.z); if (q < d) { d = q; b = s } } return { x: p.x, z: p.z, r: Math.max(24, d < 60 ? d + 6 : 40), look: { item: 'moonstone', say: 'Milky pebbles, white and blue, in a grey rock knee high', at: b ? { x: b.x, z: b.z } : undefined } } }
+const pale = (): Spot => { const p = POIS.find(p => p.name === where()) ?? HOME; let b: (typeof seamList)[number] | null = null, d = 1e9; for (const s of seamList) if (s.gem === 'moonstone' && c.clock.day >= s.back) { const q = Math.hypot(s.x - p.x, s.z - p.z); if (q < d) { d = q; b = s } } const on = b && d < 60 /* round the rock itself: the middle of the place lies inside the hill */; return { x: on ? b!.x : p.x, z: on ? b!.z : p.z, r: on ? 16 : 40, look: { item: 'moonstone', say: 'Milky pebbles, white and blue, in a grey rock knee high', at: b ? { x: b.x, z: b.z } : undefined } } }
 /** Where explore put something, or near enough. */
 const site = (id: string, or: Spot): Spot => { const s = helping.sites.find(q => q.id === id); return s ? { x: s.x, z: s.z } : or }
 const tally = (k: string) => explored.tally[k] ?? 0
@@ -57,8 +58,8 @@ const slept = () => S.did.includes('slept')
 interface Plot { id: string; title: string; who: string; letter?: string; main?: boolean; /** its letter may be sent */ due(): boolean; begun(): boolean; done(): boolean; at(): Spot | null; steps(): Step[]; /** does not wait for a morning */ now?: true }
 /** In the order they are sent. */
 const PLOT: Plot[] = [
-  { id: 'evening', title: 'The Long Evening', who: 'Tilly', main: true, now: true, letter: 'The lanterns go up on the green tonight. Come when they are lit, after half past six. I will be there early. I am always early.', due: () => gone('circlet') && ready(c) === 'evening', begun: () => false, done: () => gone('evening'), at: () => FOUNT,
-    steps: () => [{ text: 'Go to the green after 18:30', done: false }] },
+  { id: 'evening', title: 'The Long Evening', who: 'Tilly', main: true, now: true, letter: 'The lanterns go up on the green tonight. Come when they are lit, after half past six. I will be there early. I am always early.', due: () => gone('circlet') && ready(c) === 'evening', begun: () => false, done: () => gone('evening'), at: () => ({ x: DANCE.x, z: DANCE.z }),
+    steps: () => [{ text: eveningOn() ? 'Stay for the dance on the green' : 'Go to the green after 18:30', done: false }] },
   { id: 'kettle', title: 'A letter from Ansel', who: 'Dorrit', main: true, now: true, letter: 'I\'ve got a letter for you, and it\'s from *him*, and I haven\'t held it up to the light. I haven\'t. Come and find me and I\'ll put it in your hand.', due: () => gone('evening') && ready(c) === 'kettle', begun: () => !!S.ansel, done: () => gone('kettle'), at: () => HOME,
     steps: () => [{ text: 'Get the letter from Dorrit', count: S.ansel ? undefined : out('dorrit'), done: !!S.ansel, at: at('dorrit') }, { text: 'Put the kettle on at home', done: false, at: inside('kitchen') }] },
   { id: 'lost', title: 'Barnaby has not come home', who: 'Bettony', main: true, now: true, letter: LETTER, due: () => lostDue() && !eveningOn() && ready(c) !== 'evening' && ready(c) !== 'kettle', begun: () => S.mail.lost !== undefined && (S.lost.pages.length > 0 || S.lost.found), done: () => valley.has('lost'), at: () => S.lost.found ? BRIDGE : S.lost.pages.length > 3 ? { ...TREE, r: 30 } : SHEETS[0],

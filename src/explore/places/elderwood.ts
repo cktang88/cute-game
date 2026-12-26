@@ -69,8 +69,8 @@ function woods(ctx: Ctx) {
 
 /** The sight: one of the Makers, asleep, thirty metres of them, in courses of stone. */
 function face(ctx: Ctx) {
-  const p = new Place(ctx, 'elderface', ELDER.x + FACE.x, ELDER.z + FACE.z, 9100, 1400, 400), b = p.b, G = FACE.y, Y = 1.12 /* looks east by south, to the valley */; p.fine = 2.5
-  const H = 22, RX = 12.4, RZ = 10; b.push(0, G - 2, 0, Y)
+  const p = new Place(ctx, 'elderface', ELDER.x + FACE.x, ELDER.z + FACE.z, 9100, 1400, 400), b = p.b, G = FACE.y, Y = .4 /* looks down the ride through the trees, to the bend of the pass road at (-316, -42) */, BIG = 1.6; p.fine = 2.5
+  const H = 22, RX = 12.4, RZ = 10; b.push(0, G - 3, 0, Y); b.scale(BIG, BIG, BIG)
   const hash = (a: number, c: number) => { const s = Math.sin(a * 127.1 + c * 311.7) * 43758.5; return s - Math.floor(s) }
   const wide = (y: number) => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(y - .4) / .605, 2.5)), .5) * (1 + .07 * bump(0, y, 0, .36, 1, .14)) * (1 - .3 * sm(.24, .0, y))
   const lid = (e: number) => .47 - .04 * (1 - (e / .17) ** 2), brow = (e: number) => .6 + .035 * (1 - (e / .19) ** 2), smile = (x: number) => .225 + .075 * Math.pow(Math.abs(x) / .27, 1.7)
@@ -96,10 +96,10 @@ function face(ctx: Ctx) {
   // the seed on the brow, in bronze
   { const q = skin(0, .755, .12, false), q2 = skin(0, .8, .12, false); b.push(q[0], q[1], q[2], 0, Math.atan2(q2[2] - q[2], q2[1] - q[1])); carve(b, 'seed', 1.5, 'bronze', { w: .075 }); b.pop() }
   // what has grown on them since
-  for (let i = 0; i < 30; i++) { const a = p.r() * TAU, y = .9 + p.r() * .09, q = skin(a, y); if (Math.cos(a) > .5 && y < .93) continue; A.clump(p, q[0], q[1], q[2], 1.7, .8, 20, 1.3, L.broad, '#2b5a38', '#86ad4e') }
-  for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + p.r() * .3; if (Math.cos(a) > .62) continue; const len = .2 + p.r() * .42; b.use('wood', '#5d4a38', { moss: .5 }); const pts: P3[] = []; for (let k = 0; k <= 8; k++) pts.push(skin(a + Math.sin(k * 1.3 + i) * .05, .93 - k / 8 * len, .12)); b.tube(pts, t => .26 - t * .17, 6); for (const q of pts) A.clump(p, q[0], q[1], q[2], .8, .8, 7, .85, L.broad, '#2f6040', '#7fa84c') }
-  b.pop(); p.solid(0, 0, 9.6); for (const s of [-1, 1]) for (const z of [9, 12, 14.4]) { const X = s * 5.6 - s * .16 * (z - 10.6); p.solid(X * Math.cos(Y) + z * Math.sin(Y), -X * Math.sin(Y) + z * Math.cos(Y), z > 14 ? 2.3 : 3, G - 3, G + 2.4) }
-  for (let i = 0; i < 9; i++) { const a = p.r() * 3 - .4, r = 11 + p.r() * 5; A.rock(p, Math.sin(a) * r, Math.cos(a) * r, .6 + p.r() * 1.1, { moss: .6, cols: OLD }) }
+  for (let i = 0; i < 30; i++) { const a = p.r() * TAU, y = .9 + p.r() * .09, q = skin(a, y); if (Math.cos(a) > .5 && y < .93) continue; A.clump(p, q[0], q[1], q[2], 1.7, .8, 20, 2, L.broad, '#2b5a38', '#86ad4e') }
+  for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + p.r() * .3; if (Math.cos(a) > .62) continue; const len = .2 + p.r() * .42; b.use('wood', '#5d4a38', { moss: .5 }); const pts: P3[] = []; for (let k = 0; k <= 8; k++) pts.push(skin(a + Math.sin(k * 1.3 + i) * .05, .93 - k / 8 * len, .12)); b.tube(pts, t => .26 - t * .17, 6); for (const q of pts) A.clump(p, q[0], q[1], q[2], .8, .8, 7, 1.3, L.broad, '#2f6040', '#7fa84c') }
+  b.pop(); p.solid(0, 0, 9.6 * BIG); for (const s of [-1, 1]) for (const z of [9, 12, 14.4]) { const X = (s * 5.6 - s * .16 * (z - 10.6)) * BIG, Z = z * BIG; p.solid(X * Math.cos(Y) + Z * Math.sin(Y), -X * Math.sin(Y) + Z * Math.cos(Y), (z > 14 ? 2.3 : 3) * BIG, G - 4, G - 3 + 4.4 * BIG) }
+  for (let i = 0; i < 9; i++) { const a = p.r() * 3 - 1.1, r = (11.4 + p.r() * 5) * BIG; if (Math.abs(a - Y) < .62) continue; A.rock(p, Math.sin(a) * r, Math.cos(a) * r, .8 + p.r() * 1.5, { moss: .6, cols: OLD }) }
   p.finish()
 }
 

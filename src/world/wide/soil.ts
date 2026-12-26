@@ -1,11 +1,11 @@
 /** What the ground of the outer lands is made of, point by point: for whoever sows, places or walks there. Pure, no three.js; soilAt takes about four microseconds. */
 import { lerp, clamp, fbm, noise, smooth } from '../maths.ts'
 import { inwards, landAt } from '../lands.ts'
-import { litterAt } from './districts.ts'
+import { litterAt, rideAt } from './districts.ts'
 import { chalkAt, chalkEnds, shoreZ, SITES } from './plan.ts'
 import { roadDist, streamLevel, wideHeight } from './ground.ts'
 
-const w = landAt(0, 0)
+const w = landAt(0, 0), dn = { long: 0, bitten: 0, scar: 0 }
 /** 0 flat .. 1 upright, over 4 m. */
 export const wideSlope = (x: number, z: number) => { const a = wideHeight(x - 2, z) - wideHeight(x + 2, z), b = wideHeight(x, z - 2) - wideHeight(x, z + 2); return 1 - 4 / Math.hypot(a, 4, b) }
 /** 0..1: dune sand, blown up behind the beach. */
@@ -25,7 +25,13 @@ export function wideForest(x: number, z: number) {
   landAt(x, z, w); const n = fbm(x * 0.016 + 40, z * 0.016 + 11, 3), stand = smooth(0.44, 0.62, n)
   let f = w.elderwood * (0.55 + 0.45 * stand) + w.drowned * 0.5 * stand + w.whitecap * 0.75 * smooth(0.48, 0.62, n) * smooth(104, 78, h) + w.heath * 0.12 * smooth(0.6, 0.7, n) + w.valley * 0.8 * stand
   f *= smooth(0.42, 0.25, wideSlope(x, z)) * smooth(2.5, 6.5, roadDist(x, z))
-  return clamp(f * (1 - siteAt(x, z)), 0, 1)
+  return clamp(f * (1 - siteAt(x, z)) * (1 - rideAt(x, z, 4)), 0, 1)
+}
+/** The open downs from afar: `long` 0..1 where grass has been left to grow, `bitten` where the flock has been, `scar` where the turf has slipped off the chalk. */
+export function downsAt(x: number, z: number, h: number, sl: number, o = { long: 0, bitten: 0, scar: 0 }) {
+  const in_ = smooth(60, 86, x) * smooth(262, 282, z) * smooth(6, 10, h); if (!in_) { o.long = o.bitten = o.scar = 0; return o }
+  const wx = x + 9 * (noise(x * 0.06, z * 0.06 + 40) - 0.5), wz = z + 9 * (noise(x * 0.06 + 40, z * 0.06) - 0.5), a = noise(wx * 0.052 + 11, wz * 0.075 + 5), b = noise(wx * 0.045 + 70, wz * 0.06 + 23), c = noise(wx * 0.16 + 31, wz * 0.16 + 9), near = smooth(3.5, 7, roadDist(x, z))
+  o.long = in_ * smooth(0.55, 0.63, a * 0.8 + c * 0.2); o.bitten = in_ * smooth(0.6, 0.68, b * 0.8 + c * 0.2) * (1 - o.long); o.scar = in_ * near * smooth(0.05, 0.09, sl) * smooth(0.72, 0.8, c + 0.5 * Math.max(0, b - 0.5)) * (1 - o.long); return o
 }
 export interface Soil {
   /** height of the ground */ h: number
@@ -45,5 +51,5 @@ export function soilAt(x: number, z: number, out: Soil = soil()): Soil {
   out.snow = take(smooth(0.36, 0.6, w.whitecap + n * 0.3)); out.earth = take(1 - smooth(1.2, 2.2, rd + n * 0.8))
   const shore = smooth(-46, -14, south), marsh = (w.saltings + w.drowned) * smooth(0.5, 0.1, a + n * 0.3)
   out.shingle = take(shore * Math.max(c, smooth(0.3, 0.7, x < 98 ? 0 : noise(x * 0.05, z * 0.05))) * smooth(2.4, 1.6, h)); out.sand = take(Math.max(duneAt(x, z), shore * smooth(2.2, 1.2, h) * (1 - 0.6 * smooth(-168, -308, x)))); out.mud = take(Math.max(marsh, smooth(0.35, 0.05, a)))
-  out.earth += take(w.amber * 0.6 * smooth(0.5, 0.36, fbm(x * 0.07 + 3, z * 0.07 + 50, 2))); if (w.elderwood > 0.6) out.earth += take(litterAt(x, z) * smooth(0.6, 0.92, w.elderwood) * smooth(0.26, 0.12, sl)); out.grass = left; return out
+  out.earth += take(w.amber * 0.6 * smooth(0.5, 0.36, fbm(x * 0.07 + 3, z * 0.07 + 50, 2))); if (w.elderwood > 0.6) out.earth += take(litterAt(x, z) * smooth(0.6, 0.92, w.elderwood) * smooth(0.26, 0.12, sl)); if (w.saltings > 0.5 && x > 60) out.chalk += take(downsAt(x, z, h, sl, dn).scar); out.grass = left; return out
 }

@@ -33,3 +33,13 @@ Known: two of 83 drops stand 0.4 to 0.5 m above the drawn stone (88.5,-149.5 and
 ## The white cliffs (`src/world/wide/chalk.ts`)
 
 One wall, no longer a rippled sheet: great leaning masses with broken shoulders (`masses`), six places where the face came down with heaps at their feet (`FALLS`), two beds of flint, turf that rolls over the edge and soil of uneven depth. The face always stands before the ground's own step (`hillAt`), clear of the baskets (`CLEAR`) and outside the Sea Cave (`CAVE`). The ground there is drawn at full fineness from the cliff's western end on (`keep` in `terrain.ts`), or it would stand before the wall. `node src/world/rock/dev/chalk.mjs 0|1` drops the hero along the edge and walks them at the wall from the beach. Known: a stair-like corner at the far western end (113,512); bare chalk on the steep turf in the gap above the Sea Cave.
+
+Judge of the first chalk (af101cf), eleven frames, five of them ours: shape 5.4, light 5.0, charm 6.6; the six references 7.8, 8.0, 8.5. Not passed. Named: torn patches of light, flint like stitching, soft and even columns, drawn-out textures on the sides, too bright, a thumb of a stack. Changed since, and not judged again: the shadow comes from a mesh that lies behind the face everywhere, light goes by the planes, flints are single nodules, masses have true corners and differ in width, chalk is darker with bluer shade and a damp foot, arch and stack are jointed prisms.
+
+## Scree round (after the director's look at the chalk)
+- West peak: the great masses have come apart along one direction (`cleave` in massif.work.ts), each piece settled by itself; the piece with the summit keeps its height. Collision takes every piece of a mountain stone, not only the first.
+- Fallen stones: fans under every third mass, more under a broken corner; never on roads, water or KEEP spots. The smallest cast no distant shadow.
+- Gorge: gaps are closed with stones twice the size (`fill` in `Hill`).
+- White cliffs: smoother knobs under the turf, softer small form in low light, more masses that end half way up; the turf starts 2.6 m farther inland, because the ground's own step showed as pale plates beside the baskets.
+- Not done: beds running across neighbouring mountains; no judge has seen this round.
+- `WEDGED` in massif.ts: a boulder in each hollow that held the player. `node tools/ringwalk.mjs`: 0 faults in both parts, 4 lesser pockets still opened by the general rescue.
