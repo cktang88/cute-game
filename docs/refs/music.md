@@ -101,4 +101,4 @@ Seven more from the measured pool, 67 in all. Guitar and small acoustic: Over th
 
 ## Whitecap (26 December 2026)
 
-Two more, 69 in all. On skis, board or skates by day (`scene('slopes')`): Running Waters, Jason Shaw, CC BY 4.0, quick acoustic guitar. At night on Whitecap, by itself: Fresh Air, Kevin MacLeod, CC BY 4.0, a slow piano improvisation; of twelve measured it had the fewest notes a minute, the widest picture and the softest tone. To stay under 90 MB, Words, Last Kiss Goodnight, Long Stroll and Fingerlympics end 30 to 44 seconds earlier.
+Two more, 69 in all. On skis, board or skates by day (`scene('slopes')`): Running Waters, Jason Shaw, CC BY 4.0, quick acoustic guitar. On Whitecap on a night with an aurora, by itself: Fresh Air, Kevin MacLeod, CC BY 4.0, a slow piano improvisation; of twelve measured it had the fewest notes a minute, the widest picture and the softest tone. To stay under 90 MB, Words, Last Kiss Goodnight, Long Stroll and Fingerlympics end 30 to 44 seconds earlier.

@@ -69,8 +69,8 @@ export function makeAudio(ctx: Ctx): AudioExtra {
       if ((riverT -= 0.25) <= 0) { riverT = 1; let b = 1e9, bx = 0, bz = 0; for (const l of [riverCurve, upperRiverCurve]) for (const q of l) { const d = (q[0] - p.x) ** 2 + (q[1] - p.z) ** 2 + (l === upperRiverCurve ? 900 : 0); if (d < b) { b = d; bx = q[0]; bz = q[1] } } river = { d: Math.sqrt(b), pan: where(bx, p.y, bz).pan } }
       const W = c.uniforms.uWind.value, s = W.length() || 1, dx = W.x / s, dz = W.y / s, T = c.uniforms.uTime.value, g = (Math.sin((p.x * dx + p.z * dz) * 0.12 - T * 1.1) * 0.5 + 0.5) * (0.55 + 0.45 * Math.sin((-p.x * dz + p.z * dx) * 0.07 + T * 0.37)) // the same gust that bends the grass
       const fd = Math.hypot(falls.x - p.x, falls.z - p.z, 12), gd = Math.hypot(grotto.x - p.x, grotto.z - p.z), f = forestAt(p.x, p.z); wood = f
-      const land = landsAt(p.x, p.z), here = landOf(land), cold = inside ? 0 : land.whitecap, dark = h > 20.6 || h < 5
-      if (cold * c.clock.night > 0.05) (veil ??= holdOn('aurora')).set(cold * c.clock.night)
+      const land = landsAt(p.x, p.z), here = landOf(land), cold = inside ? 0 : land.whitecap, dark = h > 20.6 || h < 5, glow = cold * day.aurora /* only on the nights that have one */
+      if (glow > 0.05) (veil ??= holdOn('aurora')).set(glow)
       if (story === 'slopes' && cold < 0.02) story = null // carried off, or gone home with the skis on
       if (cold > 0.4 && (iceT -= gone) < 0) { iceT = (dark ? 22 : 50) * (0.5 + Math.random()); go('ice-sing', { at: TARN, volume: dark ? 0.8 : 0.5 }) }
       const pl: Place = { hour: h, indoors: inside, gust: Math.min(1, g * s * 1.1), forest: Math.min(1, f + 0.2), height: heightAt(p.x, p.z), river: river.d, riverPan: river.pan, lake: lakeDistAt(p.x, p.z), lakePan: where(96, p.y, -56).pan, falls: fd, fallsPan: where(falls.x, p.y, falls.z).pan, cave: inside ? 0 : Math.max(0, 1 - gd / 16), fire: inside ? api.fire : 0, meadow: 0.4 + 0.6 * meadowAt(p.x, p.z), land, surf: surfAt(p.x, p.z, land) }
@@ -81,7 +81,7 @@ export function makeAudio(ctx: Ctx): AudioExtra {
       const H = Math.floor(h); if (H !== hour) { const flows = hour >= 0 && h - H < 0.12 && (H - hour + 24) % 24 === 1; hour = H; if (flows && valley.has('bell') && H >= 7 && H <= 21) tolled = H === 12 || H === 18 ? 3 : 1 }
       if (tolled > 0 && t - (last.get('bell') ?? -9) > 2.6) { tolled--; go('bell', { at: BELFRY, volume: inside ? 0.35 : 1 }) }
       const vd = Math.hypot(village.x - p.x, village.z - p.z), root = document.documentElement.classList, panel = c.ui.openPanel; if (story === 'ending' && !inside) story = null; inVillage = vd < (inVillage ? 46 : 38)
-      const want: Scene = root.contains('at-title') ? 'title' : counter ?? (story === 'slopes' && dark ? null : story) ?? (dance ? 'evening' : panel === 'bench' ? 'shop' : panel?.startsWith('cafe') ? 'cafe' : inside ? tearoom?.inside ? 'cafe' : 'home' : dark ? here === 'whitecap' ? 'aurora' : 'night' : here !== 'valley' ? here : h > 17.2 ? 'golden' : inVillage ? 'village' : f > 0.45 || pl.cave > 0 ? 'woods' : h < 10 ? 'morning' : 'day')
+      const want: Scene = root.contains('at-title') ? 'title' : counter ?? (story === 'slopes' && dark ? null : story) ?? (dance ? 'evening' : panel === 'bench' ? 'shop' : panel?.startsWith('cafe') ? 'cafe' : inside ? tearoom?.inside ? 'cafe' : 'home' : dark ? here === 'whitecap' ? day.aurora > 0.3 ? 'aurora' : 'whitecap' : 'night' : here !== 'valley' ? here : h > 17.2 ? 'golden' : inVillage ? 'village' : f > 0.45 || pl.cave > 0 ? 'woods' : h < 10 ? 'morning' : 'day')
       mus.update(t, gone, want, root.contains('talking'))
     },
   }

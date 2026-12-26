@@ -1,6 +1,6 @@
 /** Every recording in the game: who made it, under which licence, what was changed, and where it is heard. The credits in Settings, public/audio/CREDITS.md and the tests are all made from this list. */
 import type { Land } from './lands.ts'
-export type Scene = 'title' | 'morning' | 'day' | 'golden' | 'night' | 'village' | 'shop' | 'cafe' | 'woods' | 'home' | 'lost' | 'evening' | 'ending' | /** skis, board or skates on the feet */ 'slopes' | /** Whitecap at night */ 'aurora' | Exclude<Land, 'valley'>
+export type Scene = 'title' | 'morning' | 'day' | 'golden' | 'night' | 'village' | 'shop' | 'cafe' | 'woods' | 'home' | 'lost' | 'evening' | 'ending' | /** skis, board or skates on the feet */ 'slopes' | /** Whitecap, on a night that has one */ 'aurora' | Exclude<Land, 'valley'>
 export interface Piece { title: string; by: string; page: string; licence: string; changes: string; /** the note its scale sits on, for tuning the little sounds to it: semitones from D */ key: number }
 const BY4 = 'CC BY 4.0', FMA = 'https://freemusicarchive.org/music/', KM = 'https://incompetech.com/music/royalty-free/music.html'
 const whole = 'level evened out', cut = 'shortened, level evened out', soft = 'shortened, quiet parts lifted a little, level evened out'
