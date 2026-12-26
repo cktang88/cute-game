@@ -6,6 +6,8 @@ type Key = { t: number } & Partial<Record<Ch, number>>
 export interface Act { dur: number; hit: number; body?: boolean; tool?: 'trowel' | 'can' | 'pick' | 'hammer' | 'cup'; reach?: 'R' | 'LR'; keys: Key[] }
 const h = (Lx: number, Ly: number, Lz: number, Rx: number, Ry: number, Rz: number, w = 1) => ({ Lx, Ly, Lz, Rx: -Rx, Ry, Rz, w })
 export const ACTS: Record<string, Act> = {
+  // Tamsin: the fringe is in her eyes again
+  blow: { dur: 2.3, hit: 0.75, keys: [{ t: 0 }, { t: 0.45, pitch: -0.05, headP: 0.1, squash: 0.05, lid: 0.35 }, { t: 0.72, pitch: -0.02, headP: -0.2, squash: -0.03, open: 0.45 }, { t: 1.25, headP: -0.16, open: 0.35 }, { t: 1.5, headP: 0.02, headR: 0.14 }, { t: 1.68, headR: -0.12 }, { t: 1.86, headR: 0.06, smile: 0.4 }, { t: 2.3 }] },
   // Pell: a cup washed long past clean, held to the light, and washed again
   cup: { dur: 4.4, hit: 9, tool: 'cup', keys: [{ t: 0 }, { t: 0.4, pitch: 0.05, ...h(0.06, 0.45, 0.25, 0.09, 0.42, 0.25), headP: 0.26 }, ...Array.from({ length: 11 }, (_, i) => { const q = i * 1.75; return { t: 0.55 + i * 0.19, pitch: 0.05, ...h(0.055 + 0.03 * Math.cos(q), 0.46 + 0.026 * Math.sin(q), 0.262, 0.09, 0.42, 0.25), headP: 0.27, headR: 0.05 * Math.sin(q * 0.5), roll: 0.012 * Math.sin(q) } }), { t: 2.95, pitch: -0.04, ...h(0.2, 0.38, 0.12, 0.11, 0.63, 0.27), headP: -0.12, headR: 0.12, lid: 0.3 }, { t: 3.55, pitch: -0.04, ...h(0.2, 0.38, 0.12, 0.11, 0.635, 0.27), headP: -0.12, headR: 0.14, lid: 0.3 }, { t: 3.9, ...h(0.06, 0.45, 0.25, 0.09, 0.42, 0.25), headP: 0.22 }, { t: 4.4 }] },
   // Pell: tons of glass, under the tip of one wing

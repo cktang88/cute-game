@@ -319,6 +319,7 @@ export function createRig(look: CritterLook, hero = false): CritterRigX {
         tb.rotation.set(tailP[i].to(tp, dt), tailY[i].to(ty, dt), 0); if (round) { const k = hugK * hugK * (3 - 2 * hugK); tb.quaternion.slerp(round[i], k); if (i > 2) { tb.rotation.y += Math.sin(q * 0.7) * 0.09 * k * live } }
       }
       // ---- hair lags behind the body
+      { const on = act && actName === 'blow' && actT > 0.7 && actT < 1.35; fu.uPuff.value += ((on ? 1 + 0.16 * Math.sin(actT * 34) : 0) - fu.uPuff.value) * (1 - Math.exp(-dt * (on ? 16 : 7))) }
       fu.uLag.value.set(sp.lagX.to(cl(-turn * 0.05, -0.5, 0.5) + Math.sin(shTw - 0.5) * sh * 0.9, dt), sp.lagY.to(cl(-vy * 0.06, -0.5, 0.5), dt), sp.lagZ.to(cl(-speed * 0.035 - acc * 0.012, -0.6, 0.4), dt)); fu.uWet.value = api.wet
       if (!api.hero && !api.studio && Math.abs(wx - social.x) + Math.abs(wz - social.z) < 12 && root.visible) social.fill.push(wx, root.position.y, wz, api.height)
       if (!api.hero && !api.studio) social.next = Math.min(social.next, Math.hypot(wx - social.x, wz - social.z))

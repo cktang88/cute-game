@@ -161,8 +161,8 @@ function flower(put: (g: THREE.BufferGeometry, c: Parameters<Pieces['add']>[1], 
 /** Cloth, metal, horn and quills: vertex colour plus a small procedural weave with real relief. */
 export function wearMaterial(u: FurUniforms) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide })
-  m.onBeforeCompile = s => { s.uniforms.uHat = u.uHat
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uHat; attribute vec2 aMat; varying vec2 vMat; varying vec2 vSt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = aMat; vSt = uv; if (uHat.y > .1 && uHat.y < .165 && aMat.y < -.5) transformed.y = min(transformed.y, uHat.x - .012 + .1 * smoothstep(.24, .3, length(position.xz)));') // quills lie flat under a brim
+  m.onBeforeCompile = s => { s.uniforms.uHat = u.uHat; s.uniforms.uPuff = u.uPuff
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 uHat; uniform float uPuff; attribute vec2 aMat; varying vec2 vMat; varying vec2 vSt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = aMat; vSt = uv; if (uHat.y > .1 && uHat.y < .165 && aMat.y < -.5) transformed.y = min(transformed.y, uHat.x - .012 + .1 * smoothstep(.24, .3, length(position.xz)));\nif (aMat.y > 6.5) transformed += vec3(position.x * .25, .105, .06) * uPuff * uv.y * uv.y;') // quills lie flat under a brim
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       varying vec2 vMat; varying vec2 vSt;
       float weave(vec2 p, float k){
@@ -173,7 +173,7 @@ export function wearMaterial(u: FurUniforms) {
       float hsh(vec2 p){ return fract(sin(dot(p, vec2(12.98, 78.23))) * 43758.5); }`)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
         float wk = vMat.y, wh = .5, wf = 0.; if (wk > .5 && wk < 3.5) { wf = smoothstep(.75, .25, max(fwidth(vSt.x), fwidth(vSt.y))); wh = mix(.62, weave(vSt, wk), wf); diffuseColor.rgb *= .55 + .72 * wh; if (wk > 1.5 && wk < 2.5) diffuseColor.rgb *= .88 + .24 * hsh(floor(vSt)); }
-        if (wk > 5.5) { wh = hsh(floor(vSt * 3.)); diffuseColor.rgb *= .9 + .14 * wh; }`)
+        if (wk > 6.5) { float lk = floor(vSt.x * 7.); if (vSt.y > .74 + .26 * hsh(vec2(lk, 3.))) discard; float st = hsh(vec2(floor(vSt.x * 21.), 1.)); wf = 0.; diffuseColor.rgb *= mix(1., .78 + .44 * st, smoothstep(.5, .15, fwidth(vSt.x * 21.))); } else if (wk > 5.5) { wh = hsh(floor(vSt * 3.)); diffuseColor.rgb *= .9 + .14 * wh; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMat.x;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y > 3.5 && vMat.y < 4.5 ? .35 : 0.;')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (vMat.y < -.5) normal = normalize(vNormal);')
@@ -183,5 +183,5 @@ export function wearMaterial(u: FurUniforms) {
         if (vMat.y > 3.5 && vMat.y < 5.5) { float nv = saturate(dot(normal, normalize(vViewPosition))); vec3 amb = reflectedLight.indirectDiffuse / max(diffuseColor.rgb, vec3(.05)); vec3 r = reflect(-normalize(vViewPosition), normal); float sky = smoothstep(-.1, .9, r.y); outgoingLight += diffuseColor.rgb * amb * (sky * .9 + pow(1. - nv, 3.)) + (vMat.y > 4.5 ? diffuseColor.rgb * .5 * smoothstep(.2, .9, fract(nv * 5.)) : vec3(0.)); }
         #include <opaque_fragment>`)
   }
-  m.customProgramCacheKey = () => 'critter-wear4'; return m
+  m.customProgramCacheKey = () => 'critter-wear5'; return m
 }
