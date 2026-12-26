@@ -5,6 +5,7 @@ import { wildSpawns } from '../gather/wild.ts'
 import { S, rolling } from '../shop/state.ts'
 import { STALL } from '../shop/trade.ts'
 import { STEP } from '../cafe/tart/fruit.ts'
+import { RECIPES } from './recipes.ts'
 import { B, learn, ready } from './state.ts'
 const DOOR: Spot = { x: -8, z: 66.5 }, GIFT = 3
 /** Any fruit will do; the nearest that is ripe is where the mark goes. */
@@ -27,7 +28,7 @@ export function setupLead(c: Ctx) {
       ]
     },
   })
-  c.events.on('sale', s => { if (!s.id.startsWith('bk_')) return; B.sold++; if (s.id.startsWith('bk_tart.') && learn('pie')) c.ui.toast('Bettony heard about the tart. "Now put a lid on it, pet." A pie takes two flour and four fruit, one kind or two', { title: 'You can bake a pie', icon: 'bk_pie.plum.g', kind: 'good' }) })
+  c.events.on('sale', s => { if (!s.id.startsWith('bk_')) return; B.sold++; for (const r of RECIPES) if (r.after && B.sold >= r.after && learn(r.id)) c.ui.toast(`${r.who} has told you how it is done. ${r.desc}`, { title: `You can bake ${r.name === 'baguette' ? 'baguettes' : r.name}`, icon: `bk_${r.id}.g`, kind: 'good' }); if (s.id.startsWith('bk_tart.') && learn('pie')) c.ui.toast('Bettony heard about the tart. "Now put a lid on it, pet." A pie takes two flour and four fruit, one kind or two', { title: 'You can bake a pie', icon: 'bk_pie.plum.g', kind: 'good' }) })
 }
 /** One letter a morning for everybody. This one is patient, but not for more than a day after it could have come. */
 export function leadTick(c: Ctx) {

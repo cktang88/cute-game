@@ -12,6 +12,7 @@ export interface Recipe {
   /** petals for the work, on top of what went in, each */ work: number
   /** hours under the cloth; it waits for as long as you like after that */ prove?: number
   steps: Work[]
+  /** told by a neighbour once so many bakes have been sold */ after?: number; who?: string
   desc: string
   /** known from the start, or how it is come by, in plain words */ start?: true; how: string
 }
@@ -20,6 +21,12 @@ const LOAF: Work[] = ['mix', 'knead', 'prove', 'shape', 'score', 'bake']
 const NUTS = ['hazelnut', 'walnut', 'chestnut']
 export const RECIPES: Recipe[] = [
   r('country', 'country loaf', 'bread', 'boule', { flour: 2 }, 1, 14, LOAF, 'Three things and an afternoon.', 'You know this one.', { start: true, prove: 1.5 }),
+  r('sourdough', 'sourdough', 'bread', 'boule', { flour: 2 }, 1, 24, LOAF, 'Raised by something that lives in a jar and has a name.', 'Begin a starter at the range, name it, and wait a day.', { prove: 5 }),
+  r('soda', 'soda bread', 'bread', 'boule', { flour: 2 }, 1, 12, ['mix', 'shape', 'score', 'bake'], 'No yeast, no waiting, no nonsense.', 'Marlow will tell you, once you have sold two bakes.', { after: 2, who: 'Marlow' }),
+  r('milk', 'milk bread', 'bread', 'boule', { flour: 2 }, 1, 17, LOAF, 'Pulls apart in sheets, like a good argument.', 'Tilly will tell you, once you have sold four bakes.', { prove: 1.5, after: 4, who: 'Tilly' }),
+  r('baguette', 'baguette', 'bread', 'boule', { flour: 2 }, 2, 10, LOAF, 'Best within the hour. Nobody has ever got one home whole.', 'Fennimore will tell you, once you have sold seven bakes.', { prove: 2, after: 7, who: 'Fennimore' }),
+  r('oatloaf', 'oat loaf', 'bread', 'boule', { flour: 1, oats: 2 }, 1, 17, LOAF, 'Keeps for a week, if it is let.', 'Osric will tell you, once you have sold ten bakes.', { prove: 2, after: 10, who: 'Osric' }),
+  r('brioche', 'brioche', 'bread', 'boule', { flour: 2 }, 1, 30, LOAF, 'Bread, on its birthday.', 'Isolde will tell you, once you have sold fourteen bakes.', { prove: 2.5, after: 14, who: 'Isolde' }),
   r('tart', 'tart', 'bake', 'tart', { flour: 1 }, 1, 20, ['press', 'lay', 'bake'], 'The fruit does the talking.', 'You know this one.', { start: true, fill: { kinds: 2, each: 3 } }),
   r('walnutbread', 'bread', 'bread', 'boule', { flour: 2 }, 1, 18, LOAF, 'It stains the crumb violet, and nobody minds.', 'Try it: put any nut into a country loaf.', { prove: 1.5, fill: { kinds: 1, each: 3, only: NUTS } }),
   r('pie', 'pie', 'bake', 'pie', { flour: 2 }, 1, 26, ['press', 'fill', 'lattice', 'bake'], 'Woven by hand, and it shows, and that is the point.', 'Bettony will tell you how, once a tart of yours has been sold in the village.', { fill: { kinds: 2, each: 4 } }),
