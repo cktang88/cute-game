@@ -103,7 +103,7 @@ vec3 terrainAlbedo(){
   #ifndef BACKDROP
   float pe = path + (m2 - .5) * 1.5 + (m3 - .5) * .5, dirt = 1. - smoothstep(1.15, 2.15, pe);
   #ifdef WIDE
-  dirt = 1. - smoothstep(.7 - .1 * vLa.x, 2.7 - .8 * vLa.x, pe + (tN(p * 5.3) - .5) * .9 + (tF(p * .09 + 7.) - .5) * 1.1 * vLa.x); // sand strays into the grass, grass into the sand
+  dirt = 1. - smoothstep(.7 + .15 * vLa.x, 2.7 - 1.05 * vLa.x, mix(pe, path + (m2 - .5) * .35 + (m3 - .5) * .3, vLa.x) + (tN(p * 5.3) - .5) * mix(.9, .4, vLa.x) + (tF(p * .09 + 7.) - .5) * .7 * vLa.x); // sand strays into the grass, grass into the sand
   #endif
   dirt = max(dirt, (1. - smoothstep(0., .5, g.a)) * .72 * step(wet, 60.));
   if (dirt > .01){ vec4 d = det(p * .62, 1., dx * .62, dy * .62); vec3 dry = mix(vec3(.30, .20, .115), vec3(.46, .345, .21), smoothstep(.2, .8, m1 * .6 + m3 * .4)), peb = mix(vec3(.23, .20, .17), vec3(.44, .38, .30), d.w);
@@ -268,6 +268,10 @@ export function terrainMaterial(ctx: Ctx, backdrop = false, prop = false, cliff 
     const D = backdrop ? (WIDE ? '#define FARGRASS vec3(.075, .145, .045), vec3(.20, .245, .08)\n' : '#define FARGRASS vec3(.055, .17, .07), vec3(.16, .27, .085)\n') + '#define BACKDROP\n#define FARW 6400.\n#define BSC .022\n#define BIGN 1.1\n#define FACET .34\n#define CALM .5\n#define SSC .035\n#define SNOW0 190.\n#define SNOW1 300.\n#define SNOWV 190.\n' : (wide ? '#define BSC .31\n' : '#define BSC .125\n') + '#define BIGN .45\n#define FACET .62\n#define CALM 1.\n#define SSC .42\n#define SNOW0 84.\n#define SNOW1 100.\n#define SNOWV 26.\n'
     const LAND = wide ? '#define WIDE\n#define RL 1.\n#define CRACK .15\n#define CAUS .4\n#define SNOW mix(vec3(.80, .85, .93), mix(vec3(.50, .58, .72), vec3(.64, .69, .76), smoothstep(.3, .7, m1 * .6 + m2 * .4)), vLa.w)\n#define ALP (vLa.w + vLb.x * .4)\n#define MOSSY (1. - max(vLb.y, vLb.w))\nvarying vec4 vLa, vLb; varying vec2 vLv;\n' : '#define RL 2.\n#define CRACK 1.\n#define CAUS 1.\n#define SNOW vec3(.80, .85, .93)\n#define ALP 1.\n#define MOSSY 1.\n', colour = wide ? COLOR.replaceAll(`/ ${WORLD_SIZE}.0`, `/ ${WIDE_SIZE}.0`) : COLOR
     s.vertexShader = (wide ? 'attribute vec4 aLa, aLb; attribute float aLv; varying vec4 vLa, vLb; varying vec2 vLv;\n' : '') + (cliff ? 'attribute vec2 aRock; varying vec2 vRock;\n' : '') + 'varying vec3 vW; varying vec3 vWN;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (wide ? 'vLa = aLa; vLb = aLb; vLv = vec2(aLv);\n' : '') + (cliff ? 'vRock = aRock;\n' : '') + 'vW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;')
+    // The land and distant ranges use multi-draw solely for index ranges.
+    // Every piece shares the identity transform. Skip five vertex texture
+    // reads for the batch id and matrix. Fused boulders need their matrices.
+    if (!prop && !cliff) s.vertexShader = '#undef USE_BATCHING\n' + s.vertexShader
     s.fragmentShader = (cliff ? '#define CLIFF\nvarying vec2 vRock;\n' : '') + LAND + (prop ? '#define PROP\n' : '') + (shore ? '#define SHORE\n' : '') + D + s.fragmentShader.replace('#include <common>', '#include <common>\n' + ATMOS_GLSL + (wide ? SKY_GLSL + TRAMPLE_GLSL + PRINT_GLSL + GIANT_GLSL + 'uniform float uTide;\n' : shore ? PRINT_GLSL : '') + colour.replace('//WIDEGLSL', wide ? OUTER_GLSL : ''))
       .replace('#include <map_fragment>', 'diffuseColor.rgb = terrainAlbedo();')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tRough;')
@@ -304,7 +308,8 @@ function buildChunks(scene: THREE.Scene, mat: THREE.Material, lens: () => THREE.
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) put(j * n + i, ci * CH + i, cj * CH + j, 0)
     for (let e = 0; e < 4; e++) for (let i = 0; i < n; i++) put(n * n + e * n + i, ci * CH + (e < 2 ? i : e === 2 ? 0 : CH), cj * CH + (e === 0 ? 0 : e === 1 ? CH : i), 2.5 * step)
     const lv: [number, number][] = []; let o = c * per; for (const a of idx) { lv.push([o, a.length]); for (let i = 0; i < a.length; i++) I[o++] = a[i] + b }
-    const piece = { sph: new THREE.Sphere(new THREE.Vector3(mx, (lo + hi) / 2, mz), Math.hypot(size / 2, size / 2, (hi - lo) / 2)), lv }
+    const box = new THREE.Box3(new THREE.Vector3(mx - size / 2, lo, mz - size / 2), new THREE.Vector3(mx + size / 2, hi, mz + size / 2))
+    const piece = { sph: box.getBoundingSphere(new THREE.Sphere()), box, lv }
     pieces.push(piece); mine.push({ cx: mx, cz: mz, lod: 2, size, keep: more && mz > 448 && mx > 64 && mx < 448 })
     if (hi - lo > 5) casts.push(piece)
   })

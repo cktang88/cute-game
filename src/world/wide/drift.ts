@@ -30,7 +30,8 @@ float dN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix
 float grain(vec2 q){ return dN(q * vec2(1.3, 46.)) * .5 + dN(q * vec2(3.1, 120.) + 7.) * .3 + dN(q * vec2(.6, 14.) + 3.) * .2; }
 vec3 driftAlbedo(vec3 N){
   float near = 1. - smoothstep(10., 40., length(cameraPosition - vW)); vec2 q = vec2(vD.x + vD.z * 17., vD.y * .55 + vD.z); q.y += (dN(vec2(q.x * 1.1, vD.z * 9.)) - .5) * .05; float g = mix(.5, grain(q), near), crack = smoothstep(.30, .16, dN(q * vec2(.9, 30.) + 21.)) * near;
-  vec3 c = mix(vec3(.165, .150, .135), vec3(.37, .350, .325), g * .75 + .25 * dN(vW.xz * 2.3 + vD.z * 5.)); c *= .82 + .36 * dH(vec2(vD.z, 4.)); c = mix(c, vec3(.055, .045, .038), crack * .8); c = mix(c, c * vec3(.62, .52, .42), vD.w * .6);
+  vec3 c = mix(vec3(.165, .150, .135), vec3(.37, .350, .325), g * .75 + .25 * dN(vW.xz * 2.3 + vD.z * 5.)); c *= .82 + .36 * dH(vec2(vD.z, 4.)); c *= mix(1., 1.5, smoothstep(5., 9., vW.y)); // up on the downs no tide keeps it dark
+  c = mix(c, vec3(.055, .045, .038), crack * .8); c = mix(c, c * vec3(.62, .52, .42), vD.w * .6);
   float wet = vW.y + (dN(vW.xz * 3.) - .5) * .5, weed = smoothstep(.95, .25, wet) * smoothstep(.35, .6, dN(vec2(vD.x * 3.1, vD.y * 5. + vD.z)) + .25 * smoothstep(.5, .0, wet)); c = mix(c, mix(vec3(.05, .075, .02), vec3(.15, .19, .055), g), weed * .85); c *= mix(.52, 1., smoothstep(.1, .8, wet)); dRough = mix(.92, .5, smoothstep(.7, .1, wet));
   c = mix(c, vec3(.62, .60, .56), smoothstep(.80, .9, dN(vec2(vD.x * 24., vD.y * 30. + vD.z))) * smoothstep(1.0, .5, wet) * smoothstep(-.1, .2, wet) * near * .8); // barnacles
   float e = .012, gy = mix(.5, grain(q + vec2(0., e)), near) - g; dBump = N + normalize(cross(N, vec3(.31, .9, .2)) + 1e-4) * gy * -.9; return c;

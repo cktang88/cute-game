@@ -1,14 +1,5 @@
-/* Everything in the wardrobe on every animal, at the ends of size and fluff: each must build. node tools/looks.mjs (about half a minute after loading) */
+/* Every search area says what to look for: walks the puzzles and the story, and wants a `look` on every spot that is a ring. node tools/looks.mjs */
 import { open } from './lib.mjs'
-const g = await open({ w: 320, h: 180, q: 'low' })
-const r = await g.page.evaluate(async () => {
-  const c = __game.ctx, { WARDROBE } = await import('/src/critters/wear.ts'), { SPECIES } = await import('/src/critters/species.ts'), bad = []; let n = 0
-  const kinds = [...SPECIES], base = { base: '#8a7350', belly: '#ecd9bd', accent: '#c47a54', eyes: '#b8641e' }, slots = Object.keys(WARDROBE)
-  const rows = Math.max(...slots.map(s => Object.keys(WARDROBE[s]).length)), rig = c.makeCritter({ ...c.player.look })
-  for (const species of kinds) for (let i = 0; i < rows; i++) { // all slots together, each row other things, so every thing is worn once by everybody
-    const l = { ...base, species, size: [0.8, 1, 1.2][i % 3], fluff: [0, 1, 0.5][i % 3] }; for (const s of slots) { const k = Object.keys(WARDROBE[s]); l[s] = k[i % k.length] }
-    try { rig.setLook(l); if (rig.look && rig.look.species !== species) throw new Error('is not that animal'); n++ } catch (e) { bad.push(`${species} ${JSON.stringify(l)}: ${e.message}`) }
-  }
-  return { kinds: kinds.length, n, bad }
-})
-console.log(`${r.n} looks on ${r.kinds} animals`); console.log(r.bad.map(b => 'FAIL ' + b).join('\n')); await g.close(); process.exit(r.bad.length || !r.n ? 1 : 0)
+const g = await open({ w: 1280, h: 720, q:'low' }), p=g.page
+const r = await p.evaluate(async()=>{ const G=__game,c=G.ctx,{leads}=await import('/src/core/leads.ts'),E=await import('/src/ui/dev/entries.ts'),{devEntries}=await import('/src/core/dev.ts'),{helping}=await import('/src/explore/site.ts'); const own=E.build(c)??[]; E.again.reload=()=>{}; const run=s=>{for(let t=0;t<s;t+=.1)G.step(.1)}; const out=new Set(); const scan=()=>{leads.refresh();for(const l of leads.list())for(const s of [l.spot,...(l.steps?.()??[]).map(q=>q.at)])if(s?.r)out.add(`${s.look?'ok  ':'FAIL'} ${l.id}: ${l.step?.text} r ${s.r} ${s.look?.say??''}`)}
+ run(1);scan(); for(const s of helping.sites){c.player.teleport(s.x,s.z+2,0);run(1.5);if(c.ui.openPanel)c.ui.close(c.ui.openPanel);scan()} for(const e of [...devEntries,...own].filter(e=>e.group==='Story'&&e.actions['Jump here'])){try{await e.actions['Jump here'](c)}catch{} run(1); if(c.ui.openPanel)c.ui.close(c.ui.openPanel); scan()} return [...out]}); console.log(r.join('\n')); const bad = r.filter(l => l.startsWith('FAIL')).length; console.log(bad, 'without words'); process.exit(bad ? 1 : 0)

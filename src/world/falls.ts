@@ -88,8 +88,8 @@ const sprayVert = /* glsl */`attribute vec4 aM; varying float vA; varying vec3 v
 const sprayFrag = /* glsl */`${HEAD} varying float vA; varying vec3 vP; void main(){ float d = length(gl_PointCoord - .5) * 2.; if (d > 1. || vA <= 0.) discard; vec3 c = (giIrradiance(vP, vec3(0., 1., 0.)) + uSunE * giSunFar(vP)) * .44; gl_FragColor = vec4(applyAir(c, cameraPosition, vP), (1. - d * d) * vA * .85); }`
 // The bow sits where it really would: on the cone 42 degrees from the shadow of your own head, wherever there is spray in sunlight.
 const bowFrag = /* glsl */`${HEAD} varying vec3 vP; uniform sampler2D uDepth; uniform vec2 uRes, uNF; ${NOISE_GLSL}
-void main(){ vec3 V = normalize(vP - cameraPosition), c = vec3(${FALLS_BASE.x.toFixed(1)}, 6., ${(FALLS_BASE.z + 4).toFixed(1)}); float tc = max(dot(c - cameraPosition, V), 0.); vec3 q = cameraPosition + V * tc - c; q.y *= .75; float m = exp(-dot(q, q) * .0065);
-  float zz = textureLod(uDepth, gl_FragCoord.xy / uRes, 0.).r; zz = uNF.x * uNF.y / (uNF.y - zz * (uNF.y - uNF.x)); m *= smoothstep(tc * .55, tc * .85, zz);
+void main(){ vec3 V = normalize(vP - cameraPosition), c = vec3(${FALLS_BASE.x.toFixed(1)}, 6., ${(FALLS_BASE.z + 4).toFixed(1)}); float tc = max(dot(c - cameraPosition, V), 0.); vec3 q = cameraPosition + V * tc - c; q.y *= .75; float m = exp(-dot(q, q) * .011);
+  float zz = textureLod(uDepth, gl_FragCoord.xy / uRes, 0.).r; zz = uNF.x * uNF.y / (uNF.y - zz * (uNF.y - uNF.x)); m *= smoothstep(tc * .86, tc * 1.02, zz);
   float a = degrees(acos(clamp(dot(V, -uKeyDir), -1., 1.))); float h = (a - 40.2) / 2.4, h2 = (53.6 - a) / 3.4; vec3 s = vec3(0.); s += vec3(exp(-pow((h - .92) * 3.6, 2.)) + .25 * exp(-pow((h - .05) * 5., 2.)), exp(-pow((h - .55) * 3.6, 2.)), exp(-pow((h - .20) * 3.6, 2.))); s += .10 * vec3(exp(-pow((h2 - .92) * 3.6, 2.)), exp(-pow((h2 - .55) * 3.6, 2.)), exp(-pow((h2 - .2) * 3.6, 2.)));
   s += .05 * smoothstep(41., 34., a); float w = smoothstep(.25, .8, vn(q.xy * .16 + uTime * .05, 512.) * .7 + vn(q.xy * .5 - uTime * .12, 512.) * .3); s = mix(s, vec3(dot(s, vec3(.33))), .30); gl_FragColor = vec4(s * uSunE * giSunFar(c) * m * w * .046, 1.); } // a trace of colour that comes and goes with the mist`
 const parts: { update(ctx: Ctx): void }[] = []
@@ -150,7 +150,7 @@ export function createFalls(ctx: Ctx) {
   for (const [r, y, w] of [[212.4, 32.4, 5.6], [220.6, 54.0, 2.8], [226.2, 69.0, 2.4]]) for (const s of [-1, 1]) { put(r, s * w, 1.9 + 0.5 * G2(), y, 0.75); put(r + 1.6, s * (w + 2.4), 2.4 + 0.7 * G2(), y + 1.2, 1.1) }
   for (const s of [-1, 1]) for (const [r, t, size, tall] of [[186.5, 10.5, 2.7, 1.5]]) { const [x, z] = GORGE.at(r, GORGE.mid(r) + s * (t - size * 0.8)); put(r, s * t, size, heightAt(x, z) + size * tall * 0.45, tall) }
   for (const [r, t, size] of [[196.5, 5.6, 1.1], [195, -5.2, 0.9], [199, 7.0, 1.4], [205.8, -5.4, 1.3], [193, 3.4, 0.6], [207, 4.6, 1.0]]) put(r, t, size, 0)
-  settle(ctx, grp, 'falls boulders', spots.filter(q => !q[4] || q[3] > 28).map(([x, z, s, dy, tall]) => tall ? [x, z, s, s * .1] : [x, z, s, dy]).concat([[106.7, -128.8, 2.0, 1.3], [104.6, -130.6, 1.5, .3], [108.2, -128.9, 1.1, .2]]), 441, { mossy: .8, wet: [130.8, -117.6, 11] })
+  settle(ctx, grp, 'falls boulders', spots.filter(q => !q[4] || q[3] > 28).map(([x, z, s, dy, tall]) => tall ? [x, z, s, s * .1] : [x, z, s, dy]).concat([[105.6, -129.3, 2.1, .7, 1], [103.8, -129.4, 1.4, .2, 1], [107.6, -128.6, 1.2, .1, 1]]), 441, { mossy: .8, wet: [130.8, -117.6, 14] })
   for (const [list, name] of [[gorge, 'gorge rocks']] as const) {
     const bmesh = new THREE.Mesh(low ? rocks(list, 3, 2, true) : rocks(list, 6, 4, true), bm); bmesh.receiveShadow = true; bmesh.name = name; grp.add(bmesh)
     const cast = shadowProxy(new THREE.Mesh(rocks(list, 2, 1, false), new THREE.MeshBasicMaterial())); cast.name = name + ':shadow'; if (low) shadowRule(cast, { within: 45 }); grp.add(cast)

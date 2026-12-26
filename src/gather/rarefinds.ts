@@ -23,8 +23,10 @@ const LILY = (r: Rare) => r.of === 'waterlily'
 
 /** A cushion of moss with a few pebbles round its foot, a metre and a half across. */
 function mound() {
-  const s = new Sculpt(0.6); s.lathe([[0.86, -0.4], [0.8, 0], [0.66, 0.12], [0.42, 0.24], [0.18, HILL + 0.02], [0, HILL + 0.03]], (u, h, p) => mix(mix(C('#3f7a2c'), C('#9cc24a'), n3(p[0] * 9, p[1] * 9, p[2] * 9) * 0.7 + p[1] * 1.1), C('#6b4a30'), ss(0.1, -0.02, p[1] + 0.08 * n3(u * 14, 3, h)) * 0.8), { nu: 44, nv: 18, s: [0.2, 0.3, 0, 0], bump: (a, h) => 1 + 0.07 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 7 + h * 5) })
+  const s = new Sculpt(0.6); s.lathe([[0.9, -0.4], [0.8, 0], [0.66, 0.12], [0.42, 0.24], [0.18, HILL + 0.02], [0, HILL + 0.03]], (u, h, p) => mix(mix(C('#2c4a20'), C('#6f8f3c'), ss(0.25, 0.75, n3(p[0] * 13, p[1] * 13, p[2] * 13)) * 0.75 + n3(p[0] * 40, 5, p[2] * 40) * 0.25), C('#54402c'), Math.max(ss(0.12, -0.02, p[1] + 0.08 * n3(u * 14, 3, h)) * 0.85, ss(0.62, 0.75, n3(p[0] * 4 + 9, 2, p[2] * 4)) * 0.6)), { nu: 44, nv: 18, s: [0.2, 0.3, 0, 0], bump: (a, h) => 1 + 0.07 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 7 + h * 5) })
   for (let i = 0; i < 9; i++) { const a = i * 2.4, k = 0.05 + 0.05 * ((i * 7) % 5) / 5; s.ball(k, C(i % 2 ? '#c9c4b6' : '#a9a79f'), { nu: 10, nv: 7, m: at(Math.sin(a) * 0.79, k * 0.3, Math.cos(a) * 0.79, 0, a, 0, [1.3, 0.75, 1]), s: [0.6, 0, 0, 0] }) }
+  // short grass and moss stalks all over, so that it is ground and not a cushion
+  for (let i = 0; i < 170; i++) { const a = i * 2.39996, q = 0.8 * Math.sqrt((i + 0.5) / 170), k = ((i * 37) % 17) / 17, h = q > 0.66 ? 0.12 * (0.8 - q) / 0.14 : q > 0.42 ? 0.24 - (q - 0.42) * 0.5 : HILL + 0.02 - q * 0.1; s.leaf({ m: at(Math.sin(a) * q, h - 0.015, Math.cos(a) * q, 0.25 + q * 0.6 + k * 0.3, a + (k - 0.5) * 1.6, 0), len: 0.09 + k * 0.12, w: 0.016, bend: 0.5 + k * 0.5, c: C('#38591f'), c2: mix(C('#7da23c'), C('#b9b35a'), k * 0.8), veins: 0, nu: 2, nv: 4, s: [0.2, 0.4, 0, 0] }) }
   return s.geometry()
 }
 function put(r: Rare, x: number, z: number, yaw: number, day = ctx.clock.day): Live {
@@ -100,7 +102,7 @@ function flutter(dt: number) {
     for (let i = 0; i < WINGS - 1; i++) { const t = ctx.time * (0.8 + i * 0.13) * (i % 2 ? -1 : 1) + i * 2.1 + l.yaw, R = 0.34 + l.w * 0.3 + i * 0.05 + Math.sin(t * 1.7) * 0.12; wing(l.x + Math.cos(t) * R, l.y + l.w * 0.8 + 0.1 + i * 0.32 + Math.sin(t * 2.3 + i) * 0.16, l.z + Math.sin(t) * R, i % 2 ? Math.PI - t : -t, 1.9 - i * 0.1, i, 15) }
     const u = (ctx.time / 11 + l.yaw) % 1, out = d < 34 && d > 4 ? smooth(0.05, 0.38, u) * (1 - smooth(0.55, 0.95, u)) : 0, y = ctx.player.yaw, a = ctx.time * 2.2, tx = l.x + (p.x + Math.sin(y) * 2.6 - l.x) * out + Math.cos(a) * 0.45, tz = l.z + (p.z + Math.cos(y) * 2.6 - l.z) * out + Math.sin(a) * 0.45, ty = l.y + l.w + 0.3 + (p.y + 1.15 - l.y - l.w - 0.3) * out + Math.sin(out * Math.PI) * 1.1 + Math.sin(ctx.time * 3.1) * 0.14, s = l.scout, k = Math.min(1, dt * 3.2), ox = s.x, oz = s.z
     s.x += (tx - s.x) * k; s.y += (ty - s.y) * k; s.z += (tz - s.z) * k; wing(s.x, Math.max(s.y, heightAt(s.x, s.z) + 0.4), s.z, Math.atan2(s.x - ox, s.z - oz), 1.9, 5, 17) }
-  setShafts(live.filter(l => !l.taken && flat(l) < 70).map(l => ({ x: l.x, y: l.y - HILL, z: l.z, w: 0.75, c: l.r.halo?.[0] ?? '#ffe6a6' })))
+  setShafts(live.filter(l => !l.taken && flat(l) < 70).map(l => ({ x: l.x, y: l.y - HILL, z: l.z, w: 0.75, c: '#ffb3e2' /* never gold: that is where the task is */ })))
   wings.count = n; wings.visible = n > 0; if (n) wings.instanceMatrix.needsUpdate = true
 }
 declare module '../core/events.ts' { interface GameEvents { 'rare:found': { id: string; first: boolean } } }

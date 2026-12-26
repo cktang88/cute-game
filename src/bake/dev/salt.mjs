@@ -1,0 +1,16 @@
+/* node src/bake/dev/salt.mjs   sea salt over focaccia, plait and flatbread: the flakes, the price, one pinch gone, the same again with and without, and Marlow's order */
+import { open } from '../../../tools/lib.mjs'
+const g = await open({ w: 1100, h: 700, q: 'medium' }), P = g.page; let bad = 0
+const is = (ok, t) => { console.log(ok ? 'ok  ' : 'FAIL', t); if (!ok) { bad++; process.exitCode = 1 } }
+const click = t => P.evaluate(t => { const b = [...document.querySelectorAll('.cf button')].find(b => b.textContent.startsWith(t)); if (!b) return false; b.click(); return true }, t)
+await P.evaluate(() => { const c = __game.ctx; for (const k of ['focaccia', 'plait', 'flat']) if (!__bake.B.known.includes(k)) __bake.B.known.push(k); c.inventory.add('sea-salt', 4) })
+const names = await P.evaluate(() => { const c = __game.ctx; return ['bk_focaccia.g', 'bk_focaccia.gs', 'bk_flat.gs', 'bk_flat.g', 'bk_country.gs', 'bk_plait.ds'].map(i => c.items.has(i) ? `${c.items.get(i).name} ${c.items.get(i).value}` : 'none') }); console.log(names.join(' | ')); is(names[4] === 'none' && names[1].includes('with sea salt'), 'only what suits it can be salted')
+for (const r of ['focaccia', 'plait', 'flat']) {
+  await P.evaluate(async r => { const c = __game.ctx; if (c.ui.openPanel) c.ui.close(c.ui.openPanel); const { loaf, plait, flat } = await import('/src/bake/board/hands.ts'), { lookOf } = await import('/src/bake/looks.ts'), { openCounter } = await import('/src/cafe/counter.ts'); const k = openCounter(c, 'Bread', () => {}); window.__out = null; k.run(r === 'plait' ? plait(true) : r === 'flat' ? flat(true) : loaf(false, lookOf(r), true)).then(o => { window.__out = o }); k.blind = true; for (let i = 0; i < 200; i++) { __game.step(.05, .05); if (!document.querySelector('.cf.wait')) break; await new Promise(r => setTimeout(r, 50)) } }, r)
+  await click('Do it for me'); let at = false; for (let i = 0; i < 80 && !at; i++) at = await P.evaluate(() => { __cafe.counter.blind = true; for (let i = 0; i < 24; i++) __game.step(1 / 24, 1 / 24); return [...document.querySelectorAll('.cf button')].some(b => b.textContent.startsWith('A pinch')) })
+  is(at, `${r}: a pinch is offered`); await click('A pinch'); await P.evaluate(() => { for (let i = 0; i < 30; i++) { __cafe.counter.blind = i < 29; __game.step(1 / 24, 1 / 24) } }); await P.screenshot({ path: `.shots/salt-${r}.jpg`, type: 'jpeg', quality: 90, timeout: 90000 })
+  await P.keyboard.press('Escape'); for (let i = 0; i < 12; i++) { await P.evaluate(() => __game.step(.05, .05)); await P.waitForTimeout(80) } is(await P.evaluate(() => window.__out?.salt === true), `${r}: put away with Esc, the salt stays on`)
+}
+const o = await P.evaluate(async () => { const c = __game.ctx, { wish } = await import('/src/bake/orders.ts'), B = __bake.B; B.sold = 9; B.order = null; B.asked = -9; for (let d = 0; d < 40; d++) { c.clock.day = d; const w = wish(c, 'marlow'); if (w) return w } return null }); is(o?.salt, 'Marlow asks for it: ' + JSON.stringify(o))
+is(await P.evaluate(() => __game.ctx.items.icon('bk_focaccia.gs') !== __game.ctx.items.icon('bk_country.g')), 'it has a picture')
+console.log(g.logs.filter(l => /^(error|pageerror)/.test(l)).join('\n').slice(0, 1500) || 'no errors'); await g.close()

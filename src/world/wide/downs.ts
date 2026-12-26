@@ -2,14 +2,16 @@
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { ATMOS_GLSL } from '../atmos.ts'
-import { curve, noise, rng, smooth } from '../maths.ts'
+import { curve, lerp, noise, rng, smooth } from '../maths.ts'
 import { detailUniform } from '../terrain.ts'
+import { createBeacon } from './beacon.ts'
 import { addTimber, part, timber, type Part, type V3 } from './drift.ts'
 import { roadDist, wideHeight } from './ground.ts'
+import { createShelf } from './shelf.ts'
 import { chalkAt, SITES, WALLS } from './plan.ts'
 
 /** Half the profile, foot to cope: metres out, metres up, and round again. */
-const RING: readonly (readonly [number, number])[] = [[0.27, -0.35], [0.24, 0.3], [0.21, 0.74], [0.25, 0.76], [0.25, 0.84], [0.17, 0.95], [0, 1], [-0.17, 0.95], [-0.25, 0.84], [-0.25, 0.76], [-0.21, 0.74], [-0.24, 0.3], [-0.27, -0.35]]
+const RING: readonly (readonly [number, number])[] = [[0.27, -0.35], [0.24, 0.3], [0.21, 0.74], [0.25, 0.76], [0.25, 0.82], [0.12, 0.84], [-0.12, 0.84], [-0.25, 0.82], [-0.25, 0.76], [-0.21, 0.74], [-0.24, 0.3], [-0.27, -0.35]]
 const FRAG = /* glsl */`
 varying vec3 vW, vNw; varying vec3 vK; vec3 kBump; float kR;
 float kH(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -25,6 +27,7 @@ vec3 flint(vec3 N){
   vec3 c = mix(mortar, stone * (.75 + .35 * d), smoothstep(.12, .5, d)); c = mix(vec3(.33, .325, .315), c, max(near, .35));
   float e = .09; kBump = vec3(dome(q + vec2(e, 0.)) - d, dome(q + vec2(0., e)) - d, 0.) * near * .9;
   if (cope){ float br = fract(vK.x * 4.6), gap = smoothstep(.0, .07, br) * smoothstep(1., .93, br), id = kH(vec2(floor(vK.x * 4.6), 3.)); c = mix(vec3(.30, .28, .25), mix(vec3(.27, .20, .16), vec3(.42, .33, .26), id), mix(.8, gap, near)) * (.7 + .3 * id + .3 * kN(vW.xz * 9.)); kBump = vec3((smoothstep(.75, 1., br) - smoothstep(.25, 0., br)) * .7, (kN(vK.xy * vec2(23., 31.)) - .5) * .6, 0.) * near; }
+  if (vK.z > 5.){ float id = kH(vec2(vK.x, 3.)); c = mix(vec3(.25, .235, .22), vec3(.47, .44, .385), id) * (.72 + .5 * kN(vW.xz * 11. + vW.y * 9.)); c = mix(c, vec3(.17, .175, .185), step(.72, id) * .8); kBump = vec3(kN(vW.xz * 17. + vW.y * 13.) - .5, kN(vW.zx * 19. + vW.y * 11.) - .5, 0.) * near * .8; }
   float moss = smoothstep(.50, .72, kN(vW.xz * 1.3 + vW.y) * .7 + .3 * kN(vW.xz * 6.) + (cope ? .10 : -.06) + smoothstep(.35, .0, vK.y) * .22); c = mix(c, mix(vec3(.13, .17, .045), vec3(.30, .31, .10), kN(vW.xz * 14.)), moss * .85);
   c = mix(c, vec3(.60, .47, .16), smoothstep(.80, .88, kN(vW.xz * 3.7 + 11.)) * .55 * float(cope)); c *= mix(.62, 1., smoothstep(-.1, .32, vK.y)); kR = .92; return c;
 }`
@@ -58,6 +61,14 @@ export function createDowns(ctx: Ctx) {
         for (const [u, y] of RING) { const Y = (y > 0 ? y * tall : y) + (y > 0.8 ? (noise(along * 4.4, u * 3 + li) - 0.5) * 0.11 : 0), U = u + lean * Math.max(0, y) + (y > 0.1 && y < 0.7 ? (noise(along * 1.7, y * 9 + (u > 0 ? 3 : 0)) - 0.5) * 0.05 : 0); P.push(x - dz * U, h + Y, z + dx * U); A.push(along, y, u) }
         if (i) for (let k = 0; k < n - 1; k++) { const v = s0 + (i - 1) * n + k; I.push(v, v + 1, v + n, v + 1, v + n + 1, v + n) }
         if (i % 4 === 1 && i < m - 1) W.colliders.add({ kind: 'box', x, z, hx: 0.95, hz: 0.25, yaw: Math.atan2(-dz, dx), y0: h - 1, y1: h + tall - 0.05 }) }
+      // the cope: rough stones on edge, no two alike
+      { let q = 0.12, i = 0, id = li * 1000; const Q = rng(910 + li * 37 + m); let done = 0
+        while (i < m - 1) { const [ax, az] = run[i], [bx, bz] = run[i + 1], l = Math.hypot(bx - ax, bz - az) || 1; if (q - done > l) { done += l; i++; continue }
+          const t = (q - done) / l, dx = (bx - ax) / l, dz = (bz - az) / l, long = 0.13 + Q() * 0.15, v = (s0 + i * n + 5) * 3, w = v + n * 3, y = lerp(P[v + 1], P[w + 1], t), cx = lerp((P[v] + P[v + 3]) / 2, (P[w] + P[w + 3]) / 2, t), cz = lerp((P[v + 2] + P[v + 5]) / 2, (P[w + 2] + P[w + 5]) / 2, t); id++
+          if (Q() > 0.045) { const hi = 0.15 + Q() * 0.13, wide = 0.21 + Q() * 0.07, tip = (Q() - 0.5) * 0.12, turn = (Q() - 0.5) * 0.35, ux = dx - dz * turn, uz = dz + dx * turn, off = (Q() - 0.5) * 0.06, C: V3[] = []
+            for (const [a, b, k] of [[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]]) { const A = a * long / 2 * (k ? 0.72 + Q() * 0.2 : 1) + k * tip, B = b * wide * (k ? 0.5 + Q() * 0.32 : 1) + off; C.push([cx + ux * A - uz * B, y - 0.05 + k * hi * (0.82 + Q() * 0.3) + (k ? 0.04 : 0), cz + uz * A + ux * B]) }
+            for (const f of [[4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]) { const e = P.length / 3; for (const c of f) { P.push(...C[c]); A.push(id, 0.9, 9) } I.push(e, e + 1, e + 2, e, e + 2, e + 3) } }
+          q += long + 0.015 } }
       for (const [i, flip] of [[0, false], [m - 1, true]] as const) { const e = P.length / 3, b = s0 + i * n; for (let k = 0; k < n; k++) { P.push(P[(b + k) * 3], P[(b + k) * 3 + 1], P[(b + k) * 3 + 2]); A.push(along + (RING[k][0]), RING[k][1], 0) } for (let k = 1; k < n - 1; k++) { if (flip) I.push(e, e + k, e + k + 1); else I.push(e, e + k + 1, e + k) } }
       const f = run[0], e = run[m - 1], fh = wideHeight(f[0], f[1]), A0: V3 = [f[0], fh, f[1]]
       if (last && Math.hypot(last[0] - f[0], last[2] - f[1]) < 14 && roadDist((last[0] + f[0]) / 2, (last[2] + f[1]) / 2) < 2.7) gate(wood, last, A0, 1.75, 700 + li * 13 + m)
@@ -70,7 +81,7 @@ export function createDowns(ctx: Ctx) {
     for (const w of [a, b]) timber(wood, p(w, -0.3), p(w, 1.1), 0.045, 0.035, { sides: 7, segs: 3, rough: 0.16, seed: R() }); for (const y of [0.25, 0.45, 0.66, 0.9]) timber(wood, p(a, y), p(b, y + (R() - 0.5) * 0.05), 0.026, 0.022, { sides: 6, segs: 3, rough: 0.2, seed: R() }); const q = p((a + b) / 2, 0); W.colliders.add({ kind: 'box', x: q[0], z: q[2], hx: 1.4, hz: 0.12, yaw: -((a + b) / 2 + Math.PI / 2), y0: q[1] - 1, y1: q[1] + 1 }) } }
   // somewhere to sit: by the first bend, and at the edge of the land with the coast in front
   const flat = (x: number, z: number, y: number): V3 => [x, wideHeight(x, z) + y, z]
-  for (const [i, x, z, yaw] of [[0, 97, 394, -2.0], [1, 249, 586, 1.35], [2, 229, 421, 1.9]] as const) {
+  for (const [i, x, z, yaw] of [[0, 97, 394, -2.0], [1, 224.5, 577, 1.42], [2, 229, 421, 1.9]] as const) {
     const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw), y0 = Math.max(...[-1, 1].map(s => wideHeight(x + rx * s * 0.7, z + rz * s * 0.7))), at = (u: number, y: number, f = 0): V3 => [x + rx * u + fx * f, y0 + y, z + rz * u + fz * f]
     for (const u of [-0.62, 0.62]) { timber(wood, at(u, -0.5), at(u, 0.4), 0.17, 0.15, { sides: 10, segs: 4, rough: 0.12, seed: 0.3 + i + u }); timber(wood, at(u, 0.3, -0.2), at(u * 1.02, 0.98, -0.34), 0.05, 0.04, { sides: 8, segs: 3, square: true, rough: 0.1, seed: i + 0.1 }) }
     timber(wood, at(-0.95, 0.44), at(0.97, 0.45), 0.2, 0.19, { sides: 10, segs: 8, flat: 0.28, rough: 0.09, seed: 0.7 + i, square: true }); timber(wood, at(-0.88, 0.86, -0.3), at(0.9, 0.84, -0.3), 0.1, 0.09, { sides: 8, segs: 8, flat: 0.35, rough: 0.12, seed: 0.9 + i, square: true })
@@ -82,5 +93,6 @@ export function createDowns(ctx: Ctx) {
     for (let k = 0; k < 14; k++) { const a = k / 14 * 6.283, p = (r: number, h: number): V3 => [x + Math.cos(a) * r, y + h, z + Math.sin(a) * r], q = (r: number, h: number): V3 => [x + Math.cos(a + 0.4488) * r, y + h, z + Math.sin(a + 0.4488) * r]; timber(wood, p(0.34, 4.35), p(0.62, 5.25), 0.024, 0.02, { sides: 6, segs: 2, rough: 0.05, seed: k }); for (const [r, h] of [[0.36, 4.4], [0.5, 4.85], [0.62, 5.24]]) timber(wood, p(r, h), q(r, h), 0.024, 0.024, { sides: 6, segs: 1, rough: 0.05, seed: k + h }) }
     const R = rng(77); for (let k = 0; k < 9; k++) { const a = R() * 6.283; timber(wood, [x + Math.cos(a) * 0.4, y + 4.5 + R() * 0.3, z + Math.sin(a) * 0.4], [x - Math.cos(a) * 0.45, y + 4.75 + R() * 0.45, z - Math.sin(a) * 0.4], 0.06, 0.05, { sides: 7, segs: 3, rough: 0.2, seed: R() }) }
   }
+  createShelf(ctx, wood); createBeacon(ctx)
   addTimber(ctx, wood, 'gates')
 }

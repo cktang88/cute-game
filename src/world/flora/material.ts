@@ -2,9 +2,10 @@ import * as THREE from 'three'
 import { uniforms, WIND_GLSL } from '../../core/uniforms.ts'
 import { L } from './paint.ts'
 import { CROWN_GLSL } from './crownlight.ts'
+import { TILE_GLSL, grain, grit } from '../rock/grain.ts'
 import { TRAMPLE_GLSL, trampleUniforms } from '../trample.ts'
 /** Shared by all flora: the main camera position (also valid in shadow passes) and the painted layers. */
-export const shared = { uEye: { value: new THREE.Vector3() }, uLayers: { value: null as THREE.Texture | null } }
+export const shared = { uGrain: grain, uGrit: grit, uEye: { value: new THREE.Vector3() }, uLayers: { value: null as THREE.Texture | null } }
 
 export const NOISE_GLSL = /* glsl */`
 float fh(vec3 p){ p = fract(p*.3183099+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -121,7 +122,7 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
         worldPosition.xyz += uSunDir*(aData.w > 4.9 ? iPos.w*7. : aCorner.z > .5 ? .15+iPos.w*6.*step(1.5,position.y) : .06);
         #endif
         #include <shadowmap_vertex>`)
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; vec3 gGlow = vec3(1.), gEmit = vec3(0.);\n' + COMMON_FRAG + NOISE_GLSL + CROWN_GLSL + BARK_VEIL)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + TILE_GLSL + '\nuniform vec3 uSkyColor, uSunColor; uniform float uNight; float gAo = 1., gThin = 0., gWrap = 0., gRamp = 0.; vec3 gGlow = vec3(1.), gEmit = vec3(0.);\n' + COMMON_FRAG + NOISE_GLSL + CROWN_GLSL + BARK_VEIL)
       .replace('#include <map_fragment>', /* glsl */`
         lodDiscard(); vec4 tx = layerTex(); float mode = vInfo.y; vec3 wn = normalize(inverseTransformDirection(normalize(vNormal), viewMatrix)); vec3 alb = tx.rgb*vCol.rgb; if (mod(vInfo.z, 16.) > 7.5 && (abs(mode-3.) < .1 || abs(mode-4.6) < .04)) alb = vCol.rgb*(.4+.6*max(tx.r, max(tx.g, tx.b))); gAo = vCol.a; vec3 bump = vec3(0.);
         if (mode > .5 && mode < 2.5) barkVeil();
@@ -145,19 +146,24 @@ function patch(m: THREE.Material, lod: number[], bend: number, depth: boolean, b
         if (abs(mode-4.) < .1) alb *= 1.-.35*uNight;
         if (mode > .5 && mode < 2.5) {
           float near = 1.-smoothstep(14.,30.,length(vViewPosition)), n1 = fnoise(vWp*2.3), n2 = fnoise(vWp*9.), hgt = texture(uLayers, vec3(vUv2, vInfo.x), 2.).g*1.4;
-          float mossy, pile = fnoise(vWp*vec3(46.,mode>1.5?46.:17.,46.))*.5+fnoise(vWp*90.+3.)*.3*near; vec3 mt = mode > 1.5 ? mix(triLayer(vWp*1.7, wn, 30.), triLayer(vWp.zxy*.61+.3, wn, 30.), .3+.4*n1) : mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.45;
+          vec3 gStone = vec3(0.); float mossy, pile = fnoise(vWp*vec3(46.,mode>1.5?46.:17.,46.))*.5+fnoise(vWp*90.+3.)*.3*near; vec3 mt = mode > 1.5 ? mix(triLayer(vWp*1.7, wn, 30.), triLayer(vWp.zxy*.61+.3, wn, 30.), .3+.4*n1) : mix(triLayer(vWp*3.9, wn, 30.), triLayer(vWp.zxy*1.05+.3, wn, 30.), .35); float fz = mt.g, edge = (fz-.28)*.45;
           if (mode < 1.5) { float turnN = fnoise(vWp*vec3(.8,.35,.8)+11.), calm = smoothstep(.45,.75,fnoise(vWp*vec3(1.3,.6,1.3)+3.)); vec2 uv2 = vUv2*vec2(.47,.31)+vec2(turnN*.5,.37); vec3 wide = texture(uLayers, vec3(uv2, vInfo.x)).rgb, mean = textureLod(uLayers, vec3(vUv2, vInfo.x), 7.).rgb;
             float two = smoothstep(.38,.62,turnN); vec3 bk = mix(tx.rgb, wide, two); hgt = mix(hgt, texture(uLayers, vec3(uv2, vInfo.x), 2.).g*1.8, two)*(1.-.5*calm); alb = mix(bk, mean, abs(vInfo.x-24.) < .5 ? .72+.2*calm : .2+.45*calm)*vCol.rgb; }
           if (mode < 1.5 && abs(vInfo.x-24.) < .5) { float rg = fnoise(vWp*vec3(6.,40.,6.)+n1*4.)*.55+fnoise(vWp*vec3(34.,8.,34.))*.45; rg = mix(rg, fnoise(vWp*vec3(24.,5.,24.)), smoothstep(.35,.65,n1)); alb *= mix(1., .82+.36*rg, (.4+.6*near)*(1.-.5*uNight)); hgt += rg*.9*(1.-.75*uNight); }
           if (mode > 1.5) { float n3 = fnoise(vWp*.9+7.), strata = fnoise(vec3(vWp.x*.7,vWp.y*4.,vWp.z*.7)); hgt = n2*.5+n1*.5+strata*.4+fnoise(vWp*26.)*.22*near;
-            vec3 st = triLayer(vWp*.42, wn, 31.); hgt = hgt*.35 + st.g*1.1; alb = vCol.rgb*mix(vec3(.5,.56,.72),vec3(1.2,1.12,.98),clamp(st.g*1.5-.35+n3*.25-n2*.12,0.,1.)); float li = smoothstep(.66,.74,fnoise(vWp*5.+31.))*smoothstep(.5,.7,n3); alb = mix(alb, vec3(.42,.45,.3), li*.55); 
-            mossy = smoothstep(.7,.9,wn.y*.86+(n1-.5)*1.15+(n2-.5)*.4+edge); }
+            // the same stone as the cliffs': one tile, one palette, light above and cool below
+            float Y = vWp.y+fnoise(vWp*.16)*2.6+vWp.x*.10-vWp.z*.06, by = clamp((vCol.a-.5)*2.,0.,1.); float d1; vec4 s1 = sWorn(vWp, wn, Y, 0., fnoise(vWp*.22+50.), fnoise(vWp*vec3(.42,.6,.42)+20.), near, d1); vec3 sn = normalize(wn-s1.xyz); gStone = s1.xyz;
+            alb = mix(mix(vec3(.093,.107,.223), vec3(.332,.323,.337), smoothstep(-.5,0.,sn.y)), vec3(.745,.672,.539), smoothstep(.12,.62,sn.y)); alb = mix(alb, vec3(.462,.332,.216), smoothstep(.42,.75,fnoise(vWp*.16+31.))*.45)*(1.+s1.w*.5)*(1.-.42*d1)*(.92+.16*smoothstep(.42,.48,fnoise(vWp*vec3(1.1,1.9,1.1)+60.)*.6+fnoise(vWp*vec3(4.1,6.,4.1))*.4))*mix(.62,.80,n3);
+            alb *= mix(vec3(.70,.74,.98), vec3(1.13,1.07,.96), smoothstep(-.25,.45,dot(sn,uSunDir))); alb *= mix(vec3(.46,.62,.42), vec3(1.), smoothstep(0.,.45,by+(n1-.5)*.3));
+            float li = smoothstep(.56,.64,fnoise(vWp*.42+90.)*.7+fnoise(vWp*2.7+11.)*.3+s1.w*.4); alb = mix(alb, vec3(.42,.45,.24), li*.35);
+            mossy = .85*smoothstep(.78,.98,wn.y*.86+(n1-.5)*1.15+(n2-.5)*.4+edge); }
           else { pile = fnoise(vWp*vec3(46.,17.,46.))*.5+fnoise(vWp*vec3(90.,38.,90.)+3.)*.3*near+fz*.35; float streak = fnoise(vWp*vec3(13.,3.6,13.)+n1*2.), tuft = mix(.5, fnoise(vWp*vec3(52.,34.,52.))*.6+fnoise(vWp*vec3(120.,80.,120.))*.4, near); mossy = smoothstep(.5-.05*uNight,.66+.06*uNight, (1.-vCol.a) + (n1-.5)*.3+(streak-.5)*.45+(tuft-.5)*mix(1.15,.35,uNight)+(pile-.5)*.3 + wn.y*.15); } alb *= mix(1., .6, smoothstep(.3,.6,mossy)*(1.-smoothstep(.6,.95,mossy)));
           if (mode < 1.5) { gAo = 1.; float k1 = abs(fnoise(vWp*vec3(7.,2.6,7.)+n1*2.)-.5)*2., k2 = abs(fnoise(vWp*vec3(19.,8.,19.)+n2)-.5)*2., crk = mix(.8, smoothstep(.02,.3,k1), .25+.75*near)*mix(1.,smoothstep(.0,.35,k2),.7*near); crk = mix(crk, .74, .55*smoothstep(.45,.75,fnoise(vWp*vec3(1.3,.6,1.3)+3.))); crk = mix(.72, crk, abs(vInfo.x-22.) < .5 || abs(vInfo.x-25.) < .5 ? 1. : .22); alb = mix(vec3(dot(alb,vec3(.35,.5,.15))), alb, .72)*mix(vec3(.72,.68,.74),vec3(1.62,1.56,1.46),crk)*(.85+.4*n1); hgt = hgt*.6+crk*.9; gEmit = alb*(uSkyColor*vec3(.42,.38,.36)+uSunColor*vec3(.09,.075,.05))*(1.-.93*uNight)*(1.-smoothstep(.3,.6,mossy)*.6) + alb*uNight*vec3(.05,.055,.095); }
           vec3 moss = mix(vec3(.045,.12,.055),vec3(.27,.38,.09), clamp(fz*.55+n1*.45+n2*.25+wn.y*.24-.1,0.,1.)); { float c = clamp(fnoise(vWp*3.1+5.)*.5+n2*.4+pile*.95+wn.y*.12-.56,0.,1.); moss = mix(mix(vec3(.012,.04,.022),vec3(.075,.135,.028),smoothstep(0.,.45,c)),vec3(.25,.32,.075),smoothstep(.4,1.,c)); }
           alb = mix(alb, moss, mossy); if (mode < 1.5) alb *= mix(.38,1.,smoothstep(-.05,.5,vOp.y+(n1-.5)*.2)); hgt = mix(hgt, mode < 1.5 ? pile*1.6+n2*1.1 : pile*1.2+n2*.9, mossy);
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), N0 = normalize(vNormal); vec3 r1 = cross(py,N0), r2 = cross(N0,px); float det = dot(px,r1);
           bump = -sign(det)*(dFdx(hgt)*r1+dFdy(hgt)*r2)*near*(mode>1.5?.034:.06)/max(abs(det),1e-9); bump *= min(1., mix(1.3, mode < 1.5 ? .42 : 1.3, uNight)/max(length(bump),1e-4));   // by night a crest that catches the moon alone is a white fleck
+          if (mode > 1.5) bump = bump*mossy-(viewMatrix*vec4(gStone,0.)).xyz*(1.-.8*mossy);
           if (mode < 1.5) bump *= (1.-.6*mossy)*(1.-.25*uNight);
           gThin = max(mossy*.25, .16); gWrap = mossy*.3; if (mode < 1.5) gRim = .35; }
         diffuseColor.rgb = alb;`)

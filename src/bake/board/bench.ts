@@ -6,6 +6,7 @@ import { Coals } from './oven.ts'
 import { Dressing, Glow } from './set.ts'
 import { lens } from '../../cafe/cup/lens.ts'
 export class Bench {
+  /** how far out from the middle the cloth and the knife have to stay */ clear = 1.6;
   s = new THREE.Scene(); cam = new THREE.PerspectiveCamera(26, 1, 0.1, 60); t = 0; at = new THREE.Vector2(0.8, 0.7); lean = 0; /** in the oven */ hot = false; /** finished: the paw goes away */ showing = false
   protected paw = new Paw(true, false, 7); protected k = 0; protected show = 0; protected pawY = 1.6; protected framed = false; protected u = { uBake: { value: 0 }, uT: { value: 0 } }
   protected oven: Coals; private key: THREE.DirectionalLight; private sky: THREE.HemisphereLight; private fire: THREE.PointLight[] = []
@@ -29,7 +30,7 @@ export class Bench {
     this.t += dt; this.u.uT.value = this.t; lens.fit(this.r, w, h); this.frame(w, h, dt)
     this.k += ((this.hot ? 1 : 0) - this.k) * (1 - Math.exp(-dt * 3)); const e = this.k, fl = 1 + 0.06 * Math.sin(this.t * 7) + 0.04 * Math.sin(this.t * 17); this.oven.set(e, this.t); this.key.intensity = 2.2 - 1.5 * e; this.sky.intensity = 0.5 - 0.22 * e; this.s.environmentIntensity = 0.9 - 0.45 * e; this.glow.set(this.sink, this.key, this.sky, this.s); for (const f of this.fire) f.intensity = 9 * e * fl
     this.show += ((this.hot || this.showing ? 0 : 1) - this.show) * (1 - Math.exp(-dt * 7)); const P = this.paw.group, away = 1 - this.show; P.visible = this.show > 0.03; this.pawY += (rest[0] + (rest[1] - rest[0]) * this.lean + away * 1.6 - this.pawY) * (1 - Math.exp(-dt * 18)); P.position.set(this.at.x + 0.05 + away, this.pawY, this.at.y + 0.36 + away * 2.2); P.rotation.set(0.26 - 0.1 * this.lean, 0.12 - this.at.x * 0.1, 0)
-    if (this.showing && !this.set.g.visible) this.set.lay(-0.05, 1.6); this.set.g.visible = this.showing
+    if (this.showing && !this.set.g.visible) this.set.lay(-0.05, this.clear); this.set.g.visible = this.showing
     if (!blind) lens.shoot(this.r, this.s, this.cam, look, 0.03, 0.06)
   }
 }

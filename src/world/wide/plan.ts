@@ -123,7 +123,7 @@ export const ROADS: readonly Road[] = [
   { id: 'salt-cliff', pts: [at('salt-light'), [231, 540], at('salt-arch'), [331, 524], [365, 500], at('salt-dunes')] },
   { id: 'salt-wreck', pts: [at('salt-dunes'), [399, 552], at('salt-wreck')] },
   { id: 'salt-shore', pts: [at('salt-way'), [48, 388], [12, 420], [-30, 432], at('salt-pans'), [-58, 496], at('salt-boats'), [-19, 564], at('salt-stair'), [54, 616], at('salt-mirror')] },
-  { id: 'salt-edge', pts: [[231, 540], [240, 562], [245, 584]] },
+  { id: 'salt-edge', pts: [[231, 540], [222, 552], [217, 565], [220, 576], [227.5, 580]] },
   { id: 'salt-red', pts: [[106, 412], [113, 430], at('salt-red'), [142, 443], [160, 455], [180, 447], at('salt-down'), [226, 434], [238, 452], [232, 486], [262, 520], at('salt-arch')] },
   { id: 'salt-pines', pts: [at('salt-dunes'), [396, 474], at('salt-pines')] },
   { id: 'salt-yacht', pts: [at('salt-wreck'), [402, 584], at('salt-yacht')] },
@@ -203,7 +203,7 @@ export function shoreZ(x: number) {
   const t = (x - shore[a][0]) / (shore[b][0] - shore[a][0] || 1); return shore[a][1] + (shore[b][1] - shore[a][1]) * t
 }
 /** The white cliffs: the line their face follows, land on the left as it runs. It turns the headland's corner, so the Tide Mirror looks at chalk too. Buttresses and coves are in the line itself. */
-const FACE = curve([[111, 504], [119, 540], [130, 574], [148, 596], [177, 602], [206, 588], [235, 592], [267, 606], [294, 600], [320, 584], [341, 576], [352, 556], [355, 536]], 1.5)
+const FACE = curve([[111, 504], [119, 540], [130, 574], [148, 596], [177, 602], [204, 590], [222, 594], [233, 586], [236, 570], [250, 562], [268, 568], [280, 590], [288, 611], [304, 604], [320, 584], [341, 576], [352, 556], [355, 536]], 1.5)
 export const CHALK: readonly V2[] = FACE.map(([x, z], i) => {
   const a = FACE[Math.max(0, i - 1)], b = FACE[Math.min(FACE.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, e = smooth(0, 14, i) * smooth(0, 14, FACE.length - 1 - i)
   const out = e * ((fbm(i * 0.055 + 3, 4.5, 2) - 0.5) * 11 + (noise(i * 0.21, 8.5) - 0.5) * 2.6); return [x - (b[1] - a[1]) / l * out, z + (b[0] - a[0]) / l * out]
@@ -222,8 +222,11 @@ export function chalkAt(x: number, z: number, out: [number, number] = [0, 0], re
 export function duneForm(x: number, z: number) { const v = ((x * 0.8 - z * 0.6) + 20 * fbm(x * 0.021, z * 0.021, 2)) / 31, f = v - Math.floor(v); return f < 0.74 ? Math.pow(f / 0.74, 1.5) : 1 - smooth(0.74, 0.99, f) }
 /** The slope with the chalk giant (giant.ts): its middle, and the way its drawing runs along the slope. Uphill lies to the left of that. tools/wide.mjs smooths it into one even face. */
 export const GIANT = { x: 122, z: 313, yaw: 0.842, low: 7.5, rise: 0.53 }
+/** Where the road over the downs has worn itself down between banks: x, z, half the length. */
+export const HOLLOWS: readonly (readonly [number, number, number])[] = [[168, 453, 19], [241, 470, 19]]
 /** Field walls on the downs. They stop of themselves at roads, sites and the cliff's edge. */
 export const WALLS: readonly (readonly V2[])[] = [
+  [[66, 362], [72, 372], [80, 383], [80, 398]],
   [[148, 364], [158, 366], [184, 378], [214, 380], [246, 388], [278, 402], [304, 424]],
   [[180, 407], [184, 430], [178, 452], [182, 478], [196, 502], [200, 528]],
   [[278, 402], [270, 428], [272, 458], [262, 484], [266, 512], [252, 530]],

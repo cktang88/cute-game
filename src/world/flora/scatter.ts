@@ -38,7 +38,9 @@ export class Scatter {
   /** trees taller than usual keep their detail longer, up to this factor (material.ts, impostor.ts) */ private stretch = 1
   /** height of one a unit in size */ private tall = 0.3; soft: boolean; private full: Float32Array | null = null; private bare: Uint8Array | null = null; private rest: Float32Array | null = null; private plain: Map<number, [number, number]> | null = null; private mid: readonly [number, number]; count: number
   private data: Float32Array; private cells: { x: number; y: number; z: number; r: number; o: number; n: number }[] = []
-  constructor(public name: string, scene: THREE.Scene, lods: Lod[], bag: Bag, opt: ScatterOpt, detail = 1) {
+  name: string
+  constructor(name: string, scene: THREE.Scene, lods: Lod[], bag: Bag, opt: ScatterOpt, detail = 1) {
+    this.name = name
     this.soft = opt.soft ?? false; this.mid = opt.mid ?? [0, 0]; this.count = opt.count ?? 0; this.radius = opt.radius; if (/^(oak|birch|pine|beech|willow|cherry|maple|elder)\d$|^treesfar$/.test(name)) this.stretch = 1.35; const N = bag.n; this.total = opt.room ?? N; const C = opt.cell ?? 16, map = new Map<number, number[]>()
     for (let i = 0; i < N; i++) { const k = Math.floor(bag.a[i * STRIDE] / C + 512) * 4096 + Math.floor(bag.a[i * STRIDE + 2] / C + 512); let l = map.get(k); if (!l) map.set(k, l = []); l.push(i) }
     this.data = new Float32Array(this.total * STRIDE); let o = 0
@@ -152,14 +154,19 @@ function flush(d: Draw) { if (!d.n) return; d.buf.clearUpdateRanges(); d.buf.add
 const stale = new Set<Scatter>()
 /** This one changed: gather it again at the next frame, even if the camera stands still. */
 export const touch = (s: Scatter) => { stale.add(s) }
-let lastZoom = 0
+// An aspect change exposes new trees even when vertical zoom is unchanged.
+const lens = new THREE.Matrix4()
 const F = new THREE.Frustum(), M = new THREE.Matrix4(), last = new THREE.Matrix4(), hooks: ((planes: THREE.Plane[], e: THREE.Vector3) => void)[] = []
 export const onCull = (f: (planes: THREE.Plane[], e: THREE.Vector3) => void) => { hooks.push(f) }
 /** Runs just before the scene is drawn with the main camera, and only when the view has really changed. */
 export function cullAll(cam: THREE.Camera) {
   const e = cam.matrixWorld.elements, l = last.elements; shared.uEye.value.setFromMatrixPosition(cam.matrixWorld)
   const moved = Math.abs(e[12] - l[12]) + Math.abs(e[13] - l[13]) + Math.abs(e[14] - l[14]), turned = e[8] * l[8] + e[9] * l[9] + e[10] * l[10]
-  const zoom = cam.projectionMatrix.elements[5]; if (moved < 0.7 && turned > 0.9997 && zoom === lastZoom) { if (stale.size) { for (const s of stale) s.cull(F.planes, shared.uEye.value); stale.clear() } return } stale.clear(); lastZoom = zoom
+  if (moved < 0.7 && turned > 0.9997 && lens.equals(cam.projectionMatrix)) {
+    if (stale.size) { for (const s of stale) s.cull(F.planes, shared.uEye.value); stale.clear() }
+    return
+  }
+  stale.clear(); lens.copy(cam.projectionMatrix)
   last.copy(cam.matrixWorld); F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), (cam as any).coordinateSystem, (cam as any).reversedDepth)
   // Side planes and near; distance is handled per level of detail.
   for (const s of all) s.cull(F.planes, shared.uEye.value); for (const h of hooks) h(F.planes, shared.uEye.value)

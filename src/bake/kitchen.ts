@@ -1,5 +1,6 @@
 /** At the range: choose what to bake, bake it by hand, take it with you. */
 import * as THREE from 'three'
+import { suits } from './board/salt.ts'
 import { openCounter } from '../cafe/counter.ts'
 import { tart } from '../cafe/tart/bake.ts'
 import { STEP } from '../cafe/tart/fruit.ts'
@@ -36,11 +37,15 @@ const most = (r: Recipe) => r.id === 'tart' ? 1 : r.fill?.kinds ?? 0
 /** Fruit in the bag that this can be filled with. */
 export const fruits = (c: Ctx, r: Recipe) => r.fill ? c.inventory.all().map(i => i.id).filter(id => filling(id) && (!r.fill!.only || r.fill!.only.includes(plain(id))) && (r.id !== 'tart' || plain(id) in STEP) && c.inventory.count(id) >= per(r, most(r))) : []
 const spend = (c: Ctx, r: Recipe, fills: string[]) => { for (const [k, n] of Object.entries(r.needs)) take(c, k, n * many(r)); for (const f of fills) c.inventory.remove(f, per(r, fills.length)) }
-function finish(c: Ctx, r: Recipe, fills: string[], tone: Tone, note = '', n = many(r)) {
+function finish(c: Ctx, r: Recipe, fills: string[], tone: Tone, note = '', n = many(r), pinch = false) {
   if (r.group === 'bread') did('baked') // Tilly's first bread is this one too
-  const id = encode(r.id, fills, tone), first = !B.made[r.id]; B.made[r.id] = (B.made[r.id] ?? 0) + r.makes * n; B.last[r.id] = { tone, fills: [...fills] }; c.inventory.add(id, r.makes * n); c.events.emit('craft', { id }); const name = c.items.get(id).name
+  if (pinch) pinch = c.inventory.remove('sea-salt', n); const id = encode(r.id, fills, tone, pinch), first = !B.made[r.id]; B.made[r.id] = (B.made[r.id] ?? 0) + r.makes * n; B.last[r.id] = { tone, fills: [...fills], ...pinch && { salt: true } }; c.inventory.add(id, r.makes * n); c.events.emit('craft', { id }); const name = c.items.get(id).name
   if (learn(r.id)) c.ui.toast('Nobody showed you that one. It is yours now.', { title: `You have invented ${name.toLowerCase()}`, icon: id, kind: 'good' }); else c.ui.toast(first ? `${name}. The first of its kind from this kitchen` : n > 1 ? `${name}, a tray of ${WORD[n]}` : note || name, { icon: c.items.icon(id), kind: 'good' })
 }
+/** The loaf looks as it was cut last, in the world and in its picture. */
+function keepCuts(c: Ctx, r: Recipe, cuts?: number[][]) { if (!cuts) return; B.cuts[r.id] = cuts; for (const i of c.inventory.all()) if (i.id.startsWith(`bk_${r.id}.`)) c.items.redraw(i.id); for (const t of ['p', 'g', 'd', 'ps', 'gs', 'ds']) c.items.redraw(`bk_${r.id}.${t}`) }
+/** Is there a pinch for each of the tray, and does it suit. */
+const salty = (c: Ctx, r: Recipe, n = 1) => suits(r.id) && c.inventory.count('sea-salt') >= n
 const titled = (r: Recipe) => cap(r.id === 'walnutbread' ? 'nut bread' : r.name)
 async function byHand<T>(title: string, c: Ctx, f: (k: ReturnType<typeof openCounter>) => Promise<T>) { if (busy) return null; busy = true; let out: T | null = null; await new Promise<void>(res => { const k = openCounter(c, title, res); void f(k).then(v => { out = v; k.close() }) }); busy = false; return out as T | null }
 /** Dough from the bag to under the cloth. Nothing is taken until it is covered. */
@@ -48,14 +53,14 @@ async function mix(c: Ctx, r: Recipe, fills: string[]) {
   const w = await byHand(titled(r), c, k => k.run(knead(r.id === 'walnutbread' && fills[0] ? filling(fills[0])!.word.toLowerCase() + 's' : ''))); if (w === null) return
   spend(c, r, fills); did('kneaded'); if (r.id === 'sourdough' && B.jar) B.jar.fed = now(c); B.doughs.push({ r: r.id, fills, at: now(c), work: w, ...many(r) > 1 && { n: many(r) } }); c.ui.toast('Under a cloth, by the range. An hour or two, or as long as you like: it waits for you', { icon: c.items.icon('flour') })
 }
-async function finishLoaf(c: Ctx, d: Dough) { const r = recipe(d.r)!, o = await byHand(titled(r), c, k => k.run(r.form === 'plait' ? plait() : r.form === 'flat' ? flat() : r.form === 'melon' || r.form === 'steamed' ? buns(d.fills) : loaf(!!d.fills.length, lookOf(d.r)))); if (!o || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); if (o.cuts) B.cuts[r.id] = o.cuts; finish(c, r, d.fills, o.tone, o.note, d.n ?? 1) }
+async function finishLoaf(c: Ctx, d: Dough) { const r = recipe(d.r)!, o = await byHand(titled(r), c, k => k.run(r.form === 'plait' ? plait(salty(c, r, d.n)) : r.form === 'flat' ? flat(salty(c, r, d.n)) : r.form === 'melon' || r.form === 'steamed' ? buns(d.fills) : loaf(!!d.fills.length, lookOf(d.r), salty(c, r, d.n)))); if (!o || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); keepCuts(c, r, o.cuts); finish(c, r, d.fills, o.tone, o.note, d.n ?? 1, o.salt) }
 /** Your paws know the way: nothing to do by hand, and it comes out as it did before. */
 function again(c: Ctx, r: Recipe) {
   const l = B.last[r.id]; if (!l || !enough(c, r)) return; const n = many(r); spend(c, r, l.fills); did('kneaded'); if (r.id === 'sourdough' && B.jar) B.jar.fed = now(c)
   if (r.prove) { B.doughs.push({ r: r.id, fills: [...l.fills], at: now(c), work: 1, ...n > 1 && { n } }); c.audio.play('set'); c.ui.toast('Kneaded, and under a cloth. Your paws did it while you thought of something else', { icon: c.items.icon('flour') }) } else { c.audio.play('ting', { volume: 0.7 }); finish(c, r, l.fills, l.tone, '', n) }
   c.save.write(); openKitchen(c)
 }
-function bakeAgain(c: Ctx, d: Dough) { const r = recipe(d.r)!, l = B.last[d.r]; if (!l || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); c.audio.play('ting', { volume: 0.7 }); finish(c, r, d.fills, l.tone, '', d.n ?? 1); c.save.write(); openKitchen(c) }
+function bakeAgain(c: Ctx, d: Dough) { const r = recipe(d.r)!, l = B.last[d.r]; if (!l || !B.doughs.includes(d)) return; B.doughs.splice(B.doughs.indexOf(d), 1); c.audio.play('ting', { volume: 0.7 }); finish(c, r, d.fills, l.tone, '', d.n ?? 1, l.salt && salty(c, r, d.n)); c.save.write(); openKitchen(c) }
 /** How many, and the same again. */
 function trayRow(c: Ctx, r: Recipe, asleep: boolean) {
   const row = el('div', 'row'), l = B.last[r.id]; for (const n of [1, 2, 3]) { const b = btn(String(n), () => { tray[r.id] = n; openKitchen(c) }, many(r) === n ? 'btn main' : 'btn'); b.dataset.tray = r.id + n; b.setAttribute('aria-pressed', String(many(r) === n)); b.setAttribute('aria-label', `${cap(WORD[n])} at once`); row.append(b) }
@@ -65,7 +70,7 @@ async function makeTart(c: Ctx, r: Recipe, fills: string[]) { const o = await by
 async function makePie(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Pie', c, k => k.run(pie(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 async function makeJam(c: Ctx, r: Recipe, fills: string[]) { const o = await byHand('Jam', c, k => k.run(jam(fills))); if (!o) return; spend(c, r, fills); finish(c, r, fills, o.tone, o.note) }
 /** No yeast, no waiting: mixed, shaped and baked in one go. */
-async function makeQuick(c: Ctx, r: Recipe) { const o = await byHand(titled(r), c, k => k.run(loaf(false, lookOf(r.id)))); if (!o) return; if (o.cuts) B.cuts[r.id] = o.cuts; spend(c, r, []); did('kneaded'); finish(c, r, [], o.tone, o.note) }
+async function makeQuick(c: Ctx, r: Recipe) { const o = await byHand(titled(r), c, k => k.run(loaf(false, lookOf(r.id)))); if (!o) return; keepCuts(c, r, o.cuts); spend(c, r, []); did('kneaded'); finish(c, r, [], o.tone, o.note) }
 const start = (c: Ctx, r: Recipe, fills: string[]) => { c.ui.close('bake'); void (r.prove ? mix : r.form === 'jar' ? makeJam : r.form === 'pie' ? makePie : r.group === 'bread' ? makeQuick : makeTart)(c, r, fills) }
 const CAN = ['country', 'tart', 'pie', 'walnutbread', 'sourdough', 'soda', 'milk', 'baguette', 'oatloaf', 'brioche', 'seeded', 'focaccia', 'rye', 'plait', 'sweetbun', 'steamed', 'flat', 'jam']
 /** Where to go for what is missing. */
@@ -112,9 +117,9 @@ export function openKitchen(c: Ctx) {
   }
   if (!B.jar && !flour(c)) root.append(jarCard(c)); const also = alsoHere(c); if (also.childElementCount) root.append(also); root.append(...locked)
   /* drawn again after a press: the same place on the page, and the paw on the same button. The page before it is still fading out, so it is asked first and by name */
-  const old = c.ui.openPanel === 'bake' ? page : null, place = old?.closest('.panel-body')?.scrollTop ?? 0, key = (e: Element | null) => e instanceof HTMLElement ? e.dataset.tray ?? `${e.closest('.card')?.querySelector('.h2')?.textContent}|${e.textContent}` : '', had = old?.contains(document.activeElement) ? document.activeElement as HTMLElement : null, was = key(had), nth = old && had ? focusables(old).indexOf(had) : -1
+  const old = c.ui.openPanel === 'bake' ? page : null, place = old?.scrollTop || old?.closest('.panel-body')?.scrollTop || 0, key = (e: Element | null) => e instanceof HTMLElement ? e.dataset.tray ?? `${e.closest('.card')?.querySelector('.h2')?.textContent}|${e.textContent}` : '', had = old?.contains(document.activeElement) ? document.activeElement as HTMLElement : null, was = key(had), nth = old && had ? focusables(old).indexOf(had) : -1
   c.ui.open({ id: 'bake', title: 'Baking', element: root, width: 'narrow', side: 'right' }); page = root
-  if (old) { root.closest('.panel-body')!.scrollTop = place; if (had) { const l = focusables(root); (l.find(b => key(b) === was) ?? l[Math.min(nth, l.length - 1)])?.focus({ preventScroll: true }) } }
+  if (old) { root.scrollTop = root.closest('.panel-body')!.scrollTop = place; if (had) { const l = focusables(root); (l.find(b => key(b) === was) ?? l[Math.min(nth, l.length - 1)])?.focus({ preventScroll: true }) } }
 }
 /** The range always says "Bake something": a stove that says nothing is a stove with nothing in it (a blind player gave up here). What is missing is on the page. */
 export function kitchenTick(c: Ctx) {

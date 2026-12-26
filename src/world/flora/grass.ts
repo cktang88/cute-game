@@ -139,6 +139,9 @@ vec3 gN; vec4 bladePos(){
   vG = mix(vG, aRnd.z<.4 ? vec3(.62,.6,.55) : aRnd.z<.75 ? vec3(.36,.27,.62) : vec3(.68,.5,.1), fl*t*.85);
   vG = mix(vG, vG*vec3(1.6,1.42,1.5)+vec3(.05,.055,.03), smoothstep(.06,.4,max(length(tr.xy),tr.z*.8))*(.25+.75*t));   // flattened blades show their paler backs
   { vec3 even = gc*mix(vec3(.8,.84,.8), vec3(.98,1.02,.94), t); vG = mix(vG, even, uNight*mix(.88,.94,hush)); }
+  #ifdef WIDE
+  if (away) vG = mix(vG, dot(vG, vec3(.3,.6,.1))*vec3(.98,1.08,.6), .42*(1.-uNight))*mix(.86, 1., uNight);   // open downs in full sun: salt-bleached, not neon
+  #endif
   vG *= 1. + gust*t*.95*(1.-m.a)*(1.-.6*uNight);                                              // gusts silver the meadow as they roll over
   vB = vec4(t, mix(max(mix(.35,1.,t),max(foot*.72,uSward*.86)),1.,far*.8), mix(.95,.35,far), side); vGn = gn; return vec4(p,1.); }`
 export function createGrass(ctx: Ctx, scene: THREE.Scene) {

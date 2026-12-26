@@ -222,14 +222,14 @@ The second cup is yours from then on. The page: *Thursday. Asked. No answer. Per
 ### Four threads and the downs
 *The main one is above. These are the other three, and the open grass behind them. Each can be begun at any step; what is said first then is only the line of that step. None of them is asked for by anybody. Texts on the screen are at most 34 letters.*
 
-**What joins them.** On the last evening before the flood four ordinary things were put down for one night: a boat on the flats, to wait for the tide; a white stone on the beach, to be washed; seven sheep, lent; an answer on a table, to be posted on Friday. The tide did not come, nor the summer, nor the post. Nobody dropped anything. They are all still waiting, very tidily, and each of them has somebody at home who has been embarrassed about it for seven years.
+**What joins them.** On the last evening before the flood four ordinary things were put down for one night: a boat on the flats, to wait for the tide; a black flint by a forepaw, for one night; seven sheep, lent; an answer on a table, to be posted on Friday. The tide did not come, nor the summer, nor the post. Nobody dropped anything. They are all still waiting, very tidily, and each of them has somebody at home who has been embarrassed about it for seven years.
 
 #### The downs: `hare`, "Something white in the grass"
 **Seen first:** a long green slope with chalk showing through it in seven places that seem to have nothing to do with one another, and in every one of them a sheep. At the foot of it a wooden scraper, a bucket and a folded cloth, set down side by side, with grass grown through the bucket.
 
 **What it is.** A hare, 56 m long, going flat out for the sea. It has to be scoured, and that is done by everybody on the first day of summer. It has not been the first day of summer. So nobody has forgotten it, nobody has been idle, and nobody has liked to mention it.
 
-**The eye** is taken out the evening before: *you do not scrub a thing that is looking at you.* It is left with Pell, who puts it on the beach, so that the morning tide may wash it and bring it up. "I gave it to the sea on a Thursday. The sea has not been back."
+**The eye** is rolled out the evening before: *you do not scrub a thing that is looking at you.* It is a black flint as high as your knee, put down by the forepaw for one night, on a Thursday.
 
 **The sheep** are lent by the valley for that one night, to take the long grass off first. They are Pell's guests. Pell goes out at seven each evening and calls them in, and gives them the two replies. "Would you like to come in, or would you rather not? They have always chosen the second." Each has kept its own piece of the hare short, out of habit, and that is why there is anything left to find.
 
@@ -245,12 +245,15 @@ The second cup is yours from then on. The page: *Thursday. Asked. No answer. Per
 
 Pell named them after the replies. "One likes to hear them, now and then."
 
+**`flock`, "Seven who would rather not"** (built, `src/shop/flock.ts`). Any three are carried to the fold at (222, 420) over one's head, light as a question, and each has a word about it; or a handful of sea salt is laid on the flat stone there. Then *Be at the fold at seven*. Pell comes, and draws breath: "Would you like to come" and they walk in past, all of them, After You last. "They said *yes*. I had not got to the question." From then on they are on the hare by day, to keep it short, and in the fold by night. At home Bettony, who has left the yard gate open for seven years, shuts it; Sable closes the form. *Returned: no. In: yes.*
+
 | # | On the screen | What happens | Done when |
 |---|---|---|---|
-| 1 | Pull the turf off the chalk | Grass comes away in long rolls, white below. Do any piece; from the knoll across the dip one sees how much of it is what. | seven pieces white |
-| 2 | Find a round white stone | On the beach there are a great many stones, and one very white, very round one that somebody has set upright on a cloth. (Any round white one will do. "Is that the one?" says Pell. "You may say yes, or you may say that it is a stone.") | stone in the bag |
-| 3 | Put the eye in | Yes has to be got out first. Saying its name is enough. | the eye is in |
-| 4 | Go where the hare is looking | The view turns along its nose, over the dunes, to a boat standing on the flats. That is the first step of *Low water*. | at the boat |
+| 1 | Take the turf off, and see what it is | With the turf plough that stands at its hind foot: grass comes away in long rolls and goes down the hill, white below. (Activities, `src/play/hare.ts`, lead `hare`.) | six parts white |
+| 2 | Roll the flint up to the eye | It lies by the forepaw, under where the turf was. A held picture of the whole of it, from the road. | the eye is in |
+| 3 | Tell Pell that it can see | Lead `opinions`, "Eleven opinions" (`src/shop/hare.ts`). The paper: *Hare. Going to look for the sea.* And: follow its nose, over the dunes. That opens *Low water*. | Pell told |
+
+*There was a white stone on the beach in the first build. It was an errand of 250 m between two good things, and is gone.*
 
 **What animal it is.** Nobody at home agrees, and each of them is a little right. Before it is finished they say it as a fact; afterwards every one of them has been proved correct.
 
@@ -273,32 +276,36 @@ Pell named them after the replies. "One likes to hear them, now and then."
 **For good:** the hare can be seen white from the lighthouse and from the top road. It takes the light once in every turn. On the first day of summer, when there is one, everybody comes with a scraper, and the argument is opened again.
 
 #### `lowwater`, "The boat that waited"
-**Seen first:** a small stout boat, upright on dry sand, a long way from any water, on an anchor, with her lamp trimmed and a plank down. Nothing is broken. On the lighthouse door the tide table, in one neat hand, a line for every day of seven years, and each line the same: *Low.* "I have kept it up to date," says Pell. "It has not been difficult." At the Salt Pans a pump with a square axle, and no wheel on it.
+*Settled with what explore has built (`src/explore/places/lowwater.ts`): she lies there holed, and the Steward has the wheel.*
+**Seen first:** a wooden boat, a third in the sand, with a teal stripe and a hole in her side, a long way from any water. The bell is polished. On the lighthouse door the tide table: low water at nine, two bells; struck through by Pell, and under it *Low. Low. Low. For seven years now.* At the Salt Pans a pump with a square axle, and no wheel on it.
 
-**What is true.** On the map she is the Wreck, because that is what the map was told. She is *Presently*, Marlow's salt boat. He set her down at low water, as he always did, told her that he would be back with the tide, and walked home for his supper. **He believes** that he left her in the lurch. He has not been down to look. He says that there is a new boat, and that it is some planks.
+**What is true.** On the map she is the Wreck, because that is what the map was told. Nobody wrecked her. She is *Presently*, Marlow's salt boat. He set her down at low water, as he always did, told her that he would be back with the tide, and walked home for his supper. No tide came, and seven dry summers opened her boards. **He believes** that he left her in the lurch, and that she fell to pieces of it. He has not been down to look. He says that it is some planks.
 
-| # | On the screen | Where, and what happens | Done when |
+**Who has kept faith:** the Steward, a crab with the ship's lamp on its back, who *wakes at low water, by the bell*. It has been low water for seven years. It has hardly slept.
+
+| # | On the screen | What happens | `found` |
 |---|---|---|---|
-| 1 | Walk out to the boat on the sand | `salt-wreck`. Any time before the sea is back; afterwards the table on the door is right, and gives the hours. Ring her bell: far off on the downs seven sheep lift their heads. | on her deck |
-| 2 | Take the wheel off the boat | Four turns of a nut. On the boss: *Presently*. | wheel carried |
-| 3 | Fit the wheel to the salt pump | `salt-pans`. It goes on as if it had been made for it. It was: they shared it, boat days and pump days. | wheel on the axle |
-| 4 | Pump the salt pans full | From the one deep pool that the sea left behind. Three pans, one after another, each a different colour of sky. | three pans full |
-| 5 | Rake the salt in the morning | White crust, a long rake, a heap. The panes of the pan house are salt too, and have cleared overnight: the sun comes through them violet and rose. | salt in the bag |
+| 1 | Read the tide table on the door | At the lighthouse. Low water is two bells. | `lw-table` |
+| 2 | Walk out to the boat on the sand | *Presently* on her stern. A brass plate: *Steward. Wakes at low water, by the bell.* | `lw-wreck` |
+| 3 | Ring two bells for low water | The cabin opens. The Steward looks at you, looks at the sea, and rolls out the wheel. | `lw-steward`, `lw-wheel` |
+| 4 | Fit the wheel to the salt pump | It goes on as if it had been made for it. It was: boat days and pump days. | `lw-set` |
+| 5 | Fill the three salt pans | One after another, green, gold, peach, rose. | `lw-pans` |
+| 6 | Rake up the salt | The panes of the salt house are salt too, and light up. | `lw-salt` |
 
-Whoever comes to the pump first sees a square axle, and the step says *Find a wheel for the salt pump*, with the mark on the boat. Whoever has the wheel already is sent straight to the pump.
+Whoever comes to the pump first is sent to the boat (*Find a wheel for the salt pump*). The hare's nose leads to the boat too (`lw-hint`).
 
-**What it is for,** and nobody asks for any of it:
-- **The sheep.** Presently used to bring them a block every Saturday. They have been looking at her for seven years, because that is where the salt comes from. Put a block in the fold (*Put salt in the sheepfold*), and at seven Pell comes out, and draws breath to ask, and they walk in past, all of them, in order, After You last. Pell holds the gate a good while after it is needed. "They said yes. I had not got to the question."
+**What the salt is for,** and nobody asks for any of it:
+- **The sheep.** Presently used to bring them a block every Saturday. Put salt in the fold, and at seven Pell comes out, and draws breath to ask, and they walk in past, all of them, After You last. "They said yes. I had not got to the question."
 - **The bread.** Tilly: "There is no salt in it. There has not been, for seven years. I thought that it was my hands." With it: "That is bread." Bettony, of the same bread: "I'd been telling everybody it was the oven, pet. I bought a new *oven*."
-- **Marlow,** when you have been aboard. "Presently. That's her name. She's not a wreck. She's waiting on the tide." / "I said I'd be back. Then there wasn't one. Didn't know how to put it to her." *She has kept her lamp trimmed.* "Has she." / "... I'll take a cloth down. Sunday."
+- **Marlow,** when you have been aboard. "Presently. That's her name. She's not a wreck. She was waiting on the tide." / "Said I'd be back. Then there wasn't one. Didn't know how to put it to her." *There is still somebody aboard, with a lamp.* "Is there." / "... I'll take a cloth down. Sunday."
 - **Pell,** of Marlow, never by name: "He said, *Presently.* I took it for a time of day."
 
-**For good:** when the Tide Mirror wakes, she floats, twice a day, still on her anchor. Marlow: "She's up. Been up without me. Twice a day, regular." On Sundays he sits in her. He does not go anywhere. Salt can be raked again every third morning.
+**For good:** when the Tide Mirror wakes, the water comes back round her twice a day. Marlow, who knows about wood: "Boards take up, once they're wet. Hole's a hole. Rest of her's closing. Give it time." On Sundays he sits in her. He does not go anywhere.
 
 #### `floats`, "A row of lamps, by size"
 **Seen first:** after dark, along the edge of the flats, a row of small lights in perfect order from the dimmest to the brightest, and, when you come near, all of them moving up by one.
 
-**What is true.** Lantern crabs can carry any light and want only to know where it goes in the row. Marlow had six green glass floats on his net. The net stayed on the boat; the floats went off with the last of the ebb. **He believes** that the sea had had enough of him: "Lent it six floats. Didn't bring them back. Took the hint." The crabs found them, took them for lamps that had gone out, and have kept them in the warm, by the brightest thing they know, in case it helps.
+**What is true.** Lantern crabs can carry any light and want only to know where it goes in the row. Marlow had six green glass floats on his net. The net stayed on Presently; the floats went off with the last of the ebb. **He believes** that the sea had had enough of him: "Lent it six floats. Didn't bring them back. Took the hint." The crabs found them, took them for lamps that had gone out, and have kept them in the warm, by the brightest thing they know, in case it helps.
 
 | # | On the screen | What happens | Done when |
 |---|---|---|---|
@@ -311,17 +318,17 @@ Whoever comes to the pump first sees a square axle, and the step says *Find a wh
 **For good:** six green lights on Marlow's jetty after dark, in order of size, whatever he does about it. "I put them back how I like them. In the morning they're in order." One small crab has moved.
 **The one who knew:** Pell saw them go by, and wrote it down: "Five lamps, green, going out. I wished them a good evening."
 
-#### Outward: `cottage`, "Eleven minutes to the sea"
-**Seen first:** a bottle upright in the dunes, up to its neck. In it half a map, torn down the middle, with no distances on it, only minutes: *11. 9 if you run.*
+#### Outward: `cottage`, "Half a map, in minutes"
+**Built:** `src/shop/cottage.ts`. **Seen first:** a green bottle upright in the sand, on the way from the dunes to the boat (400, 527). In it the lower half of a map, torn across, with a house, a red door, and no distances on it, only minutes: *8. 4 if you run.*
 
-**What is true.** It is Dorrit's, from when she was nineteen. She drew the way to a house she had not seen, tore it in two, kept one half so that she would have to go, and gave the river the other, "so that one of us would get there". **She believes** that it is embarrassing. The letter that she wrote to that house came back with the address on it (her own story, step 4). What she has never heard is that Pell also wrote an answer, took great care over it, and had it ready on a Thursday.
+**What is true.** It is Dorrit's, from when she was nineteen. She drew the way to a house that she had not seen, guessed the minutes, tore it in two, kept one half and gave the river the other, "so that one of us would get there". Her letter to that house reached Pell on a Thursday. Pell painted the door, wrote an answer, and, because she had never been there and "had better be right", walked the road at ten in the morning and put down a stone wherever her minutes were up. A minute of the valley is a second of ours, so the numbers are true for the player too: walked, and run. **She believes** that it is embarrassing.
 
 | # | On the screen | What happens | Done when |
 |---|---|---|---|
-| 1 | Open the bottle in the dunes | Half a map, in a hand that you know from every envelope. | half map in the bag |
+| 1 | Open the bottle in the dunes | Half a map, in a hand that you know from every envelope. | half map |
 | 2 | Show Dorrit the half map | *If her drawer has been told:* "Oh, you *didn't*. It got there? ... It got there." *If not:* "Where did you get that? It's nothing. It's a drawing. I've got the other half of it somewhere, I don't know why, here." | whole map |
-| 3 | Follow the minutes to the sea | Six marks by the road, each a true number of minutes from the last. If you run, they are the second number. | at the door |
-| 4 | Read what is on the table | The cottage by the lighthouse. The door is red. The window is open, because it is Friday, or shut, because it is not. One envelope. | letter in the bag |
+| 3 | Follow the minutes to the sea | Five white stones by the lighthouse road, from the crossing. At each you are told how long you took: walked, run, or "it does not say what you stopped for". | five stones, or the envelope |
+| 4 | Look in at the cottage window | The window sticks a little, and then it does not. One envelope. | envelope with you |
 | 5 | Take the answer to Dorrit | She reads the envelope. She does not read letters. Then she does. | |
 
 > *To Miss Dorrit, who is going to live here. Yours was received. The room is free. You hoped for a red door; it was green, and it seemed a small thing to ask. The window sticks a little, and then it does not. I air it on Fridays. Please reply, or come. Either will be received. Pell.*

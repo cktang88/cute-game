@@ -63,8 +63,10 @@ export class Hud {
     const k = o.kind ?? 'info', key = (o.title ?? '') + msg, same = [...this.toasts.children].find(c => c.getAttribute('data-m') === key && !c.classList.contains('out')); if (same) return
     const icon = o.icon && this.ctx.items.has(o.icon) ? this.ctx.items.icon(o.icon) : o.icon ?? { item: 'bag', info: 'leaf', good: 'check', warn: 'warn' }[k]
     const t = el('div', 'toast ' + k + (o.title ? ' learnt' : ''), `<i>${iconHtml(icon)}</i><span>${o.title ? `<b>${esc(o.title)}</b>` : ''}${esc(msg).replace(/\*([^*]+)\*/g, '<em>$1</em>')}</span>`); t.dataset.m = key; this.toasts.append(t); while (this.toasts.children.length > 4) this.toasts.firstChild!.remove()
-    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300) }, (o.title ? 5600 : 2600) + msg.length * 45)
+    this.said.set(t, ((o.title ? 5600 : 2600) + msg.length * 45) / 1000)
   }
+  /** How long each notice still stays, in the game's own time: on a slow machine nobody misses one. */
+  private said = new Map<HTMLElement, number>()
   /** A place sign is up or about to be: an arriving letter waits for it, and it for the letter. */
   get signing() { return !!this.bannerEl || this.banners.length > 0 }
   banner(title: string, sub?: string) { this.banners.push([title, sub]) }
@@ -119,9 +121,16 @@ export class Hud {
     return this.edge
   }
   private inWay: DOMRect[] = []; private look = 0
+  private gave: Element[] = []
+  /** The prompt wins: it steps aside where it can, and whatever card or notice touches it all the same is gone until it no longer does. */
+  private yields(on: boolean) {
+    const cards = on ? [this.bannerEl, this.hint.classList.contains('on') ? this.hint : null, ...this.toasts.children, ...this.ticker.children, ...this.ctx.ui.root.querySelectorAll(':scope > .arrival.on, :scope > .deck.on, :scope > .shall.on')].filter((e): e is Element => !!e) : []
+    const p = cards.length ? [...this.prompt.children].map(e => e.getBoundingClientRect()).filter(r => r.width) : [], now = cards.filter(e => { const r = e.getBoundingClientRect(); return p.some(q => r.left < q.right + 4 && r.right > q.left - 4 && r.top < q.bottom + 4 && r.bottom > q.top - 4) })
+    for (const e of this.gave) if (!now.includes(e)) e.classList.remove('yield'); for (const e of now) e.classList.add('yield'); this.gave = now
+  }
   /** Everything on screen just now that a prompt must keep clear of: notices, cards, the bar, the corner map, whatever other parts of the game put there, and the thumb's buttons. */
   private lying() {
-    const W = innerWidth, H = innerHeight, seen = (e: Element) => { if (e.classList.contains('out')) return false; const r = e.getBoundingClientRect(); return r.width > 12 && r.height > 8 && !(r.width > W * 0.92 && r.height > H * 0.5) && +getComputedStyle(e).opacity > 0.15 }
+    const W = innerWidth, H = innerHeight, seen = (e: Element) => { if (e.classList.contains('out')) return false; if (e.classList.contains('yield')) return true; const r = e.getBoundingClientRect(); return r.width > 12 && r.height > 8 && !(r.width > W * 0.92 && r.height > H * 0.5) && +getComputedStyle(e).opacity > 0.15 }
     const own = [...this.ctx.ui.root.children].filter(e => e !== this.prompt && e !== this.toasts && e !== this.ticker && !e.matches('.stage, .panel, .dlg, .title, .homeward:not(.on)'))
     return [...own, ...this.toasts.children, ...this.ticker.children, ...(this.bannerEl ? [this.bannerEl] : []), ...document.querySelectorAll('.tc-b')].filter(seen)
   }
@@ -147,6 +156,7 @@ export class Hud {
     const v0 = c.player.velocity, moving = Math.hypot(v0.x, v0.z) > 1; if (!moving) this.wake(1.2); this.quiet -= dt
     const root = document.documentElement; root.classList.toggle('exploring', this.quiet < 0 && !touch)
     let spare = this.rows.size - (innerHeight / zoom < 620 ? 3 : 5); for (const r of this.rows.values()) if (spare-- > 0) r.t = 0 // the oldest make room
+    for (const [t, left] of this.said) if (left - dt > 0) this.said.set(t, left - dt); else { this.said.delete(t); t.classList.add('out'); setTimeout(() => t.remove(), 300) }
     for (const [k, r] of this.rows) if ((r.t -= dt) < 0) { this.rows.delete(k); r.e.classList.add('out'); setTimeout(() => r.e.remove(), 300) }
     this.hints(dt); if (this.hint.classList.contains('on')) this.clearHint()
     if (this.bannerEl && (this.bannerAge += dt) > (settings.reducedMotion ? 1.2 : 1.9)) this.bannerEl.classList.add('kept') // seen: now it gets out of the view's way
@@ -172,7 +182,7 @@ export class Hud {
       // let go too soon: the word Hold speaks up
       if (cur!.hold && this.held > 0 && this.held < 0.9 && !interaction.progress) this.soon = 1.8; this.held = interaction.progress; this.soon -= dt; this.prompt.classList.toggle('longer', !!cur!.hold && this.soon > 0)
     }
-    this.prompt.classList.toggle('on', on)
+    this.prompt.classList.toggle('on', on); this.yields(on)
   }
 }
 const w = new THREE.Vector3()

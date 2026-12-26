@@ -1,0 +1,24 @@
+/** The downland flock where it lives: seven habits, bell, umbrella, and all of them walked home into the fold by its one opening. node tools/downs.mjs */
+import { open } from './lib.mjs'
+const g = await open({ w: 320, h: 180, q: 'low', params: '&wide=all' })
+const out = await g.page.evaluate(async () => {
+  const G = __game, c = G.ctx, P = c.player, out = [], say = (ok, t) => out.push((ok ? 'ok   ' : 'FAIL ') + t), H = 1 / 30; c.renderer.render = () => {}; globalThis.requestAnimationFrame = () => 0; c.clock.hour = 11
+  const { createSheep } = await import('/src/critters/creatures/index.ts'), W = c.spaces.world, X = 258, Z = 418, fold = { x: 222, z: 420, r: 5.5 }; P.teleport(X, Z + 12, 0); G.step(1)
+  const f = createSheep(c, { x: X, z: Z, r: 11, count: 7, fold, breed: 'down' }), F = f.flock; let jump = 0, near = 9, inWall = 0; const old = F.map(s => [s.x, s.z]), cols = [...W.colliders].filter(k => Math.hypot(k.x - 240, k.z - 418) < 60)
+  const hits = (x, z) => cols.some(k => { if (k.y1 !== undefined && k.y1 < W.groundAt(x, z) + .25) return false; if (k.kind === 'circle') return Math.hypot(x - k.x, z - k.z) < k.r + .1; const a = k.yaw ?? 0, q = Math.cos(a), w = Math.sin(a), X = x - k.x, Z = z - k.z; return Math.abs(X * q - Z * w) < k.hx + .1 && Math.abs(X * w + Z * q) < k.hz + .1 })
+  const at = (x, z, vx = 0, vz = 0) => { P.position.set(x, W.groundAt(x, z), z); P.velocity.set(vx, 0, vz) }, run = (t, each) => { for (let i = 0; i < t; i += H) { each?.(); F.forEach((s, i) => { old[i] = [s.x, s.z] }); f.update(H); F.forEach((s, i) => { jump = Math.max(jump, Math.hypot(s.x - old[i][0], s.z - old[i][1])); if (hits(s.x, s.z)) inWall++; for (const q of F) if (q !== s) near = Math.min(near, Math.hypot(q.x - s.x, q.z - s.z)) }) } }, D = s => Math.hypot(P.position.x - s.x, P.position.z - s.z), away = s => Math.cos(Math.atan2(P.position.x - s.x, P.position.z - s.z) - s.yaw)
+  at(X, Z + 60); run(40); say(F.every(s => Math.hypot(s.x - X, s.z - Z) < 16), 'left alone they graze and stay'); say(F[6].lie > .9, 'Yes is asleep')
+  at(F[0].x + 3, F[0].z); run(4); say(away(F[0]) < -.6, 'Not Today shows its back'); at(F[0].x - 3, F[0].z); run(5); say(away(F[0]) < -.6, 'and again from the other side')
+  { const s = F[1]; let far = 0, stop = 0; at(s.x, s.z + 3); const z0 = s.z; run(12, () => { at(P.position.x, P.position.z + H * 1.3, 0, 1.3); if (s.tilt) stop = 1; far = Math.max(far, s.z - z0) }); say(stop && far > 1.5, `Perhaps comes along for ${far.toFixed(1)} m and thinks`) }
+  { const s = F[4]; at(s.x + 5, s.z); run(9); say(D(s) < 1.3, `Pardon comes close: ${D(s).toFixed(1)} m`) }
+  { const s = F[6]; at(s.x + 1.2, s.z); const x = s.x, z = s.z; run(3); say(Math.hypot(s.x - x, s.z - z) > 1.5, 'Yes wakes and runs') }
+  // the bell
+  at(X, Z + 9); const bx = X, bz = Z + 9; run(1); const d0 = F.map(s => Math.hypot(s.x - bx, s.z - bz)); f.ring(bx, bz); run(6); say(F[3].lie > .8, 'In a Minute lies down when called'); say(F[4].told === 1, 'Pardon has not quite heard'); f.ring(bx, bz); run(7.5); const d1 = F.map(s => Math.hypot(s.x - bx, s.z - bz))
+  say([0, 1, 5].every(i => d1[i] < 5), `the bell brings them: ${d1.map(v => v.toFixed(1))}`); say(d1[6] > Math.min(d0[6], 9) && d1[6] < 20, `but not Yes, who keeps away and in sight: ${d1[6].toFixed(1)} m`); at(X, Z + 60); run(16); say(F[3].lie < .2, 'In a Minute is up again when you have gone')
+  // home, one after another, with the umbrella from behind
+  let t = 0, homes = 0; c.events.on('sheep-home', () => homes++); f.brolly = true; const gate = [230.5, 418.4], mid = [222, 420]; const slow = []
+  for (const [i, s] of F.entries()) { let k = 0; for (; k < 90 * 30 && !s.home; k++) { const to = Math.hypot(s.x - gate[0], s.z - gate[1]) < 1.6 || s.x < 229.5 && Math.hypot(s.x - 222, s.z - 420) < 8 ? mid : gate, dx = to[0] - s.x, dz = to[1] - s.z, d = Math.hypot(dx, dz) || 1; at(s.x - dx / d * 2.4, s.z - dz / d * 2.4); P.yaw = Math.atan2(dx, dz); run(H) } t += k / 30; if (!s.home) slow.push(`${i} at ${s.x.toFixed(1)},${s.z.toFixed(1)}`) }
+  say(F.every(s => s.home), `all seven home with the umbrella in ${t.toFixed(0)} s ${slow}`); say(homes === 7, `said ${homes} times`); f.brolly = false; at(X, Z); run(25); say(F.every(s => Math.hypot(s.x - fold.x, s.z - fold.z) < fold.r + 1), 'and they stay')
+  say(inWall === 0, `never in a wall (${inWall})`); say(jump < .15, `no leaps: ${jump.toFixed(2)} m`); say(near > .35, `nearest to each other ${near.toFixed(2)} m`)
+  const u = performance.now(); for (let i = 0; i < 600; i++) f.update(1 / 60); out.push(`     ${((performance.now() - u) / 600).toFixed(3)} ms a frame`); f.dispose(); return out })
+console.log(out.join('\n')); const e = g.logs.filter(l => /^(error|pageerror)/.test(l)).slice(0, 2); if (e.length) console.log(e.join('\n').slice(0, 600)); await g.close(); process.exit(out.some(s => s.startsWith('FAIL')) || e.length ? 1 : 0)

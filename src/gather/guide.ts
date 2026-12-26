@@ -28,9 +28,9 @@ export function guideSetup(c: Ctx, plots: readonly Bed[], mine: (b: number) => b
     return [
       { text: 'Go through the rose arch', done: done || has('been') || has('pulled') || planted, at: GATE },
       { text: 'Pull a carrot. It is its own seed', done: slept || has('pulled') || planted, at: spot(all.find(p => p.stage === 4 && p.id === 'carrot') ?? ripe) },
-      { text: 'Dig the empty bed, key held down', done: slept || planted || dug >= 4, count: `${Math.min(4, dug)} of 4`, at: spot(empty.find(p => !p.tilled) ?? empty[0]) },
+      { text: 'Dig four squares of the empty bed', done: slept || planted || dug >= 4, count: `${Math.min(4, dug)} of 4`, at: spot(empty.find(p => !p.tilled) ?? empty[0]) },
       { text: 'Plant something in the dug soil', done: slept || planted, at: spot(all.find(p => p.tilled && !p.id) ?? empty[0]) },
-      { text: 'Water what you planted', done: slept || has('watered') && !dry, count: thirsty.length > 1 ? `${thirsty.filter(p => p.wet > 0.2).length} of ${thirsty.length}` : undefined, at: spot(dry ?? empty[0]) },
+      { text: 'Water what is dry in the beds', done: slept || has('watered') && !dry, count: dry ? `${thirsty.filter(p => p.wet <= 0.2).length} left` : undefined, at: spot(dry ?? empty[0]) },
       { text: 'Go to bed. A nap passes the time', done: slept, at: bedSpot(c) },
       { text: ripe ? 'Pick what has ripened' : dry ? 'Water it once more' : 'Give it a few more hours', done, at: spot(ripe ?? dry ?? empty[0]) },
     ]
@@ -49,7 +49,7 @@ export function guideSetup(c: Ctx, plots: readonly Bed[], mine: (b: number) => b
         { text: 'Gather wheat', count: `${Math.min(need, wheat())} of ${need}`, done: f || wheat() >= need, at: spot(near) },
         { text: 'Tip it into the hopper at the mill', done: f, at: { x: HOP.x, z: HOP.z } },
         { text: 'Bake a loaf in your kitchen', done: in_, at: DOOR },
-        { text: 'Take it out when it smells done', done: false, at: DOOR },
+        { text: 'When the dough has risen, see to it at the range', done: false, at: DOOR },
       ]
     },
   })

@@ -31,7 +31,7 @@ Found by playing the whole game on the normal page with real keys (`tools/player
 | 5 | The letter sends you to bed with plants still dry | Plant four, water one | 2 | gather | fixed: it counts them |
 | 6 | The Saltings' finds (oysters, glass, salt, samphire, carnelian) are gone since the country grew | ?wide, walk the flats | 2 | gather | fixed: they are sought along the coast wherever it lies, and never under what others built, `tools/shoretest.mjs` |
 | 7 | Standing by a crystal the key picks up driftwood or reeds | An aquamarine on the lake shore | 2 | gather | fixed: a crystal comes first |
-| 8 | Rare finds are passed at 2 to 17 m without being seen | A walk with raised luck | 3 | gather | changed: light, hummock, wings that fetch you; a new player is walking |
+| 8 | Rare finds are passed at 2 to 17 m without being seen | A walk with raised luck | 3 | gather | fixed: light, hummock, wings that fetch you; player ten took four of the six they came near, all by eye |
 | 9 | E picks flowers when you walk up to somebody who stands among them | Isolde at half past ten, from 3 m | 2 | gather | fixed: with a person a few steps in front of you the meadow is silent |
 
 ## Sound
@@ -90,6 +90,7 @@ Found by `tools/wander.mjs`, which plays at random with real keys and a real mou
 | M16 | Landing on furniture, the hero is eased off it for half a second and may face the other way | Jump on to a chair in the house | 3 | critters | open, small |
 | M17 | In the first 20 seconds the picture stands still whenever a neighbour of a new kind appears, up to 1.4 s at a time | Load on a slow computer, look at the village | 1 | critters | fixed: bodies are built by a worker from the start, `tools/bodies.mjs` |
 | M18 | At Glimmer Grotto the hero walks into the great outer stones and is gone from the picture | Walk round the outside, about x -132 z -143 | 1 | explore, `src/explore/places/stone.ts` | fixed: the outer stones are solid; in `tools/seen.mjs grotto` 2 of 30 views stay hidden, both in a pocket between the stones that nobody got into from 36 sides, and one gets out of |
+| M19 | A yellowish hard-edged slab, faintly see-through, hangs among the trunks in the wood at night | Hushwood, 22:30, a drifting leaf 0.25 m from the camera, for example camera (-134.2, 7.8, 30.7) | 2 | explore, `src/explore/fx.ts:53` (the drifting petals) | open: the leaves are bare four-cornered cards and nothing keeps them off the lens. Tried in the running game: shrinking them between 2.8 and 1.4 m, as flora's `particles.ts` does, takes the slab away |
 ## Interface
 
 Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every key in each (`keys`), pages of the pause (`ways`), what the Controls page promises (`shown`), a random run (`wild`), text at three sizes and two letter sizes (`text`).
@@ -120,6 +121,11 @@ Found by `node tools/storm.mjs`: every panel from every other (`pairs`), every k
 | U22 | A key is shown that does nothing ("The ropes want somebody who knows a knot"), or a hold is not said (Teasel's tea) | The bridge before Marlow comes | 2 | ui, found by the second fresh player | fixed: `tells` in core/types.ts shows words without a key; the bar of acts says Hold. `node tools/honest.mjs` tries every prompt |
 | U23 | E picks flowers when one looks at a neighbour among them | Isolde in the lavender, from 2.5 m | 2 | ui in shop's folk.ts | fixed: who is looked straight at answers from 3.3 m |
 | U24 | "Houses" is not understood | The bar | 2 | ui with house | now "Move house"; four pictures, one wide button each, "You live here"; told once after the first choice |
+| U25 | Notices leave by the wall clock: on a slow machine they are gone after a few pictures | A machine that draws 5 pictures a second | 2 | ui, found by play's fresh player | fixed: they stay by the game's own time |
+| U26 | "19 in all" in the bag, while the tiles add up to more (also P12) | Pick seed heads and wild flowers, open the bag | 3 | ui, found by two fresh players | fixed: the wild tile counts too |
+| U27 | The Fish page opens on a giant shape nobody has met, one's own fish far below; lengths rounded; the picture at the side empty for long | Catch three fish, open Notes, Fish | 2 | ui, found by fishing's fresh player | fixed: one's own first and to their own scale, halves of a centimetre, the side picture drawn first |
+| U28 | A letter's banner stays too long and comes back after fishing | Fish while a letter arrives | 2 | ui, found by three fresh players | fixed: 8 s, once; the number on the button stays. The distance under the corner map is hidden while fishing |
+| U29 | The card of a place covers the words of a prompt | Arrive at Lamplight Hollow or Hushwood beside something to use | 2 | ui, found by gather's fresh player | fixed: the prompt wins; a card, notice or hint that touches it is gone until it no longer does |
 
 Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens with everything in it, and 49 panels open from it. By finger on an upright phone: every button of the bar, the cross, the corner map, the stick, an answer (`storm touch`).
 
@@ -170,7 +176,7 @@ Tried and sound: closing time and midnight in the middle, the sign turned, two o
 
 ## Travel
 
-Wagon from all sixteen bells, balloon, hold B and the map, with real keys on an empty and an old save: `tools/wagontest.mjs [save.json] [bells|ride|late|air]`.
+Wagon from all sixteen bells, balloon, hold B and the map, with real keys on an empty and an old save: `tools/wagontest.mjs [save.json] [bells|ride|late|air|busy]`; `busy`: in a talk, and held by another activity, when it comes.
 
 | # | What happens | How to repeat it | Bad | Whose | State |
 |---|---|---|---|---|---|
@@ -235,7 +241,7 @@ Every activity of `src/play` was started with real keys and interrupted in eleve
 | P8 | Nothing says that a key wants holding | Swing, drawing, twine | 2 | play | fixed: the bar says "Hold" |
 | P9 | The solved sluice does not say where its water went | Aqueduct before the wheel | 2 | play | fixed: it names the wheel and the bridge |
 | P10 | While mining, the next E may go to a flower beside the rock | Strike the amber once, press E | 2 | gather | fixed: once struck, the rock keeps the key |
-| P11 | The hero is out of the picture while a fish is reeled in; the stool by the falls is hard to find | Falls pool | 3 | fishing | told |
+| P11 | The hero is out of the picture while a fish is reeled in; the stool by the falls is hard to find | Falls pool | 3 | fishing | partly fixed: a painted wooden fish on a tall pole stands behind every rod and shows over the boulders. The missing hero could not be repeated: they are in the picture, waiting and reeling (falls, tideway, sea) |
 | P12 | The bag's total does not count everything in it | Pick seed heads, open the bag | 3 | ui | told, not repeated |
 | P13 | When the wide country grew, the shell arch and its shells stayed behind on the old spot, in the water | Long Flats after the enlargement | 1 | play | fixed: they look for the flats on the map; `break.mjs 20 shells` |
 
@@ -251,7 +257,10 @@ Found by `src/bake/dev/hunt.mjs` (all eighteen bakes with real mouse, keys, both
 | B2 | Enter does nothing while baking; the button wants Tab first | Knead with Space, press Enter | 2 | baking | fixed in the kitchen, `hunt.mjs all keys`; the cafe's own counter told |
 | B3 | The baking page jumps to the top when one chooses how many | Scroll down, press 2 | 2 | baking | fixed, `upset.mjs`; the keyboard keeps its button too |
 | B4 | Somebody buys while the stall's page is open; "Take it back" then gives the goods back as well as the petals, and "Put out another" loses one | Open the page while a customer is thinking, wait for the sale, press it | 1 | shop | fixed in dbba78b, the same fault as S2; `counted.mjs` passes |
-| B5 | An error in the lamps of the house when a big save goes in | `upset.mjs`, `rich.json`, straight into the house | 3 | house | open, told; seen only when the test puts the player in directly, not tried through the door |
+| B5 | An error in the lamps of the house when a big save goes in | `upset.mjs`, `rich.json`, straight into the house | 3 | house | fixed by the tester (T10); `upset.mjs` goes through with every save |
+| B6 | The baking page jumps to the top again after a press, since its list scrolls itself | Scroll down, choose how many | 2 | baking | fixed, `upset.mjs` looks at whichever of the two scrolls |
+| B7 | The first letter about baking can come on the third day | Meet somebody on day 1, sleep, read the post | 3 | baking | fixed: on the second morning, with the late post |
+| B8 | A bake whose cuts cross has no picture in the bag | Soda bread | 2 | baking | fixed: one normal of length nothing |
 
 ## Shop, neighbours and the story
 
@@ -272,6 +281,6 @@ Two saves of older builds (yesterday noon, four days old; midnight, four days ol
 | S11 | Pell's evening scene throws when one is taken far away in the middle of it | `break.mjs pell` | 3 | shop | fixed |
 | S12 | Since the wide country is on for everybody, a letter and two neighbours send one to Elderwood, where the road is barred | Day 4, Pell met | 1 | shop | fixed: Hobday, his letter and all talk of him wait for the road |
 | S13 | An old save with a broken entry for a neighbour stops the talk with them | `play.mjs sound` | 2 | shop | fixed |
-| S14 | Turf cleared from the chalk hare is forgotten on reload: two things are saved under the name 'giant' | Clear some, reload | 1 | wide country | told; `play.mjs hare` fails until then |
+| S14 | Turf cleared from the chalk hare is forgotten on reload: two things are saved under the name 'giant' | Clear some, reload | 1 | wide country | fixed: the hare saves under 'chalk', `play.mjs hare` |
 
 Tried and sound: every scene (the Evening, the dance, Osric at the door, two people meeting; Pell and Hobday with `?wide`) with every key, Esc ten times, midnight, five in the morning, going home, going far away and loading in the middle; the page really closed in the Evening, the dance, the search for Barnaby, a purchase and a customer. The Evening, left before the dance has lasted eight seconds or closed with the page, is held again: as meant.

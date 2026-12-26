@@ -1,7 +1,7 @@
-/* Every scene, broken off in every way: node src/shop/dev/break.mjs [evening|dance|record|guest|pair|pell|hobday]   (no argument: all, one after the other)
+/* Every scene, broken off in every way: node src/shop/dev/break.mjs [evening|dance|record|guest|pair|pell|hobday|flock]   (no argument: all, one after the other)
    The game's own dialogue, real key events. After each: no lock, nobody left in a talk, the camera is yours, you can walk, nothing on the page is hidden. */
 const only = process.argv[2], { open } = await import('../../../tools/lib.mjs'); let bad = 0
-for (const what of only ? [only] : ['evening', 'dance', 'record', 'guest', 'pair', 'pell', 'hobday']) {
+for (const what of only ? [only] : ['evening', 'dance', 'record', 'guest', 'pair', 'pell', 'hobday', 'flock']) {
   const g = await open({ w: 900, h: 600, q: 'low', params: /pell|hobday/.test(what) ? '&wide=all' : '' })
   const r = await g.page.evaluate(async what => {
     const G = __game, c = G.ctx, X = __shop, S = X.S, out = [], sleep = ms => new Promise(r => setTimeout(r, ms)), held = new Map(), lock = c.input.lock.bind(c.input); let nl = 0, focus = null; c.renderer.render = () => {}
@@ -18,6 +18,9 @@ for (const what of only ? [only] : ['evening', 'dance', 'record', 'guest', 'pair
       async pell() { S.opening = 3; if (!S.did.includes('pl-met')) S.did.push('pl-met'); S.did = S.did.filter(d => d !== 'pl-answer'); c.clock.day = 6; c.clock.hour = 18; c.player.teleport(X.pell.home.x, X.pell.home.z - 1.5, 0); await step(2); void X.pell.evening() },
       async hobday() { S.opening = 3; for (const d of ['hb-met', 'hb-map', 'hb-slip', 'hb-done', 'hb-told']) if (!S.did.includes(d)) S.did.push(d); S.did = S.did.filter(d => d !== 'hb-found'); c.clock.day = 7; c.clock.hour = 11; const H = X.hobday, q = H.at(1.7, -0.2); c.player.teleport(q.x, q.z, 0); await step(2); void H.arrive() },
     }
+    Object.assign(START, {
+      async flock() { const F = X.flock; S.opening = 3; S.did = S.did.filter(d => !d.startsWith('sh-')).concat('sh-seen', 'sh-h0', 'sh-h1', 'sh-h6'); c.clock.hour = 18.7; c.player.teleport(...F.gate(6), 0); await step(0.5); F.reset() },
+    })
     const BREAK = { 'every key': async () => { for (const k of ['b', 'm', 'i', 'j', 'l', 'h', 'p', 'Escape', 'e', 'w']) await press(k) }, 'Esc, again and again': async () => { for (let i = 0; i < 10; i++) await press('Escape') }, 'midnight': async () => { c.clock.hour = 23.97; await step(4) }, 'five in the morning': async () => { c.clock.day++; c.clock.hour = 5; await step(3) }, 'gone home': async () => { await c.enter(c.space.id === 'house' ? 'world' : 'house', c.space.id === 'house' ? -4 : undefined, c.space.id === 'house' ? 76 : undefined); await step(3) }, 'far away': async () => { if (c.space.id === 'world') c.player.teleport(-8, 70, 0); else c.player.teleport(0, 5, 0); await step(3) }, 'the save loaded': async () => { c.save.write(); c.save.loadAll(); await step(2) } }
     const end = async () => { for (let i = 0; i < 260 && (dlg() || c.ui.openPanel || held.size); i++) { if (c.ui.openPanel) { c.ui.close(); await sleep(60) } const o = [...document.querySelectorAll('.dlg.on .opts .opt')].pop(); if (o) { await sleep(420); o.click() } else if (dlg()) document.querySelector('.dlg.on .dlg-card').click(); else if ([...held.values()].includes('photo')) await press('Escape'); await step(0.5) } }
     for (const [n, f] of Object.entries(BREAK)) for (const after of what === 'evening' ? [3, 9, 16, 24, 34] : [1, 6]) {

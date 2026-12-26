@@ -69,7 +69,9 @@ const M = new Float32Array(NN); each((x, z, k) => { landAt(x, z, W); M[k] = smoo
 say('weather')
 { // the giant's slope: one even face, so that the hare is not crumpled
   const g = P.GIANT, c = Math.cos(g.yaw), d = Math.sin(g.yaw); each((x, z, k) => { const a = x - g.x, b = z - g.z; if (hyp(a, b) > 75) return; const u = a * c + b * d, v = a * d - b * c, face = g.low + g.rise * clamp(v + 25, 0, 48) + 0.05 * Math.max(0, v - 23) + (noise(x * 0.04, z * 0.04) - 0.5) * 1.1
-    H[k] = lerp(H[k], face, smooth(44, 31, Math.abs(u)) * smooth(-38, -23, v) * smooth(48, 24, v)) }) }
+    H[k] = lerp(H[k], face, smooth(44, 31, Math.abs(u)) * smooth(-38, -23, v) * smooth(48, 24, v)) })
+  // the hollow left at its foot fills up: turf creeps downhill
+  for (let it = 0; it < 40; it++) { const o = H.slice(); each((x, z, k) => { const a = hyp((x - 122) / 1.5, z - 350); if (a > 22) return; H[k] = lerp(o[k], (o[k - 1] + o[k + 1] + o[k - n] + o[k + n]) / 4, smooth(22, 14, a) * smooth(g.low + g.rise * 60, g.low, 0)) }) } }
 
 // ---- 3. running and standing water. LV: the surface where it is above the sea, metres; NaN elsewhere
 const LV = new Float32Array(NN).fill(NaN), near = (c, reach, f) => { // nearest point of a curve for all cells within reach
@@ -137,7 +139,8 @@ P.ROADS.forEach((r, ri) => { if (!r.pass) return; const c = P.roadCurves[ri], y 
   near(c, 64, (k, d, s, x, z) => { const h = H[k], yy = lay(y, s), e = Math.max(0, d - 7 - 3 * noise(x * 0.06, z * 0.06)), a = smooth(4, 10, s) * smooth(c.length - 1, c.length - 8, s) * (hyp(x, z) < 250 ? smooth(44, 32, d) : smooth(62, 46, d)), cut = yy + (e * 0.55 + e * e * 0.022) * (0.8 + 0.5 * fbm(x * 0.06, z * 0.06, 3)); H[k] = lerp(h, Math.min(h, Math.max(cut, yy)), a) }) })
 {
   const sum = new Float32Array(NN), wt = new Float32Array(NN), dist = new Float32Array(NN).fill(99), on = new Float32Array(NN)
-  P.ROADS.forEach((r, ri) => { const c = P.roadCurves[ri], y = profile(r, c); near(c, 9.5, (k, d, s) => { const w = 1 / (0.3 + d * d * d * d); sum[k] += lay(y, s) * w; wt[k] += w; dist[k] = Math.min(dist[k], d); on[k] = Math.max(on[k], r.pass ? smooth(1, 6, s) : 1) }) })
+  P.ROADS.forEach((r, ri) => { const c = P.roadCurves[ri], y = profile(r, c); if (r.id === 'salt-red') c.forEach((p, i) => { for (const [x, z, long] of P.HOLLOWS) y[i] -= 0.95 * smooth(long, long * 0.45, hyp(p[0] - x, p[1] - z)) }) // worn down between its banks
+    near(c, 9.5, (k, d, s) => { const w = 1 / (0.3 + d * d * d * d); sum[k] += lay(y, s) * w; wt[k] += w; dist[k] = Math.min(dist[k], d); on[k] = Math.max(on[k], r.pass ? smooth(1, 6, s) : 1) }) })
   for (let k = 0; k < NN; k++) if (wt[k]) { const r = hyp(X(k % n), X(k / n | 0)); H[k] = lerp(H[k], sum[k] / wt[k], (1 - smooth(2.6, 9, dist[k])) * on[k]) }
 }
 { // the way along the cliff foot to the Sea Cave stays as it was laid

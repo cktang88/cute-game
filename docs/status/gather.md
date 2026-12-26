@@ -161,10 +161,16 @@ Blind player eight, in critters' new garden view: eight of eight squares as plan
 - Walking up to a person, the key is theirs: the meadow offers nothing while somebody stands within a few steps in front of you (58 of 144 places offered a flower before, 11 now; behind you it works as ever). Once a rock is struck it keeps the key.
 
 ## The downs of the Saltings (`downs.ts`, `tools/downstest.mjs`)
-- 206 finds: field mushrooms in rings of six clumps, flints that ring at the first tap and split at the second (four in ten hold quartz, two or three in ten a shepherd's crown, else flint) and lie there open for three days, lark feathers standing in the turf, wild strawberries on banks that fall to the south.
-- Along all twelve roads on alternate sides, nowhere more than 30 m without one; some further out for those who leave the road. `shore.ts` keeps, draws and hands them out. The ground is cleared under each.
+- About 240 finds: field mushrooms in rings of six clumps, flints that ring at the first tap and split at the second (four in ten hold quartz, two or three in ten a shepherd's crown, else flint) and lie there open for three days, lark feathers standing in the turf, wild strawberries on banks that fall to the south.
+- `keptFree` leaves the chalk giant, the sledge runs, the sheepfold, the dew pond and the walls alone. Along all twelve roads on alternate sides, nowhere more than 30 m without one; some further out for those who leave the road. `shore.ts` keeps, draws and hands them out. The ground is cleared under each.
 - Uses: mushrooms and strawberries to eat, bake, sell; the others for shelves and the stall.
 
 ## Rare finds, seen from afar
 - Player seven passed five of six at 2 to 17 m. Bigger models, wings and halos alone still drowned among the flowers. Now each stands in a narrow shaft of light with dust climbing in it (`shafts` in `halo.ts`, fades out within 13 m), on a mossy hummock of its own with no other flower on it, a third larger than it is in the bag; five butterflies circle over it, a sixth flies out to you, turns in front of you and goes back; two notes from 26 m; all have a glow after dark. No mark on the map.
+
+## Blind players nine, 26 December
+- Planting, on foot with keys: 10 of 10 squares as planned. Choosing the square 8, seeing it 6, knowing what will be planted 9, clear next 7, planting 7, watering 6, not tedious 7. Changed after it: a number on a fresh seedling swaps it and gives the seed back (kept in the save, rare seeds too); every sprout has a round label with its crop; the seed bar stands left of the middle on foot, off the framed square; the view from above is always the same way round; a mouse left lying no longer holds a far square after that view; planted and watered, the frame goes to the next empty square; the card counts what is still dry.
+- Walking: the one rare find that came up was seen from 25 m by its light and taken. One is no proof of four in six. Afar 8, belongs 8, special 7, not dull 9. Changed after it: the light is rose, since gold is the task's; the hummock has grass and earth; the feathers on the downs are larger and paler.
+- Open: amber, quartz and silver end in the same small note as a daisy.
+- Player ten, rare finds turned up (x40): seven live, six within 15 m, four taken, all four seen first by their light from 35 to 60 m. Afar 8, belongs 7 (after the third shaft it reads as a marker), special 8, not dull 9. Overshot three of four because the light went out close by: it now stays at two fifths.
 

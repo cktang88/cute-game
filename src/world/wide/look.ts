@@ -40,14 +40,14 @@ function paint(to: number) {
   for (let j = from; j < to; j++) for (let i = 0; i < N; i++) {
     const x = (i + 0.5) * STEP - WIDE_HALF, z = (j + 0.5) * STEP - WIDE_HALF, k = (j * N + i) * 4; if (Math.abs(x) < 250 && Math.abs(z) < 250 && Math.hypot(x, z) < 225) continue
     const h = wideHeight(x, z), l = streamLevel(x, z), wet = h - (l > 0 ? l : 0), a = fbm(x * 0.021 + 31, z * 0.021 + 7, 3), b = fbm(x * 0.07 + 3, z * 0.07 + 50, 2), q = noise(x * 0.31, z * 0.31), mass = lerp(0.62, 1.02, smooth(0.38, 0.66, fbm(x * 0.04 + 140, z * 0.04 + 61, 2)))
-    landHere(x, z, w); const p1 = smooth(0.46, 0.6, b), p2 = smooth(0.5, 0.68, a) * (1 - p1), d = duneAt(x, z), marsh = w.saltings * smooth(7, 3.5, h) * smooth(0.12, 0.04, slope(x, z)) * (1 - d)
+    landHere(x, z, w); const p1 = smooth(0.46, 0.6, b), p2 = smooth(0.5, 0.68, a) * (1 - p1), d = duneAt(x, z), marsh = w.saltings * smooth(4.3, 2.6, h) * smooth(0.12, 0.04, slope(x, z)) * (1 - d)
     for (let t = 0; t < 3; t++) {
       let v = 0; for (const id of ids) if (w[id] > 0) { const T = TURF[id]; v += w[id] * lerp(lerp(T[0][t], T[1][t], p1 * 0.85), T[2][t], p2 * 0.8) }
       v = lerp(v, lerp(MARSH[t], LAVENDER[t], smooth(0.52, 0.66, b) * 0.7), marsh); v = lerp(v, lerp(SAND[t], MARRAM[t], smooth(0.4, 0.62, a * 0.6 + b * 0.4)), d)
       c[t] = v * lerp(mass, 1, w.whitecap * 0.8) * (0.9 + 0.2 * q)
     }
-    const sl = slope(x, z), edge = roadDist(x, z) + (noise(x * 0.9, z * 0.9) - 0.5) * 1.1
-    let cover = smooth(1.35 - 0.2 * w.saltings, 2.7 - 0.75 * w.saltings, edge + w.saltings * (fbm(x * 0.09 + 7, z * 0.09, 2) - 0.5) * 1.1) * (1 - smooth(0.24 + 0.14 * w.saltings, 0.42 + 0.16 * w.saltings, sl + (q - 0.5) * 0.1)) * smooth(0.45, 1, wet + (q - 0.5) * 0.7) * (1 - w.whitecap) * (1 - smooth(84, 98, h))
+    const sl = slope(x, z), edge = roadDist(x, z) + (noise(x * 0.9, z * 0.9) - 0.5) * lerp(1.1, 0.4, w.saltings)
+    let cover = smooth(1.35 - 0.2 * w.saltings, 2.7 - 0.75 * w.saltings, edge + w.saltings * (fbm(x * 0.09 + 7, z * 0.09, 2) - 0.5) * 0.7) * (1 - smooth(0.24 + 0.14 * w.saltings, 0.42 + 0.16 * w.saltings, sl + (q - 0.5) * 0.1)) * smooth(0.45, 1, wet + (q - 0.5) * 0.7) * (1 - w.whitecap) * (1 - smooth(84, 98, h))
     if (d) cover *= lerp(1, smooth(0.45, 0.8, duneForm(x, z) + (b - 0.5) * 0.8) * smooth(0.36, 0.5, a) + 0.5 * smooth(0.62, 0.7, a), d); cover *= 1 - w.amber * 0.6 * smooth(0.5, 0.36, b); if (chalkNear(x, z) > 0.3) cover = 0
     // bare shore and cliff foot throw back the light of sand, not of grass
     if (w.saltings > 0.01) { const bare = (1 - cover) * w.saltings * smooth(3.4, 2.4, h); for (let t = 0; t < 3; t++) c[t] = lerp(c[t], SAND[t] * (h < 0.4 ? 0.55 : 0.85), bare) }

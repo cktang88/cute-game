@@ -40,7 +40,7 @@ export class Fuse extends THREE.Mesh {
       if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); this.members.push({ m, g: m.geometry, mat: m.material, ver: version(m.geometry), mask: m.layers.mask, from, count: shape.cells.length, level: shape.level, at: new THREE.Matrix4().makeScale(0, 0, 0), ball: new THREE.Sphere(), gone: false }); m.userData.fused = true; v += m.geometry.attributes.position.count
     }
     this.work = work; const n = this.local.length, wide = 4 * Math.ceil(Math.sqrt(this.members.length * 4) / 4), side = Math.ceil(Math.sqrt(n)); this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n)
-    this._matricesTexture = new THREE.DataTexture(new Float32Array(wide * wide * 4), wide, wide, THREE.RGBAFormat, THREE.FloatType); this._indirectTexture = new THREE.DataTexture(new Uint32Array(side * side), side, side, THREE.RedIntegerFormat, THREE.UnsignedIntType)
+    this._matricesTexture = new THREE.DataTexture(new Float32Array(wide * wide * 4), wide, wide, THREE.RGBAFormat, THREE.FloatType); this._indirectTexture = new THREE.DataTexture(new Uint32Array(side * side), side, side, THREE.RedIntegerFormat, THREE.UnsignedIntType); this._indirectTexture.needsUpdate = true /* even if it stays all zeros: with only the first member in sight nothing changes in it, and a texture never sent makes the card refuse the draw */
     this.receiveShadow = first.receiveShadow; this.customDepthMaterial = first.customDepthMaterial; this.renderOrder = first.renderOrder; this.castShadow = true; this.matrixAutoUpdate = false; this.userData.lod = false; this.name = 'fused'; this.raycast = () => {}
   }
   /** Copies for a few milliseconds; true once all is copied. */
@@ -55,7 +55,7 @@ export class Fuse extends THREE.Mesh {
     fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const S = this._multiDrawStarts, C = this._multiDrawCounts, id = this._indirectTexture.image.data as unknown as Uint32Array, T = this._matricesTexture.image.data as unknown as Float32Array, top = this.parent; let n = 0, moved = false, other = false
     for (let k = 0; k < this.members.length; k++) {
       const q = this.members[k], m = q.m; if (q.gone) continue; if (m.layers.mask !== 0 || !this.same(q)) { this.free(q); continue }
-      if (pass === 'shadow' && !m.castShadow) continue; let o: THREE.Object3D | null = m; while (o && o.visible && o !== top) o = o.parent; if (o !== top) continue
+      let o: THREE.Object3D | null = m; while (o && o.visible && o !== top) o = o.parent; if (!o) { this.free(q); continue } /* taken out of the valley: whoever has it now draws it */ if (o !== top || pass === 'shadow' && !m.castShadow) continue
       if (!q.at.equals(m.matrixWorld)) { q.at.copy(m.matrixWorld); q.at.toArray(T, k * 16); moved = true; q.ball.copy(q.g.boundingSphere!).applyMatrix4(q.at); for (let i = q.from; i < q.from + q.count; i++) this.out[i].copy(this.local[i]).applyMatrix4(q.at) }
       if (m.frustumCulled && !fr.intersectsSphere(q.ball) || pass === 'shadow' && this.casts && !this.casts(q.ball, m)) continue
       for (let i = 0; i < q.count; i++) { const c = q.from + i; if (q.count > 1 && !fr.intersectsSphere(this.out[c])) continue; const l = q.level(i, pass, cam); if (l < 0) continue; const count = this.counts[c][l]; if (!count) continue; S[n] = this.starts[c][l]; C[n] = count; if (id[n] !== k) { id[n] = k; other = true } n++ }
