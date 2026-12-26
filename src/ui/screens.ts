@@ -63,8 +63,11 @@ const MADE: Credit[] = [{ what: 'Alegreya Sans', by: 'The Alegreya Sans Project 
 export function openCredits(ctx: Ctx, back?: () => void) {
   const e = el('div', 'credits'), l = [...CREDITS, ...MADE]; e.append(el('p', '', 'Things other people made, and let us use. Thank you.'))
   for (const g of new Set(l.map(c => c.group))) { e.append(el('h3', 'h2 sect', `<span>${esc(g)}</span>`)); for (const c of l.filter(c => c.group === g)) e.append(el('p', 'credit', `<b>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener">${esc(c.what)}</a>` : esc(c.what)}</b><span>${esc(c.by)}</span><small class="soft">${esc(c.licence)}${c.changed ? `. ${esc(c.changed)}` : ''}</small>`)) }
-  const f = el('div', 'row foot pin'); f.append(el('span', 'grow'), btn('Done', () => ctx.ui.close(), 'btn main')); e.append(f); ctx.ui.open({ id: 'credits', title: 'Credits', element: e, width: 'narrow', side: 'right', onClose: () => { if (back) setTimeout(back) } })
+  const f = el('div', 'row foot pin'); f.append(el('span', 'grow'), btn('Done', () => ctx.ui.close(), 'btn main')); e.append(f); ctx.ui.open({ id: 'credits', title: 'Credits', element: e, width: 'narrow', side: 'right', onClose: () => { if (back) setTimeout(() => { if (!panels.id) back() }); letGo(ctx) } })
 }
+/** Time waits for as long as the pause page, or a page reached from it, is up, and runs on once none of them is: whichever way one leaves. */
+let held = false; const WAITS = ['pause', 'settings', 'controls', 'credits']
+const letGo = (ctx: Ctx) => { setTimeout(() => { if (held && !WAITS.includes(panels.id ?? '')) { held = false; ctx.clock.paused = false } }) }
 function devRow(ctx: Ctx) {
   const w = el('div', 'dev-set'), sw = el('button', 'switch'), ask = el('div', 'reload'); sw.type = 'button'; sw.setAttribute('aria-pressed', String(settings.dev))
   const starts = () => { ask.replaceChildren(el('span', 'soft grow', 'It opens in a save of its own. Your game waits exactly as you leave it.')); const real = !!store.get(REAL_SAVE) || !settings.dev; if (store.get(DEV_SAVE) && !settings.dev) ask.append(btn('Carry on testing', () => switchDev(ctx, true), 'btn small main')); if (real) ask.append(btn('A copy of my game', () => switchDev(ctx, true, 'copy'), 'btn small')); ask.append(btn('Start fresh', () => switchDev(ctx, true, 'fresh'), 'btn small')) }
@@ -72,7 +75,7 @@ function devRow(ctx: Ctx) {
   if (settings.dev) starts(); w.append(row('Developer mode', settings.dev ? 'This is the test save. Off goes back to your real game.' : 'Go anywhere, have anything, try any part at once', sw), ask); return w
 }
 const MET_VIEW = 'mosswick-met-view'
-export function openSettings(ctx: Ctx, back?: () => void) {
+export function openSettings(ctx: Ctx) {
   const e = el('div', 'settings'), pct = (v: number) => `${Math.round(v * 100)}%`, sec = (t: string, i: string) => e.append(el('h3', 'h2 sect', `${uiIcon(i)}<span>${t}</span>`))
   // How the view behaves. Whoever opens the settings from the title for the first time meets it before anything else, since a stomach decides early.
   const first = document.documentElement.classList.contains('at-title') && !store.get(MET_VIEW)
@@ -93,8 +96,8 @@ export function openSettings(ctx: Ctx, back?: () => void) {
   e.append(row('Music comes', 'The quiet between two pieces', howOften(ctx)));
   if (!first) view()
   e.append(row('Simple fishing', 'One press at the bite, the rest happens by itself', toggle('easyFishing'))); sec('Behind the curtain', 'eye'); e.append(devRow(ctx))
-  const f = el('div', 'row foot pin'); f.append(btn('Back to defaults', () => { setSettings({ ...DEFAULT_SETTINGS, dev: settings.dev }); openSettings(ctx, back) }, 'btn quiet small'), btn('Credits', () => { ctx.audio.play('ui-click'); openCredits(ctx, () => openSettings(ctx, back)) }, 'btn quiet small'), el('span', 'grow'), btn('Done', () => panels.close(), 'btn main')); e.append(f)
-  ctx.ui.open({ id: 'settings', title: 'Settings', element: e, width: 'narrow', side: 'right', onClose: back })
+  const f = el('div', 'row foot pin'); f.append(btn('Back to defaults', () => { setSettings({ ...DEFAULT_SETTINGS, dev: settings.dev }); openSettings(ctx) }, 'btn quiet small'), btn('Credits', () => { ctx.audio.play('ui-click'); openCredits(ctx, () => openSettings(ctx)) }, 'btn quiet small'), el('span', 'grow'), btn('Done', () => panels.close(), 'btn main')); e.append(f)
+  ctx.ui.open({ id: 'settings', title: 'Settings', element: e, width: 'narrow', side: 'right', onClose: () => letGo(ctx) })
 }
 /** What does what, for each thing you might be holding. */
 const KEYS: Record<'keys' | 'pad' | 'touch', [string, [string, string][]][]> = {
@@ -121,18 +124,17 @@ export function openControls(ctx: Ctx, on: keyof typeof KEYS = padActive() ? 'pa
   const e = el('div', 'controls'), tabs = el('div', 'tabs seg'), k = el('div', 'keys'); tabs.setAttribute('role', 'tablist')
   const show = (w: keyof typeof KEYS) => { tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === w))); k.innerHTML = KEYS[w].map(([t, l]) => `<h3 class="h2">${t}</h3>` + l.filter(r => ctx.player.gusts !== undefined || !r[1].startsWith('A warm gust')).map(([a, b]) => `<div>${(w === 'touch' ? [a] : a.split(' ')).map(x => `<kbd>${x}</kbd>`).join('')}</div><span>${b}</span>`).join('')).join('') }
   for (const [w, n] of [['keys', 'Keyboard'], ['pad', 'Gamepad'], ['touch', 'Touch']] as const) { const b = btn(n, () => { ctx.audio.play('ui-click'); show(w) }, ''); b.dataset.k = w; b.setAttribute('role', 'tab'); if (w === on) b.dataset.focus = ''; tabs.append(b) }
-  show(on); e.append(tabs, k); ctx.ui.open({ id: 'controls', title: 'Controls', element: e, width: 'narrow', side: 'center', onClose: () => { ctx.clock.paused = false } })
+  show(on); e.append(tabs, k); ctx.ui.open({ id: 'controls', title: 'Controls', element: e, width: 'narrow', side: 'center', onClose: () => letGo(ctx) })
 }
 export function openPause(ctx: Ctx, again = false) {
-  const e = el('div', 'pause'), un = (() => { ctx.clock.paused = true; return () => { ctx.clock.paused = false } })(); let keep = false
+  const e = el('div', 'pause'), go = (f: () => void) => () => { ctx.audio.play('ui-click'); f() }; held = ctx.clock.paused = true
   // who you are, as a label: your colours and clothes, and a name if you care to give one
   const l = ctx.player.look, sp = speciesDef(l.species), coat = sp.coats.find(c => c.base === l.base && c.belly === l.belly && c.accent === l.accent)?.name, worn = (['hat', 'scarf', 'glasses', 'bag'] as const).flatMap(k => { const w = (WARDROBE[k] as Record<string, string>)[l[k] ?? '']; return w ? [w.toLowerCase() + (k === 'scarf' ? ' scarf' : k === 'glasses' && !/monocle|tortoise/i.test(w) ? ' glasses' : '')] : [] })
   const me = el('div', 'me', `<i></i><img alt="" src="${journal.self(l, 'neutral')}"><div class="tag"></div>`), nm = el('input', 'myname'); nm.placeholder = 'No name yet'; nm.maxLength = 14; nm.value = journal.me; nm.setAttribute('aria-label', 'Your name'); const fit = () => nm.classList.toggle('long', nm.value.length > 9); fit(); nm.oninput = () => { journal.me = nm.value; fit() }; nm.onchange = () => ctx.save.write(); nm.onfocus = () => nm.select()
   me.querySelector('.tag')!.append(nm, el('p', '', esc(`${sp.name}${coat ? `, ${coat.toLowerCase()}` : ''}. ${worn.length ? cap(worn.join(', ')) + '.' : 'Nothing on but fur.'}`))); e.append(me)
-  const go = (f: () => void) => () => { keep = true; ctx.audio.play('ui-click'); f() }
   const first = btn('Carry on', () => ctx.ui.close(), 'li'); first.dataset.focus = ''
-  const m = el('div', 'list dark'); m.append(first, btn('Your homes', () => { ctx.audio.play('ui-click'); ctx.ui.close(); openHomes(ctx) }, 'li'), btn('Settings', go(() => openSettings(ctx, () => { ctx.clock.paused = false })), 'li'), btn('Controls', go(() => openControls(ctx)), 'li'),
+  const m = el('div', 'list dark'); m.append(first, btn('Your homes', () => { ctx.audio.play('ui-click'); ctx.ui.close(); openHomes(ctx) }, 'li'), btn('Settings', go(() => openSettings(ctx)), 'li'), btn('Controls', go(() => openControls(ctx)), 'li'),
     btn('Save and leave', () => { ctx.save.write(); nosave(); location.reload() }, 'li'))
-  e.append(m, el('p', 'soft', `${dated(ctx.clock.day)}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => { if (!keep) un() } }); void again
+  e.append(m, el('p', 'soft', `${dated(ctx.clock.day)}. It saves by itself; this is only for peace of mind.`)); ctx.ui.open({ id: 'pause', title: 'Paused', element: e, width: 'narrow', side: 'center', onClose: () => letGo(ctx) }); void again
 }
 export { onSettings }

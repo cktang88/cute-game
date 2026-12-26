@@ -179,8 +179,20 @@ vec3 terrainAlbedo(){
     #ifdef CLIFF
     rc *= (.70 + .5 * vRock.y) * mix(.45, 1., vRock.x); rc = mix(rc, rc * vec3(1.12, .97, .82), step(.6, fract(vRock.y * 7.3)) * .6);
     #endif
-    float seep = smoothstep(.56, .82, tN(vec2(p.x * .33 + p.y * .21, vW.y * .035 + 3.)) * .7 + m2 * .4) * smoothstep(.75, .35, N.y); rc *= mix(vec3(1.), vec3(.50, .56, .52), seep * .8); rc = max(rc, .012);
-    vec3 rn = normalize(N + (vec3(0., rx.y - .5, rx.x - .5) * b.x + vec3(ry.x - .5, 0., ry.y - .5) * b.y + vec3(rz.x - .5, rz.y - .5, 0.) * b.z) * 3.6 * mix(.35, 1., mid) + vec3(big.x - .5, big.y - .5, big.x - .5) * vec3(1., .6, -1.) * mix(1.3, BIGN, mid)); rn = normalize(mix(N, rn, CALM));
+    float plainK = 0.;
+    #if !defined(BACKDROP)
+    // the hill behind the stacked stone (rock/): the same paint and nothing else, three values by the way it faces and a few slanting strokes
+    { vec3 sq = vec3(vW.x + vW.y * .55, vW.y - vW.x * .3 - vW.z * .25, vW.z + vW.y * .4); float sb = tF(vec2(sq.x + sq.z, sq.y * 1.6) * .30), sf = N.y + (sb - .5) * .3;
+      vec3 sc3 = mix(vec3(.125, .133, .20), vec3(.366, .332, .278), smoothstep(-.42, .10, sf)); sc3 = mix(sc3, vec3(.60, .55, .45), smoothstep(.45, .85, sf)); sc3 *= mix(.86, 1.06, smoothstep(.36, .6, sb)) * (.95 + .10 * m3);
+      #ifdef WIDE
+      float own = (1. - max(vLb.y, max(vLb.w, vLa.x))) * CALM;
+      #else
+      float own = 1.;
+      #endif
+      rc = mix(rc, sc3, own); r = mix(r, vec4(.5), own * .85); big = mix(big, vec4(.5), own * .85); plainK = own; }
+    #endif
+    float seep = smoothstep(.62, .95, tN(vec2(p.x * .33 + p.y * .21, vW.y * .035 + 3.)) * .7 + m2 * .4) * smoothstep(.75, .35, N.y); rc *= mix(vec3(1.), vec3(.50, .56, .52), seep * .8); rc = max(rc, .012);
+    vec3 rn = normalize(N + (vec3(0., rx.y - .5, rx.x - .5) * b.x + vec3(ry.x - .5, 0., ry.y - .5) * b.y + vec3(rz.x - .5, rz.y - .5, 0.) * b.z) * 3.6 * (1. - .95 * plainK) * mix(.35, 1., mid) + vec3(big.x - .5, big.y - .5, big.x - .5) * vec3(1., .6, -1.) * mix(1.3, BIGN, mid)); rn = normalize(mix(N, rn, CALM));
     #ifdef BACKDROP
     { float t1, t2; vec3 w = vW * BSC + (tF(p * .4 * BSC) - .5) * 1.2; vec4 A = planes(w * vec3(.62, .40, .62), t1), B = planes(w * vec3(2.1, 1.3, 2.1) + 7., t2); rn = normalize(rn + (A.xyz * vec3(1., .8, 1.) * FACET + B.xyz * .30 * mid)); rc *= mix(1., .80 + .40 * t1, FACET * 1.6) * (.88 + .24 * t2) * mix(1., .62 + .38 * smoothstep(0., .07, A.w), .8 * CRACK) * mix(1., .75 + .25 * smoothstep(0., .08, B.w), mid * CRACK); }
     #endif

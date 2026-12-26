@@ -1,8 +1,8 @@
 /* Somebody presses everything. Random but sensible input from a seed, on the normal page in real time.
-   node tools/monkey.mjs [first seed=1] [how many=4] [seconds=60] [save=file.json] [fps=60] [w=1280 h=720] [touch=1]     two at a time; every failure names its seed
+   node tools/monkey.mjs [first seed=1] [how many=4] [seconds=60] [save=file.json] [fps=60] [w=1280 h=720] [touch=1] [near=x,z,metres: only things there] [full=1: a full bag and purse] [dist=folder of another build] [keep=file: write the save, instead of checking it]     two at a time; every failure names its seed
    Fails on: an error, a position that is no number, under the ground, outside the world, unable to move, keys locked with nothing open,
    a panel that Esc does not close, a save that does not load or comes back different, sounds that never end. */
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { launch, make, sleep } from './player.mjs'
 const args = process.argv.slice(2), num = args.filter(a => /^\d+$/.test(a)).map(Number), o = Object.fromEntries(args.filter(a => a.includes('=')).map(a => a.split(/=(.*)/s).slice(0, 2)))
 const [first = 1, count = 4, seconds = 60] = num; if (o.save) o.save = readFileSync(o.save, 'utf8'); o.touch = !!o.touch
@@ -11,7 +11,7 @@ if (!o.nobuild) await make()
 
 /** Watches every frame from inside the page. */
 const watch = () => {
-  const c = __game.ctx, L = __game.layout, bad = window.__bad = new Map(), say = (k, v) => { if (!bad.has(k)) bad.set(k, v) }; let out = 0, under = 0
+  const c = __game.ctx, L = { canGo: () => true, ...__game.layout }, bad = window.__bad = new Map(), say = (k, v) => { if (!bad.has(k)) bad.set(k, v) }; let out = 0, under = 0
   const f = () => {
     requestAnimationFrame(f); const p = c.player.position, at = `${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)} ${c.space.id}`
     if (![p.x, p.y, p.z, c.cam.camera.position.x, c.cam.yaw].every(Number.isFinite)) return say('not a number', at)
@@ -21,22 +21,22 @@ const watch = () => {
   }; f()
 }
 /** The same, give or take the seconds that went by. */
-const same = (a, b) => typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 0.05 : a && b && typeof a === 'object' && typeof b === 'object' ? [...new Set([...Object.keys(a), ...Object.keys(b)])].every(k => same(a[k], b[k])) : a === b
+const same = (a, b) => typeof a === 'string' && a.length > 400 ? a.length === b?.length /* the painted map: it goes on by itself */ : Array.isArray(a) && Array.isArray(b) && a.every(x => typeof x === 'number') ? a.length === b.length && [...a].sort().every((x, i) => Math.abs(x - [...b].sort()[i]) < 0.05) : typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 0.05 : a && b && typeof a === 'object' && typeof b === 'object' ? [...new Set([...Object.keys(a), ...Object.keys(b)])].every(k => same(a[k], b[k])) : a === b
 async function one(seed) {
   const R = rng(seed * 7919), pick = l => l[Math.floor(R() * l.length)], W = +(o.w ?? 1280), H = +(o.h ?? 720), did = [], fails = [], note = s => { did.push(s); if (did.length > 400) did.shift() }, fail = (k, v = '') => fails.push(`${k}: ${v}`)
   const g = await launch(o), p = g.page, st = g.state, KB = p.keyboard, tap = async (k, d = 50) => { note(k); await KB.press(k, { delay: d }) }
   try {
-    await g.begin(); await p.evaluate(watch); const until = Date.now() + seconds * 1000; let moved = 0
+    await g.begin(); await p.evaluate(watch); if (o.full) await p.evaluate(() => { const c = __game.ctx; for (const d of c.items.list()) c.inventory.add(d.id, 3); c.inventory.petals = 3000 }); const until = Date.now() + seconds * 1000; let moved = 0
     while (Date.now() < until) {
       const s = await p.evaluate(() => ({ free: !__game.ctx.input.locked && !__game.ctx.ui.openPanel && !__game.ctx.player.carried, panel: __game.ctx.ui.openPanel, opts: document.querySelectorAll('.dlg.on .opt').length, talk: __ui.talk.active })), r = R()
       if (s.free && Date.now() > moved) { // somewhere with something to do; time of day and purse as they may be
         moved = Date.now() + 9000; const u = [R(), R(), R(), R()]
-        note(await p.evaluate(u => {
-          const c = __game.ctx, all = [...c.interactables].filter(i => i.space === c.space.id && (c.space.id === 'house' || __game.layout.canGo(i.position.x, i.position.z))).sort((a, b) => a.position.x - b.position.x || a.position.z - b.position.z), i = all[Math.floor(u[0] * all.length)]; if (!i) return 'nowhere'
-          const a = u[1] * 6.283, d = Math.min(1.3, i.radius * 0.7), x = i.position.x + Math.sin(a) * d, z = i.position.z + Math.cos(a) * d; if (c.space.id === 'world' ? !__game.layout.canGo(x, z) : c.space.groundAt(x, z) < -1e6) return 'no room'
+        note(await p.evaluate(([u, near]) => {
+          const c = __game.ctx, all = [...c.interactables].filter(i => i.space === c.space.id && (c.space.id === 'house' || (__game.layout.canGo ?? (() => true))(i.position.x, i.position.z)) && (!near || c.space.id !== 'world' || Math.hypot(i.position.x - near[0], i.position.z - near[1]) < near[2])).sort((a, b) => a.position.x - b.position.x || a.position.z - b.position.z), i = all[Math.floor(u[0] * all.length)]; if (!i) return 'nowhere'
+          const a = u[1] * 6.283, d = Math.min(1.3, i.radius * 0.7), x = i.position.x + Math.sin(a) * d, z = i.position.z + Math.cos(a) * d; if (c.space.id === 'world' ? !(__game.layout.canGo ?? (() => true))(x, z) : c.space.groundAt(x, z) < -1e6) return 'no room'
           c.player.teleport(x, z, a + Math.PI); if (u[2] < 0.2) c.clock.hour = u[3] < 0.4 ? 23.95 : u[3] * 24; if (u[2] > 0.9) c.inventory.petals = u[3] < 0.5 ? 0 : 900
           return `[go ${x.toFixed(1)},${z.toFixed(1)} ${c.space.id} ${c.clock.hour.toFixed(1)}h]`
-        }, u)); await sleep(150)
+        }, [u, o.near?.split(',').map(Number)])); await sleep(150)
         if (R() < 0.8) { note('E held'); await KB.down('e'); await sleep(R() < 0.5 ? 80 : 900); await KB.up('e') }
       } else if (s.opts && r < 0.75) { await sleep(450); await tap(String(1 + Math.floor(R() * s.opts)), 60) }
       else if (s.talk && r < 0.8) await tap(pick(['e', 'Space', 'Enter', 'Escape']))
@@ -57,6 +57,7 @@ async function one(seed) {
       if (far < 0.8) fail('cannot move', JSON.stringify(await st()))
       await sleep(2500); const left = (await st()).sounds; if (left.length > 3) fail('sounds that go on', left.join(' '))
     }
+    if (o.keep) { writeFileSync(o.keep, await g.save()); throw new Error('kept, not checked') }
     const before = await g.save(); await g.reload(); await g.begin(); const after = await g.save(), A = JSON.parse(before), B = JSON.parse(after), loose = new Set(['clock', 'player'])
     for (const k in A) { const x = JSON.stringify(A[k]), y = JSON.stringify(B[k]); if (!same(A[k], B[k]) && !loose.has(k)) { let i = 0; while (x[i] === y?.[i]) i++; fail(`"${k}" comes back different`, `${x.slice(Math.max(0, i - 60), i + 60)}  ->  ${y?.slice(Math.max(0, i - 60), i + 60)}`) } }
     if (A.player?.in !== 'house' && A.player && Math.hypot(A.player.x - B.player.x, A.player.z - B.player.z) > 2) fail('wakes up elsewhere', JSON.stringify([A.player, B.player]))

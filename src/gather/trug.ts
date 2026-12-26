@@ -5,7 +5,7 @@ import { heightAt } from '../world/layout.ts'
 import { at, C, hash1, mix, n3, Sculpt, TAU, type P3, type Surf } from './geo.ts'
 import { plantMat } from './materials.ts'
 import { buildItem } from './models.ts'
-import { burst, ease, ringPop, sound, take, tween } from './fx.ts'
+import { burst, ease, owe, ringPop, sound, take, tween } from './fx.ts'
 
 /** A willow basket about 0.9 m long: thin rods of peeled and unpeeled willow, an open band of crossed bows, a plaited rim, and a bound hoop to carry it by. */
 export function trugModel(d = 0.8) {
@@ -34,14 +34,14 @@ export const trug = {
   /** Something from the bed goes in: it jumps out of `p`, falls into the heap, and is yours as it lands. */
   drop(id: string, p: THREE.Vector3, o: { delay?: number; size?: number; up?: number } = {}) {
     if (!out || leaving) { away(); out = true; box.visible = true; spot(box.position); hop = 1; bounce = 9; born = 0; box.scale.setScalar(0.01); box.rotation.set(0, ctx.player.yaw + Math.PI / 2, 0); sound('place', box.position, 1.1, 0.5) }
-    quiet = 0; flying++; const m = buildItem(id, 1), S = Math.min(0.27, (o.size ?? 0.3) * (/berry|cherry|acorn|nut/.test(id) ? 0.5 : 0.76) * (0.9 + hash1(landed + flying + 1) * 0.3)) /* no two the same size */, start = p.clone(), q = landed + flying - 1; m.visible = false; ctx.spaces.world.scene.add(m)
+    const here = owe(id); quiet = 0; flying++; const m = buildItem(id, 1), S = Math.min(0.27, (o.size ?? 0.3) * (/berry|cherry|acorn|nut/.test(id) ? 0.5 : 0.76) * (0.9 + hash1(landed + flying + 1) * 0.3)) /* no two the same size */, start = p.clone(), q = landed + flying - 1; m.visible = false; ctx.spaces.world.scene.add(m)
     const end = new THREE.Vector3(), { rest, lie } = settle(id, S, q, m)
     tween(0.46, k => {
       m.visible = true; end.copy(rest).applyAxisAngle(UP, box.rotation.y).add(box.position); m.position.lerpVectors(start, end, k); m.position.y += Math.sin(k * Math.PI) * (o.up ?? 0.95) + (1 - k) * 0.1
       // it turns into exactly the pose it will lie in, so nothing jumps as it lands
       const st = 1 + 0.3 * Math.cos(k * Math.PI) * (1 - k), s = S * Math.min(1, 0.45 + k * 4); m.scale.set(s / Math.sqrt(st), s * st, s / Math.sqrt(st)); m.rotation.set(lie[0] * k, box.rotation.y * k + lie[1] + (1 - k) * -4.5, lie[2] * k)
     }, () => {
-      m.removeFromParent(); flying--; count.set(id, (count.get(id) ?? 0) + 1); take(id, 1, end.lengthSq() ? end : start)
+      m.removeFromParent(); flying--; here(); count.set(id, (count.get(id) ?? 0) + 1); take(id, 1, end.lengthSq() ? end : start)
       if (!out || leaving) return; landed++; quiet = 0; bounce = 0; if (landed > MOST) return
       m.position.copy(rest); m.scale.setScalar(S); m.rotation.set(lie[0], lie[1], lie[2]); heap.add(m)
     }, o.delay ?? 0)
