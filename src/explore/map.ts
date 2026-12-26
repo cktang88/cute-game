@@ -42,6 +42,9 @@ export function uncover(x: number, z: number, r: number) {
   for (let j = Math.max(0, cj - n); j <= Math.min(FOG - 1, cj + n); j++) for (let i = Math.max(0, ci - n); i <= Math.min(FOG - 1, ci + n); i++) if ((i * 4 + 2 - FOG_HALF - x) ** 2 + (j * 4 + 2 - FOG_HALF - z) ** 2 < r * r && !state.fog[j * FOG + i]) { state.fog[j * FOG + i] = 1; hit = true }
   if (hit) state.rev++
 }
+/** Whoever has seen one bell post knows what to look for: from then on the map has them all. */
+const bellsKnown = () => !!state.tally.bells || (stops.some(s => shownAt(s.px, s.pz)) && !!(state.tally.bells = 1))
+const nearestBell = () => { const P = ctx.player.position; return [...stops].sort((a, b) => Math.hypot(a.px - P.x, a.pz - P.z) - Math.hypot(b.px - P.x, b.pz - P.z))[0] }
 const shownAt = (x: number, z: number) => !!state.fog[fogCell(z) * FOG + fogCell(x)]
 /** The wagon's bell posts, once you have been there, and the wagon while it is on its way to you or under you. */
 const BELL = '<svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="11" fill="#f7f3e2" stroke="#1d2f52" stroke-width="1.6"/><path d="M12 5c-3 0-4 2.200-4 5 0 2.600-.8 3.700-1.800 4.800h11.600C16.800 13.700 16 12.600 16 10c0-2.800-1-5-4-5z" fill="#e0a63a" stroke="#1d2f52" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="17" r="1.700" fill="#1d2f52"/></svg>'
@@ -142,7 +145,7 @@ export function openMap(at?: string, look?: GameEvents['map:show']) {
   for (const q of POIS) if (state.places.has(q.id)) { const m = mark(q.x, q.z, 'mk-p'); m.append(btn(`${placeIcon(q.id)}<span>${esc(q.name)}</span>`, () => { ctx.audio.play('ui-click'); pick = pick === q.id ? null : q.id; sel = {}; draw() }, '')); if (!seenOnMap.has(q.id)) { m.classList.add('pop'); seenOnMap.add(q.id) } marks.set(q.id, m) }
   for (const q of spots()) { const m = mark(q.x, q.z, 'mk-p mk-far'); m.append(btn(`${spotIcon(q)}<span>${esc(q.name)}</span>`, () => { ctx.audio.play('ui-click'); pick = pick === q.id ? null : q.id; sel = {}; draw() }, '')); marks.set(q.id, m) }
   if (WIDE) { const met = journal.metLands(); for (const l of LANDS) if (l.id !== 'valley' && met[l.id]) mark(l.x, l.z, 'mk-land', `<b>${esc(l.name)}</b>`).dataset.x = String(l.x) }
-  for (const s of stops) if (shownAt(s.px, s.pz)) mark(s.px, s.pz, 'mk-stop', `<i>${BELL}</i>`); const D = moored(); if (D && shownAt(D.x, D.z)) mark(D.x, D.z, 'mk-stop', `<i>${GONDOLA}</i>`); const cart = mark(0, 0, 'mk-cart', `<i>${CART}</i>`); cart.style.display = 'none'
+  if (bellsKnown()) for (const s of stops) mark(s.px, s.pz, 'mk-stop', `<i>${BELL}</i>`); const D = moored(); if (D && shownAt(D.x, D.z)) mark(D.x, D.z, 'mk-stop', `<i>${GONDOLA}</i>`); const cart = mark(0, 0, 'mk-cart', `<i>${CART}</i>`); cart.style.display = 'none'
   const you = mark(p.x, p.z, 'mk-you', `<i>${youIcon}</i>`), way = mark(0, 0, 'mk-way', `<i>${kiteIcon}</i>`)
   const tools = el('div', 'map-tools'); const z = (f: number) => () => { zoom(f); ctx.audio.play('ui-click') }; for (const [t, l, f] of [['+', 'Closer', z(1.45)], ['−', 'Further', z(1 / 1.45)]] as const) { const b = btn(t, f, ''); b.setAttribute('aria-label', l); tools.append(b) } const own = btn(youIcon, () => { const q = ctx.player.position, w = ctx.space.id === 'world'; view.x = w ? q.x : poi('home').x; view.z = w ? q.z : poi('home').z; view.k = Math.max(view.k, MAP_HALF / 256 * 1.6); place(); ctx.audio.play('ui-click') }, 'own'); own.setAttribute('aria-label', 'Where I am'); tools.append(own); sh.append(tools)
   open = { cart, root, side, inner, sheet: sh, you, way, marks, fresh }; pick = at && (state.places.has(at) || spot(at)) ? at : null; listing = false; sel = {}; laid = []
@@ -178,6 +181,11 @@ const key = (k: string, pad: string, finger: string) => touch ? finger : `<kbd>$
 /** Other ways of getting there, in words. Only those that are known and true. */
 function ways(side: HTMLElement, title: string, l: [string, string][]) { if (l.length) side.append(el('div', 'ways', `<b>${title}</b>${l.map(([i, t]) => `<p><i>${i}</i><span>${t}</span></p>`).join('')}`)) }
 let listing = false
+/** For somebody who knows hardly any place yet: how one gets to know them, and the quickest way to the next. */
+function few(side: HTMLElement) {
+  side.append(el('p', 'soft', 'A place is on this list once you have been there and seen its name come up. The wagon also goes to a few that you have not seen yet: ring a bell post, and choose.'))
+  const s = nearestBell(); if (s && ctx.space.id === 'world') { const on = state.way?.[0] === s.px && state.way[1] === s.pz; side.append(btn(on ? 'Stop following' : `Follow a kite to the nearest bell post, ${Math.round(Math.hypot(s.px - ctx.player.position.x, s.pz - ctx.player.position.z) / 10) * 10} m`, () => { state.tally.bells = 1; if (on) letGo(); else goTo(s.px, s.pz, 'the bell post'); ctx.audio.play('place'); draw() })) }
+}
 function draw() {
   const o = open; if (!o) return; const at = document.activeElement, kept = o.side.contains(at) ? [at!.textContent, [...o.side.querySelectorAll('button')].indexOf(at as HTMLButtonElement)] as const : null
   /** The keyboard stays on the button it was on, where that is still there. */
@@ -199,14 +207,15 @@ function draw() {
   } else if (listing && n) {
     o.side.append(el('h3', 'h2 sect', `<span>Places I know</span><span class="soft num">${n}</span>`)); const box = el('div', 'maplist'); box.dataset.list = 'places'
     for (const q of [...POIS.filter(q => state.places.has(q.id)), ...spots()].sort((a, b) => +(b.id === 'home') - +(a.id === 'home') || a.name.localeCompare(b.name))) { const b = btn(`<i>${'land' in q ? spotIcon(q) : placeIcon(q.id)}</i><span class="grow">${esc(q.name)}</span><small class="soft">${hereIn(q) ? 'here' : minutes(q)}</small>`, () => { ctx.audio.play('ui-click'); pick = q.id; sel = {}; view.x = q.x; view.z = q.z; view.k = Math.max(view.k, MAP_HALF / 256 * .9); place(); draw() }, ''); box.append(b) }
+    if (n < 3) few(o.side)
     o.side.append(box, btn(`${uiIcon('back')}<span>Back</span>`, () => { ctx.audio.play('ui-click'); listing = false; draw() }, 'btn quiet small')); again(); return
   } else {
     o.side.append(el('p', '', n ? 'Go straight to any place you have been to: choose it on the map, or from the list.' : 'Mostly paper, so far. It fills in where you walk, and you can come back at once to any place you have found.'))
-    if (n) o.side.append(btn('Go to a place I know', () => { ctx.audio.play('ui-click'); listing = true; draw() }, 'btn main'))
+    if (!n) few(o.side); else o.side.append(btn('Go to a place I know', () => { ctx.audio.play('ui-click'); listing = true; draw() }, 'btn main'))
     if (settings.guide !== 'off') { const L = leads.list().filter(l => l.id !== 'pin' && l.spot && (l.state === 'open' || l.state === 'new')).slice(0, 5); if (L.length) { const box = el('div', 'maplist'); for (const l of L) box.append(btn(`${uiIcon(l.state === 'new' ? 'letter' : 'lead')}<span>${esc(l.title)}</span>`, () => { ctx.audio.play('ui-click'); sel = { lead: l.id }; const w = where(l.spot)!; if (view.k > 1.3) { view.x = w.x; view.z = w.z; place() } draw() }, leads.now === l ? 'now' : l.state)); o.side.append(box) } }
     o.side.append(el('p', 'soft', state.pins.length ? `${touch ? 'Tap' : 'Click'} the paper for another pin. ${PINS - state.pins.length} left in the box.` : (touch ? 'Tap' : 'Click') + ' the paper anywhere to put a pin in it.'))
     if (ctx.space.id === 'world' && state.pins.length < PINS) o.side.append(btn('Pin where I stand', () => { const q = ctx.player.position, p = addPin(q.x, q.z); if (p) sel = { pin: p }; draw() }))
-    { const D = moored(), l: [string, string][] = [[uiIcon('house'), `Hold ${key('B', 'LB', 'the house button')}: home, and back`]]; if (stops.some(t => shownAt(t.px, t.pz))) l.push([BELL, rolling() ? 'Ring a bell post: the wagon comes' : 'The wagon sleeps until six']); if (D && shownAt(D.x, D.z)) l.push([GONDOLA, 'The balloon, from its mooring']); ways(o.side, 'Getting about', l) }
+    { const D = moored(), l: [string, string][] = [[uiIcon('house'), `Hold ${key('B', 'LB', 'the house button')}: home, and back`]]; if (bellsKnown()) l.push([BELL, rolling() ? 'Ring a bell post: the wagon comes' : 'The wagon sleeps until six']); if (D && shownAt(D.x, D.z)) l.push([GONDOLA, 'The balloon, from its mooring']); ways(o.side, 'Getting about', l) }
     if (state.way) o.side.append(btn('Reel the kite in', () => { letGo(); ctx.audio.play('ui-close'); draw() }))
   }
   again()
@@ -233,7 +242,7 @@ function drawMini() {
   }
   mx.setTransform(1, 0, 0, 1, 0, 0)
   const pos = (x: number, z: number) => { const dx = x - p.x, dz = z - p.z; return [(dx * c - dz * n) * s, (dx * n + dz * c) * s] }
-  const put = (i: HTMLImageElement, X: number, Z: number, r: number) => { const [x, y] = pos(X, Z); if (Math.hypot(x, y) < MS / 2 - 10 && i.complete && i.naturalWidth) mx.drawImage(i, MS / 2 + x - r, MS / 2 + y - r, r * 2, r * 2) }; for (const s of stops) if (shownAt(s.px, s.pz)) put(bellPic, s.px, s.pz, 14)
+  const put = (i: HTMLImageElement, X: number, Z: number, r: number) => { const [x, y] = pos(X, Z); if (Math.hypot(x, y) < MS / 2 - 10 && i.complete && i.naturalWidth) mx.drawImage(i, MS / 2 + x - r, MS / 2 + y - r, r * 2, r * 2) }; if (bellsKnown()) for (const s of stops) put(bellPic, s.px, s.pz, 14)
   for (const q of POIS) if (state.places.has(q.id)) { const [x, y] = pos(q.x, q.z); if (Math.hypot(x, y) < MS / 2 - 14) { const i = imgs.get(q.id)!; if (i.complete && i.naturalWidth) mx.drawImage(i, MS / 2 + x - 25, MS / 2 + y - 25, 50, 50) } }
   if (rolls()) put(cartPic, wagon.x, wagon.z, 20)
   north.style.transform = `translate(${(n * R).toFixed(1)}px,${(-c * R).toFixed(1)}px)`
