@@ -39,7 +39,7 @@ export const interactSystem: System = {
     if (!same) { interaction.progress = 0; pressedOn = null }
     interaction.current = best; interaction.label = label; late.at = late.on && best && best.radius < late.most ? best : null
     const begin = (i: Interactable) => { if (i.turn !== false) ctx.player.turnTo(i.position); i.interact() } // whoever uses a thing looks at it
-    const down = ctx.input.down('interact'); if (!down) { spent = false; pressedOn = null; interaction.progress = 0 }
+    const down = ctx.input.down('interact'); if (!down || ctx.input.pressed('interact')) { spent = false; pressedOn = null; interaction.progress = 0 }
     const carried = !!ctx.player.carried; if (wasCarried && !carried && down) spent = true; wasCarried = carried
     if (ctx.input.pressed('interact') && same) pressedOn = best
     interaction.tells = !!best?.tells?.(); if (!best || spent || interaction.tells) return
