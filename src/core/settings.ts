@@ -16,9 +16,10 @@ export interface Settings {
   /** Fishing asks for one press at the bite and does the rest */ easyFishing: boolean
   /** How much the game says about where to go: everything, the maps and journal only, or nothing unasked. */ guide: 'full' | 'light' | 'off'
   /** Developer mode: shows the developer panel and plays in a separate save. Takes effect after a reload. */ dev: boolean
+  /** Developer mode: the lands that are not finished may be walked too. Takes effect after a reload. */ openLands: boolean
 }
 const KEY = 'mosswick-settings'
-export const DEFAULT_SETTINGS: Settings = { quality: 'auto', master: 0.8, music: 0.7, ambience: 0.8, effects: 0.8, voices: 0.7, musicHow: 'often', sensitivity: 1, invertY: false, follow: 'gentle', calmCamera: true, fov: 50, textScale: 1, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, hints: true, easyFishing: false, guide: 'full', dev: false }
+export const DEFAULT_SETTINGS: Settings = { quality: 'auto', master: 0.8, music: 0.7, ambience: 0.8, effects: 0.8, voices: 0.7, musicHow: 'often', sensitivity: 1, invertY: false, follow: 'gentle', calmCamera: true, fov: 50, textScale: 1, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, hints: true, easyFishing: false, guide: 'full', dev: false, openLands: false }
 let stored: Partial<Settings> = {}; try { stored = JSON.parse(store.get(KEY) ?? '{}') ?? {} } catch { /* unreadable: the defaults will do */ }
 if (stored.calmCamera === undefined && stored.follow === 'firm') delete stored.follow // firm was the default when it was written, not a choice, and it made people seasick
 export const settings: Settings = { ...DEFAULT_SETTINGS, ...stored }

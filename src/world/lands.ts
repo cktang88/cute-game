@@ -1,17 +1,21 @@
 /**
- * THE LANDS of the wide country (docs/refs/wide-country.md). Pure, no three.js, imports nothing, so anybody may read it from anywhere, layout.ts included.
+ * THE LANDS of the wide country (docs/refs/wide-country.md). Pure, no three.js, imports only the store, so anybody may read it from anywhere, layout.ts included.
  * Six lands lie round the valley like slices round a plate. Each border is a wandering line out from the rim, and one land becomes the next over 80 to 110 m.
  * +x east, +z south, metres, same centre as the valley: every place now in the game keeps its coordinates and is all valley.
  */
+import { store } from '../core/store.ts'
 export const WIDE_SIZE = 1536
 export const WIDE_HALF = WIDE_SIZE / 2
 /** On 26 December the country grew from 1024 m to 1536 m. The valley's square stayed; round it everything moved outwards, every metre from the square's edge becoming two. outwards() turns an old position into the new one, inwards() back. */
 export function outwards(x: number, z: number, out: [number, number] = [0, 0]): [number, number] { const r = Math.max(Math.abs(x), Math.abs(z)), k = r <= 256 ? 1 : (2 * r - 256) / r; out[0] = x * k; out[1] = z * k; return out }
 export function inwards(x: number, z: number, out: [number, number] = [0, 0]): [number, number] { const r = Math.max(Math.abs(x), Math.abs(z)), k = r <= 256 ? 1 : (r / 2 + 128) / r; out[0] = x * k; out[1] = z * k; return out }
-/** The outer lands are being built: ?wide shows them. */
-export const WIDE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('wide')
-/** The lands that are finished. The passes and roads into the others are barred (wide/bars.ts, canGo). ?wide=all opens everything, as do the test benches (?xp=) and node. */
-export const OPEN: ReadonlySet<LandId> = new Set(typeof location === 'undefined' || new URLSearchParams(location.search).get('wide') === 'all' || new URLSearchParams(location.search).has('xp') ? ['valley', 'saltings', 'drowned', 'elderwood', 'whitecap', 'heath', 'amber'] as LandId[] : ['valley', 'saltings'] as LandId[])
+const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search), kept = (() => { if (!asked) return {}; try { return JSON.parse(store.get('mosswick-settings') ?? '{}') ?? {} } catch { return {} } })() as { dev?: boolean; openLands?: boolean }
+/** The country outside the valley. ?wide=0 leaves it out; tools without a page never have it. */
+export const WIDE = !!asked && asked.get('wide') !== '0'
+/** Every land may be walked, finished or not: ?wide=all, the switch in developer mode, the test benches (?xp=) and node. */
+export const ALL_OPEN = !asked || asked.get('wide') === 'all' || asked.has('xp') || !!(kept.dev && kept.openLands)
+/** The lands that are finished. The passes and roads into the others are barred (wide/bars.ts, canGo). */
+export const OPEN: ReadonlySet<LandId> = new Set<LandId>(ALL_OPEN ? ['valley', 'saltings', 'drowned', 'elderwood', 'whitecap', 'heath', 'amber'] : ['valley', 'saltings'])
 export type LandId = 'valley' | 'saltings' | 'drowned' | 'elderwood' | 'whitecap' | 'heath' | 'amber'
 /** Never negative, add up to one. */
 export type LandWeights = Record<LandId, number>
