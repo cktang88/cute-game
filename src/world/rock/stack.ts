@@ -5,7 +5,7 @@ import { type Cut, type Mesh, type V3, hull, mesh, unit } from './solid.ts'
 import { crown, mass, weather } from './weather.ts'
 
 /** A stretch of hill seen along s: `at` stands in the open, `into` points level into the hill, `h` is the ground. */
-export interface Hill { s0: number; s1: number; seed: number; reach: number; at(s: number): readonly [number, number]; into(s: number): readonly [number, number]; h(x: number, z: number): number; /** may stone stand here? */ free?(x: number, z: number, r: number): boolean; /** 0 leaves the ground bare, 1 bold */ bold?(s: number): number; /** usual height of a tower */ tall?: number; wide?: number; /** last word on the finished stones, before anyone looks at them */ hew?(blocks: Block[]): void; /** scale of the pieces along the hill, for ends that run out */ size?(s: number): number }
+export interface Hill { s0: number; s1: number; seed: number; reach: number; at(s: number): readonly [number, number]; into(s: number): readonly [number, number]; h(x: number, z: number): number; /** may stone stand here? */ free?(x: number, z: number, r: number): boolean; /** 0 leaves the ground bare, 1 bold */ bold?(s: number): number; /** usual height of a tower */ tall?: number; wide?: number; /** how far a stone may reach back into the hill, in heights: little where the hill is only a ridge */ deep?: number; /** last word on the finished stones, before anyone looks at them */ hew?(blocks: Block[]): void; /** scale of the pieces along the hill, for ends that run out */ size?(s: number): number }
 export interface Block { solids: Cut[][]; x: number; z: number; /** where along the hill */ s: number; w: number; d: number; yaw: number; y0: number; y1: number; bevel: number; seed: number; tread: boolean; loose: boolean; }
 
 type R = () => number
@@ -42,7 +42,7 @@ export function* stacking(f: Hill): Generator<void, Block[]> {
     for (let i = 0; i < n; i++) {
       const ya = cut[i], yb = cut[i + 1], want = dep(ya + (yb - ya) * .28) - (tall * .06 * (1 + r()) + push * (1 - .45 * i / n)) * bold, q0 = Math.max(want, front + (i ? tall * (.16 + .16 * r()) : 0)); front = q0
       let low = ya - tall * (i ? .14 : .26); for (const u of [-.5, 0, .5]) { const [ax, az] = f.at(mid + w * u), [dx, dz] = f.into(mid + w * u); low = Math.min(low, f.h(ax + dx * (q0 - tall * .1), az + dz * (q0 - tall * .1)) - tall * .08) }
-      const h = yb - low, y0 = low, d = clamp(dep(yb - .2) - q0 + tall * .22, tall * .42, tall * 1.6), W = w * (1.22 + .14 * r()), small = Math.min(W, h, d)
+      const h = yb - low, y0 = low, d = clamp(dep(yb - .2) - q0 + tall * .22, tall * .42, tall * (f.deep ?? 1.6)), W = w * (1.22 + .14 * r()), small = Math.min(W, h, d)
       let c = block(r, [W, h, d], { lean: .06, corners: 2 + Math.floor(r() * 2), flakes: 2 + Math.floor(r() * 3), taper: .045 }), solids = [c]
       { const u = unit([r() < .5 ? .9 : -.9, .75 + .4 * r(), .45 + .4 * r()]); let m = -1e9; for (const p of hull(c, .01).at) m = Math.max(m, p[0] * u[0] + p[1] * u[1] + p[2] * u[2]); c = [...c, { n: u, d: m - small * (.20 + .24 * r()), w: 1.3 }]; solids = [c] }
       set(solids, mid, q0 + d / 2, y0, yb, W, d, clamp(small * .042, .06, .24), { yaw: (r() - .5) * .34, tilt: [0, lean + (r() - .5) * .04], tread: true })

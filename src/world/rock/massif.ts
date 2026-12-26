@@ -15,6 +15,8 @@ import { PALETTES, stoneMaterial } from './material.ts'
 
 /** Things to use that stand on steep ground: [x, z, metres to leave free]. */
 const KEEP = [[178.5, 137.5, 5], [96, 310, 5]] as const
+/** The peak over Silver Thread: a few great masses with one way of breaking. Metres from the middle of the valley, metres across, width, depth, rise, broken corner. */
+const GREAT = [[258, 5, 50, 46, 21, 0], [241, -37, 38, 46, 15, 0], [244, 41, 44, 48, 19, 1], [224, 29, 20, 24, 7, 1]] as const
 export const UNIT = 5
 /** Both maps stop counting there: beyond it nothing is near. */
 const far = (d: number, cap: number) => d > cap ? 99 : d
@@ -26,8 +28,8 @@ export function askMassif(ctx: Ctx) {
   for (let j = 0, k = 0; j < side; j++) for (let i = 0; i < side; i++, k++) { const x = i * step - half, z = j * step - half, r = Math.hypot(x, z); if (r < 150) { ground[k] = 0; continue }
     ground[k] = heightAt(x, z); if (r > 345) continue
     const a = x * GORGE.dir[0] + z * GORGE.dir[1], t = -x * GORGE.dir[1] + z * GORGE.dir[0], s = (x - LIP[0]) * OUT[1] - (z - LIP[1]) * OUT[0], d = -(x - LIP[0]) * OUT[0] - (z - LIP[1]) * OUT[1]
-    room[k] = Math.min(far(pathDist(x, z), 29.5) - 3, WIDE ? far(roadDist(x, z), 13.5) - 5 : 99, a > 170 && a < 262 ? Math.abs(t) - 20 : 99, Math.abs(s) < 75 && d < 14 && d > -30 ? 0 : 99, waterAt(x, z) > ground[k] ? 0 : 99, ...KEEP.map(([u, v, w]) => Math.hypot(x - u, z - v) - w), r < 228 && slopeAt(x, z) < .34 ? 0 : 99) } // no mountain stands on ground one can walk on
-  const rim: Rim = { ground, room, side, step, unit: UNIT, inner: 204, low: ctx.quality === 'low', hard: wear.hard, parts: 24 }
+    room[k] = Math.min(far(pathDist(x, z), 29.5) - 3, WIDE ? far(roadDist(x, z), 13.5) - 5 : 99, a > 170 && a < 233 ? Math.abs(t - GORGE.mid(a)) - (a < 208 ? 17 : a < 220 ? 10 : 4) : 99, Math.abs(s) < 75 && d < 14 && d > -30 ? 0 : 99, waterAt(x, z) > ground[k] ? 0 : 99, ...KEEP.map(([u, v, w]) => Math.hypot(x - u, z - v) - w), r < 228 && slopeAt(x, z) < .34 ? 0 : 99) } // no mountain stands on ground one can walk on
+  const rim: Rim = { ground, room, side, step, unit: UNIT, inner: 204, low: ctx.quality === 'low', great: GREAT.map(([r, t, w, d, up, b]) => { const [x, z] = GORGE.at(r, t); return [x / UNIT, z / UNIT, w / UNIT, d / UNIT, up / UNIT, b] }), yaw: Math.atan2(-GORGE.dir[0], -GORGE.dir[1]), parts: 24 }
   coming = new Promise(done => {
     const here = () => done(carve(rim)); if (typeof Worker === 'undefined') return here()
     try { const w = new Worker(new URL('./massif.worker.ts', import.meta.url), { type: 'module' }); w.onmessage = e => { w.terminate(); done(e.data) }; w.onerror = e => { e.preventDefault(); w.terminate(); here() }; w.postMessage(rim) } catch { here() } })
