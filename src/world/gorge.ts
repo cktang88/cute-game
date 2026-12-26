@@ -1,6 +1,6 @@
 // The forest is grown by a seeded simulation that reads the ground, so any change to the ground would replant the whole valley.
 // Grow it once on the hill as it was before Silver Thread's gorge was cut, then fit only the trees that stand on changed ground.
-import { asItWas, beforeGorge, cleared, heightAt, slopeAt } from './layout.ts'
+import { asItWas, beforeGorge, cleared, heightAt, slopeAt, UPPER_WATER, waterAt } from './layout.ts'
 import { roadDist } from './wide/ground.ts'
 import { SPEC } from './flora/trees.ts'
 import { fields } from './flora/fields.ts'
@@ -22,7 +22,21 @@ export function growForest() {
   asItWas(() => { fit(st.trees); fit(st.saplings); fit(st.logs); fit(st.stumps) })
   // then the passes, if they are open: a tree on a road or on a steep cut is gone, one on a gentle cut goes down with its ground
   whole = { trees: st.trees.map(t => ({ ...t })), saplings: [...st.saplings], logs: [...st.logs], stumps: [...st.stumps] }
-  const fell = <T extends { x: number; z: number; y?: number }>(l: T[]) => { let n = 0; for (const t of l) { if (cleared(t.x, t.z)) { const d = heightAt(t.x, t.z) - asItWas(() => heightAt(t.x, t.z)); if (roadDist(t.x, t.z) < 3.6 || d < -0.5 || slopeAt(t.x, t.z) > 0.5) continue; if (t.y !== undefined) t.y += d } l[n++] = t } l.length = n }
-  const left = whole.trees; fell(st.trees); { const k = new Set(st.trees.map(t => `${t.x},${t.z}`)); felled = left.filter(t => !t.rim && !k.has(`${t.x},${t.z}`)) }
-  fell(st.saplings); fell(st.logs); fell(st.stumps)
+  const fell = <T extends { x: number; z: number; y?: number }>(l: T[], rooted = false) => {
+    let n = 0
+    for (const t of l) {
+      // Keep the wet fringe, but leave the upper channel itself open.
+      // Filter after growth so seed order and positions elsewhere survive.
+      if (rooted && waterAt(t.x, t.z) === UPPER_WATER && heightAt(t.x, t.z) < UPPER_WATER - .3) continue
+      if (cleared(t.x, t.z)) {
+        const d = heightAt(t.x, t.z) - asItWas(() => heightAt(t.x, t.z))
+        if (roadDist(t.x, t.z) < 3.6 || d < -0.5 || slopeAt(t.x, t.z) > 0.5) continue
+        if (t.y !== undefined) t.y += d
+      }
+      l[n++] = t
+    }
+    l.length = n
+  }
+  const left = whole.trees; fell(st.trees, true); { const k = new Set(st.trees.map(t => `${t.x},${t.z}`)); felled = left.filter(t => !t.rim && !k.has(`${t.x},${t.z}`)) }
+  fell(st.saplings, true); fell(st.logs); fell(st.stumps)
 }
