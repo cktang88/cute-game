@@ -16,9 +16,9 @@ export const saveCrook = (ctx: Ctx) => ctx.save.slice('herding', { save: () => (
 export interface Crook { /** the umbrella is up and points forward */ readonly open: boolean; /** `about`: there is somebody to herd; `seen`: one of them is looking this way */ update(dt: number, about: boolean, seen: boolean): void; dispose(): void }
 /** `ring`: the bell has rung where the player stands. `busy`: the paws are full. */
 export function createCrook(ctx: Ctx, ring: () => void, busy: () => boolean): Crook {
-  const P = ctx.player as Player, HR = V(-0.1, 0.47, 0.3), HL = V(0.2, 0.6, 0.27), arms: [THREE.Vector3 | null, THREE.Vector3 | null] = [null, null]; let open = false, k = 0, swing = 0, shown = false, last = -99, canopy: THREE.Object3D | null = null, bell: THREE.Object3D | null = null
+  const P = ctx.player as Player, HR = V(-0.1, 0.47, 0.3), HL = V(0.2, 0.6, 0.27), arms: [THREE.Vector3 | null, THREE.Vector3 | null] = [null, null], bars: [THREE.Vector3 | null, THREE.Vector3 | null] = [null, null], BL = V(0, 1, 0), BR = V(0, 1, 0); let open = false, k = 0, swing = 0, shown = false, last = -99, canopy: THREE.Object3D | null = null, bell: THREE.Object3D | null = null
   const body = () => P.object.children[0], drop = (o: THREE.Object3D | null) => { o?.removeFromParent(); o?.traverse(q => { const m = q as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); for (const t of [m.material].flat()) t.dispose() } }) }
-  const own = () => P.rig.arms === arms, let0 = () => { if (own()) P.rig.arms = null }
+  const own = () => P.rig.arms === arms, let0 = () => { if (own()) P.rig.arms = P.rig.bars = null }
   const keys = (on: boolean) => { if (on === shown && !on) return; shown = on; bar(ctx, on ? [{ a: 'secondary', label: open ? learned.brolly > 3 ? 'Close' : 'Close the umbrella' : learned.brolly < 3 ? 'Umbrella: they turn away' : 'Umbrella' }, { a: 'rotate', label: learned.bell < 3 ? 'Ring: they follow' : 'Bell' }] : null); document.documentElement.classList.remove('carried') /* E and the jump go on as ever */; document.documentElement.classList.toggle('herding', on) }
   const css = document.createElement('style'); css.textContent = '.herding .hint{visibility:hidden}@media (pointer:coarse){.herding .pl-bar{bottom:calc(200px + env(safe-area-inset-bottom))}}'; document.head.append(css)
   return {
@@ -35,7 +35,7 @@ export function createCrook(ctx: Ctx, ring: () => void, busy: () => boolean): Cr
       const t = ctx.time, gone = 1.25 - swing, s = swing > 0 ? Math.sin(gone / 0.31 * Math.PI) * Math.max(0, 1 - gone / 1.1) : 0 /* three swings, on the beats of the sound */; HL.set(0.2 + 0.035 * s, 0.6, 0.27)
       if (canopy) { if (canopy.parent !== body()) body().add(canopy); canopy.position.copy(HR); canopy.rotation.set(1.12 + 0.03 * Math.sin(t * 2.1), 0, 0.03 * Math.sin(t * 1.7), 'YXZ'); canopy.scale.set(Math.max(0.12, k), 0.75 + 0.25 * k, Math.max(0.12, k)) }
       if (bell) { if (bell.parent !== body()) body().add(bell); bell.position.copy(HL); bell.position.y -= 0.05; bell.position.z += 0.02; bell.scale.setScalar(1.6); bell.rotation.set(-0.35, 0, 0.85 + 0.6 * s); (bell.userData.clapper as THREE.Object3D).position.x = -0.02 * s }
-      const l = swing > 0 ? HL : null, r = open ? HR : null; if (l || r) { if (P.rig.arms === null || own()) { arms[0] = l; arms[1] = r; P.rig.arms = arms } } else let0()
+      const l = swing > 0 ? HL : null, r = open ? HR : null; if (l || r) { if (P.rig.arms === null || own()) { arms[0] = l; arms[1] = r; bars[0] = l && bell ? BL.set(0, 1, 0).applyQuaternion(bell.quaternion) : null; bars[1] = r && canopy ? BR.set(0, 1, 0).applyQuaternion(canopy.quaternion) : null; P.rig.arms = arms; P.rig.bars = bars } } else let0()
     },
     dispose() { let0(); keys(false); drop(canopy); drop(bell); canopy = bell = null; css.remove() },
   }

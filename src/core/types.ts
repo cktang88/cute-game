@@ -87,7 +87,7 @@ export interface Carry {
   /** Writes the place of the feet (sitting: of the seat) into p and returns the way they face. Called once a frame, before the camera. */ at(dt: number, p: THREE.Vector3): number
   sit?: boolean; /** walking pace shown by the legs */ speed?: number; /** radians, leaning back is positive */ tilt?: number
   /** Up in the air: the camera pays no heed to trees and walls. */ air?: boolean
-  /** World points the paws hold on to, left and right. */ hands?: [THREE.Vector3 | null, THREE.Vector3 | null] | null; /** sitting: -1 legs tucked back .. 1 stretched out */ kick?: number
+  /** World points the paws hold on to, left and right. */ hands?: [THREE.Vector3 | null, THREE.Vector3 | null] | null; /** The way the handle runs that each of them holds, in the world: the paw lies across it and closes round it, and `hands` is then the middle of the handle there. Left out: an open paw. */ bars?: [THREE.Vector3 | null, THREE.Vector3 | null] | null; /** sitting: -1 legs tucked back .. 1 stretched out */ kick?: number
   /** With the steady camera (settings.calmCamera) the lens keeps to this point instead of riding along: what it looks at, how far off, and from how high (radians). It has to move evenly by itself, or not at all.
    *  `yaw`: the side it looks from; the view then cuts there instead of gliding. */ eye?: { at: THREE.Vector3; dist: number; pitch: number; yaw?: number; /** also without the steady camera: for what moves fast */ always?: boolean }
   /** It ended, by whatever way. */ off?(): void
