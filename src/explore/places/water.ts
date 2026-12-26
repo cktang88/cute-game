@@ -51,6 +51,11 @@ export function bridge(ctx: Ctx) {
 export const NINTH = new THREE.Vector3()
 let ninth = false
 export const ninthLantern = (on: boolean) => { ninth = on }
+/** Somebody on the pier lifts it and lets it down again: `times` slow lifts, seconds each. */
+const lift = { t: 1e9, n: 0, secs: 2.4 }
+export const ninthAnswer = (times = 2, secs = 2.4) => { lift.t = 0; lift.n = times; lift.secs = secs }
+/** 0..1, how high it is held */
+export const ninthUp = () => lift.t >= lift.n * lift.secs ? 0 : Math.pow(Math.sin(lift.t / lift.secs * Math.PI), 2)
 export function pier(ctx: Ctx) {
   const p = new Place(ctx, 'pier', 44, -22, 404, 360), b = p.b
   const dir = Math.atan2(-24, 27), yaw = -dir, W = 1.35, Y = 1.05
@@ -67,7 +72,7 @@ export function pier(ctx: Ctx) {
     // its reflection: a broken streak lying on the water, always pointing at whoever is looking
     const su = { uC: { value: new THREE.Color() }, uT: { value: 0 } }, streak = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: su, vertexShader: 'varying vec2 v; void main(){ v = uv*2.-1.; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform vec3 uC; uniform float uT; void main(){ float y = v.y*11., x = v.x + .16*sin(y*2.1+uT*1.7) + .08*sin(y*5.3-uT*2.3), r = .55 + .45*sin(y*3.1 + sin(v.x*4.)*1.2 + uT*1.4)*(.35+.65*abs(v.y)); float a = exp(-x*x*9.)*pow(max(0.,1.-v.y*v.y),1.5)*r; gl_FragColor = vec4(uC*a*.75, 1.); }' })); streak.renderOrder = 6; streak.name = 'ninth light'; p.attach(streak, true)
     let v = -1
-    p.movers.push((c, dt) => { const want = ninth ? 1 : 0; v = v < 0 ? want : v + (want - v) * Math.min(1, dt * .8); old.scale.setScalar(v > .5 ? 1e-4 : 1); moon.scale.setScalar(v > .5 ? 1 : 1e-4); real.on = v; const n = c.clock.night, T = c.time, sh = .86 + .1 * Math.sin(T * 1.3) + .06 * Math.sin(T * 3.1 + 1), col = v > .5 ? COOL : WARM, pw = n * (v > .5 ? 1.25 * sh * (v * 2 - 1) : .34 * (1 - v * 2)); gl.mesh.visible = streak.visible = n > .02; if (n <= .02) return
+    p.movers.push((c, dt) => { lift.t += dt; at.y = old.position.y = moon.position.y = NINTH.y + ninthUp() * 1.5; const want = ninth ? 1 : 0; v = v < 0 ? want : v + (want - v) * Math.min(1, dt * .8); old.scale.setScalar(v > .5 ? 1e-4 : 1); moon.scale.setScalar(v > .5 ? 1 : 1e-4); real.on = v; const n = c.clock.night, T = c.time, sh = .86 + .1 * Math.sin(T * 1.3) + .06 * Math.sin(T * 3.1 + 1), col = v > .5 ? COOL : WARM, pw = n * (v > .5 ? 1.25 * sh * (v * 2 - 1) : .34 * (1 - v * 2)); gl.mesh.visible = streak.visible = n > .02; if (n <= .02) return
       gl.set(0, at.x - p.ox, at.y + .2, at.z - p.oz, v > .5 ? 2.1 : 1, col, pw); const e = c.cam.camera.position, w = .05, h = at.y + .2 - w, k = h / (h + Math.max(.5, e.y - w)), dx = e.x - at.x, dz = e.z - at.z, d = Math.hypot(dx, dz); streak.position.set(at.x + dx * k - p.ox, w, at.z + dz * k - p.oz); streak.rotation.y = Math.atan2(dx, dz); streak.scale.set(v > .5 ? 1.5 : .7, 1, Math.min(9, 2.4 + d * .16)); su.uC.value.setRGB(col[0] * pw, col[1] * pw, col[2] * pw); su.uT.value = T; gl.flush() }) }
   { // strung round the edge on thin masts, well over the head: across the middle they hung between the camera and whoever stood there
     const h = hangs.slice(-6).map(([x, y, z]) => { const s = Math.sign(z), Z = z + s * .2; b.use('wood', '#6f5e4b', { moss: .1 }); b.tube([[x, Y - .3, Z], [x, y + .6, Z], [x, y + 1.55, Z + s * .05]], .045, 7); return [x, y + 1.5, Z + s * .05] as P3 }); for (const [a, c] of [[0, 2], [2, 4], [1, 3], [3, 5], [4, 5]]) A.bulbs(p, h[a], h[c], .3, .5) }
