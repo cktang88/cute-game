@@ -6,7 +6,7 @@
 import * as THREE from 'three'
 import type { Ctx, Quality } from '../core/types.ts'
 import { fuseSome, type Shape } from '../core/fuse.ts'
-import { shapeOf } from '../core/lod.ts'
+import { lodBusy, shapeOf } from '../core/lod.ts'
 import { type Attrs, type Built, type Cell, simplify } from './lodbuild.ts'
 
 /** Where each coarser level starts, metres from the eye to the edge of the cell. */
@@ -68,7 +68,7 @@ function hand(): Hand | null {
 }
 function send(h: Hand, l: Lod) { h.l = l; h.w.postMessage({ at: l.attrs(), idx: new Uint32Array(l.mesh.geometry.index!.array), leaf: l.leaf, ox: l.ox, oz: l.oz }) }
 /** For tools/cost.mjs: true until every coarse level is in place and the small meshes are fused. */
-;(globalThis as any).__lodBusy = () => jobs.length > 0 || done.length > 0 || hands.some(h => h.l) || !fusedAll
+;(globalThis as any).__lodBusy = () => jobs.length > 0 || done.length > 0 || hands.some(h => h.l) || lodBusy() || !fusedAll
 let turn = 0, fusedAll = false; const last = new THREE.Vector3(1e6, 0, 0)
 /** Call every frame. Makes one mesh's levels at a time, then keeps them matched to the eye. */
 export function updateLod(ctx: Ctx) {
@@ -77,7 +77,7 @@ export function updateLod(ctx: Ctx) {
   // the heaviest near ones first: what counts is triangles saved, by how near they are. Answers are taken up at the top of a frame, one a frame
   const got = done.shift(); if (got) { const [l, b] = got; if (!l.dead) { l.take(b); l.pick(e, ctx.quality) } }
   else if (jobs.length) { const h = hand(); if (h) { let b = 0, bw = -1; jobs.forEach((j, i) => { const w = j.full / (25 + Math.hypot(j.ox - e.x, j.oz - e.z)); if (w > bw) { bw = w; b = i } }); send(h, jobs.splice(b, 1)[0]) } }
-  else if (!hands.some(h => h.l) && ctx.time > rest) { fusedAll = fuseSome(ctx.renderer, ctx.spaces.world.scene, () => main!, shape); rest = fusedAll ? ctx.time + 20 : 0; for (const h of hands.splice(0)) h.w.terminate() /* each holds on to some hundred megabytes; the next one is quickly made */ }
+  else if (!hands.some(h => h.l) && !lodBusy() && ctx.time > rest) { fusedAll = fuseSome(ctx.renderer, ctx.spaces.world.scene, () => main!, shape); rest = fusedAll ? ctx.time + 20 : 0; for (const h of hands.splice(0)) h.w.terminate() /* each holds on to some hundred megabytes; the next one is quickly made */ }
   // at walking pace one buffer rewrite a frame is plenty; after a teleport, catch up at once
   for (let i = jump ? live.length : Math.min(16, live.length); i-- > 0;) { const l = live[turn++ % live.length]; if (!l.mesh.userData.fused && l.mesh.visible && l.mesh.parent?.visible && l.pick(e, ctx.quality) && !jump) break }
 }

@@ -1,4 +1,5 @@
 /** The white cliffs of the Saltings. The ground's grid can only slope, so the bake makes one hard step (tools/wide.mjs) and this wall stands before it: flutes and buttresses, beds of flint, a buff cap under the turf, fallen blocks at the foot. The turf runs on over the step to a lip of its own. */
+import { seeThrough } from '../../critters/veil.ts'
 import * as THREE from 'three'
 import type { Ctx } from '../../core/types.ts'
 import { ATMOS_GLSL } from '../atmos.ts'
@@ -115,7 +116,7 @@ export function chalkMaterial(ctx: Ctx) {
 /** Where the arch leaves the cliff. */
 const [AX, AZ] = (() => { let b = CHALK[0]; for (const p of CHALK) if (Math.abs(p[0] - 296) < Math.abs(b[0] - 296)) b = p; return [b[0], b[1] - 7] })()
 export function createChalk(ctx: Ctx) {
-  const low = ctx.quality === 'low', mat = chalkMaterial(ctx), W = ctx.spaces.world, grp = new THREE.Group(); grp.name = 'chalk'; W.scene.add(grp)
+  const low = ctx.quality === 'low', mat = seeThrough(chalkMaterial(ctx)) /* critters: opens between the lens and the hero */, W = ctx.spaces.world, grp = new THREE.Group(); grp.name = 'chalk'; W.scene.add(grp)
   const add = (p: Part, name: string, cast?: Part) => { const m = new THREE.Mesh(mesh(p), mat); m.name = 'chalk:' + name; m.receiveShadow = true; grp.add(m); if (cast) { const c = shadowProxy(new THREE.Mesh(mesh(cast), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))); c.name = m.name + ':shadow'; grp.add(c) } else m.castShadow = true }
   const N = 4; for (let k = 0; k < N; k++) { const a = CHALK_LEN * k / N, b = CHALK_LEN * (k + 1) / N; add(wall(a, b, low ? 0.9 : 0.42, low ? 1.1 : 0.6), 'wall ' + k, wall(a, b, 1.5, 2.2, 0.9)) }
   const fine = low ? 1.3 : 0.62
