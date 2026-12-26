@@ -6,6 +6,7 @@ import { plumes } from '../play/feathers.ts'
 import { KITE } from '../play/kite.ts'
 import { open, pellSays, pellTest } from './pell.ts'
 import { MOTHS, mothsTest } from '../play/moths.ts'
+import { DID as runs } from '../play/slopes.ts'
 import { SCENT } from '../play/steam.ts'
 import { TUNE } from '../play/tune.ts'
 import { DOWN } from '../world/wide/kitedown.ts'
@@ -15,6 +16,7 @@ import type { Form } from './jewelry/spec.ts'
 import { BIT, GIFT } from './people/asides.ts'
 import { doors } from './people/rooms.ts'
 import { daysUntil } from '../core/week.ts'
+import { snow } from '../snowman/men.ts'
 import { valley } from '../core/valley.ts'
 import { leads } from '../core/leads.ts'
 import { body, release, send, willing } from './folk.ts'
@@ -30,6 +32,7 @@ const day = (c: Ctx) => Math.floor(c.clock.day), marked = (k: string) => { const
 const sunday = (c: Ctx) => { const t = marked('co-told'); return t < 0 || day(c) > t + (daysUntil('Sunday', t) || 7) }
 /** Who says it, once what is true; in this order. */
 const TELL: [id: string, who: string, when: (c: Ctx) => boolean][] = [
+  ['standing', 'barnaby', () => snow.made > 0], ['race', 'nettle', () => runs.best > 0], ['downhill', 'osric', () => runs.evenings > 0],
   ['parasols', 'bettony', () => cafe.leased], ['menu', 'sable', () => cafe.leased], ['spoons', 'nettle', () => cafe.leased], ['table', 'osric', () => cafe.leased && cafe.served > 0],
   ['boat', 'marlow', () => found.has('lw-steward')], ['wet', 'marlow', c => has('co-boat') && found.has('work-tide') && sunday(c)],
   ['flat', 'tilly', () => !found.has('lw-salt') && ['lw-wreck', 'lw-asked', 'lw-pump', 'lw-wheel'].some(k => found.has(k))], ['bread', 'tilly', c => found.has('lw-salt') && c.inventory.count(SALT) > 0], ['oven', 'bettony', c => has('co-bread') && c.clock.day >= (S.coast ?? 0) + 1],

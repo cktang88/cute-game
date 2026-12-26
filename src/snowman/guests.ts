@@ -58,7 +58,8 @@ export const snowGuests: System = {
   name: 'snow guests',
   setup(ctx) {
     dev({ group: 'Activities', label: 'Somebody at the snowman', find: 'snowman visitor neighbour scarf', state: () => G.who?.v.name ?? 'nobody', actions: { Now: () => { G.force = true; G.wait = 0 }, 'A scarf': c => lend(c, true) } }); ctx.events.on('space', () => { if (G.who) leave(ctx) })
-    hitBy(at => { const b = bodies.find(b => !b.inside && Math.hypot(b.pos.x - at.x, b.pos.z - at.z) < 0.36 && at.y > b.pos.y && at.y < b.pos.y + 1.2 * (b.v.look.size ?? 1)); if (!b) return false; if (SAYS[b.v.id]) bubble(ctx, b.v.id, head(b), SAYS[b.v.id].ball, 4); return true })
+    hitBy(at => { const b = bodies.find(b => !b.inside && Math.hypot(b.pos.x - at.x, b.pos.z - at.z) < 0.48 && at.y > b.pos.y && at.y < b.pos.y + 1.45 * (b.v.look.size ?? 1)); if (!b) return false; if (SAYS[b.v.id]) bubble(ctx, b.v.id, head(b), SAYS[b.v.id].ball, 4); return true }, (from, dir) => { // meant for somebody, it finds them; it is that sort of snowball
+      let t: Folk | null = null, d = 7; for (const b of bodies) { if (b.inside) continue; const x = b.pos.x - from.x, z = b.pos.z - from.z, l = Math.hypot(x, z); if (l < d && Math.cos(Math.atan2(x, z) - dir) > (l < 1.2 ? 0.6 : 0.93)) { d = l; t = b } } return t && new THREE.Vector3(t.pos.x, t.pos.y + 0.6 * (t.v.look.size ?? 1), t.pos.z) })
   },
   update(ctx, dt) {
     if (ctx.space.id !== 'world' || !snow.list.length) return; const P = ctx.player.position, d = ctx.clock.hour < 5 ? ctx.clock.day - 1 : ctx.clock.day; if (G.night < 0) G.night = d; else if (d !== G.night) { G.night = d; lend(ctx) }

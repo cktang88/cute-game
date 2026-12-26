@@ -7,6 +7,7 @@ import type { Ctx } from '../core/types.ts'
 import { settings } from '../core/settings.ts'
 import { uiIcon } from '../ui/icons.ts'
 import { drawnHeight } from '../world/wide/ground.ts'
+import { BITS } from '../house/sand/tools.ts'
 import { spray } from '../world/snowplay.ts'
 import { day, drop, isMan, lively, type Live, rebuild, work } from './men.ts'
 import { LUMPS } from './pictures.ts'
@@ -16,6 +17,8 @@ import { onDress } from './roll.ts'
 import '../house/sand/sand.css'
 
 let ctx: Ctx, root: HTMLElement | null = null, m: Man, l: Live, un: (() => void) | null = null, unlock: (() => void) | null = null
+/** The place where one stood when it was done: no words over the new face until one goes a step. */
+export const admire = { x: 1e9, z: 0 }
 export const dressing = { get on() { return !!root }, get man() { return m } }
 type Tool = { t: Lump | 'thing'; id: string }
 let tool: Tool = { t: 'thing', id: 'coal' }, page = 1, turn = 0, big = 1, sure = 0; const last: Record<number, Tool> = {}
@@ -28,7 +31,7 @@ export const bindDress = (c: Ctx) => { ctx = c; onDress(open); c.events.on('spac
 export function open(k: Man) {
   if (root) return; m = k; work.id = m.id; l = lively(m); // what has softened since is how it is now: one goes on from there
   if (l.soft > 0) { for (const [i, o] of m.balls.entries()) { const c = l.body.sink([o.x, o.y, o.z]); o.x = c[0]; o.z = c[2]; o.y = c[1]; o.r *= thaw(i, m.balls.length, l.soft) } for (const o of m.ops) { const c = l.body.onto(l.body.sink([o.x, o.y, o.z]), o.n); if (o.t === 'thing') [o.x, o.y, o.z] = c; else { const q = l.body.sink([o.x, o.y, o.z]); o.x = q[0]; o.z = q[2]; o.y = q[1] } } } m.day = day(); rebuild(l)
-  unlock = ctx.input.lock('snowman'); document.exitPointerLock?.(); const P = ctx.player.position, C = ctx.cam.camera.position; me.a = Math.atan2(P.x - m.x, P.z - m.z); me.x = P.x; me.z = P.z; me.walk = 0; cam.yaw = Math.atan2(C.x - m.x, C.z - m.z); cam.pitch = 0.16; cam.d = 1.75 + tall() * 1.25; cam.y = tall() * 0.56; Object.assign(cur, cam); sure = 0; big = 1; turn = 0; mouse.over = false; mouse.nx = 0; mouse.ny = 0.15
+  unlock = ctx.input.lock('snowman'); document.exitPointerLock?.(); const P = ctx.player.position, C = ctx.cam.camera.position; me.a = Math.atan2(P.x - m.x, P.z - m.z); me.x = P.x; me.z = P.z; me.walk = 0; cam.yaw = Math.atan2(C.x - m.x, C.z - m.z); cam.pitch = 0.16; cam.d = 1.9 + tall() * 1.42; cam.y = tall() * 0.62; Object.assign(cur, cam); sure = 0; big = 1; turn = 0; mouse.over = false; mouse.nx = 0; mouse.ny = 0.15
   ctx.player.carry({ get speed() { return me.walk }, at(dt, p) { // beside it, half turned to it, out of the way of whoever looks
     const r = Math.max(...m.balls.map(b => b.r)) + 0.55, want = cur.yaw - 1.85, d = Math.atan2(Math.sin(want - me.a), Math.cos(want - me.a)), q = 1 - Math.exp(-dt * 5); if (Math.abs(d) > 0.12 || me.walk > 0.1) { me.a += Math.max(-1.7 * dt, Math.min(1.7 * dt, d * Math.min(1, dt * 5))); me.walk = Math.abs(d) > 0.06 ? Math.min(1.4, Math.abs(d) * 3) : 0 } else me.walk = 0
     me.x += (m.x + Math.sin(me.a) * r - me.x) * q; me.z += (m.z + Math.cos(me.a) * r - me.z) * q; p.set(me.x, drawnHeight(me.x, me.z) + 0.02, me.z); return me.walk > 0.25 ? me.a + Math.PI / 2 * Math.sign(d) : Math.atan2(m.x - me.x, m.z - me.z) + 0.35 } })
@@ -38,9 +41,12 @@ export function open(k: Man) {
   un = listen(); draw(); ctx.audio.play('ui-open')
 }
 export function close() {
-  if (!root) return; root.remove(); root = null; un?.(); un = null; unlock?.(); unlock = null; document.documentElement.classList.remove('house-decorating'); ctx.renderer.domElement.style.cursor = ''; mark.removeFromParent(); wipe(); work.id = 0; m.yaw = cur.yaw; m.day = day(); ctx.player.carry(null); keys.clear(); mouse.orbit = null; l.farDue = true
+  if (!root) return; root.remove(); root = null; un?.(); un = null; unlock?.(); unlock = null; document.documentElement.classList.remove('house-decorating'); ctx.renderer.domElement.style.cursor = ''; mark.removeFromParent(); wipe(); work.id = 0; m.yaw = cur.yaw; m.day = day(); ctx.player.carry(null); admire.x = me.x; admire.z = me.z; keys.clear(); mouse.orbit = null; l.farDue = true
   ;(ctx.cam as unknown as { snap?(): void }).snap?.(); ctx.audio.play('ui-close'); ctx.events.emit('snowman' as never, { man: m } as never); ctx.save.write()
 }
+/** What is only held there is seen through a little. */
+const AIR = BITS.clone(); AIR.transparent = true; AIR.opacity = 0.6
+const airy = (o: THREE.Object3D) => { o.traverse(e => { const q = e as THREE.Mesh; if (q.isMesh) { q.castShadow = false; if (q.material === BITS) q.material = AIR } }); return o }
 const wipe = () => { ghost?.removeFromParent(); ghost = null; gk = '' }
 
 // ------------------------------------------------------------------ the tray
@@ -82,7 +88,7 @@ function place() {
 function off() { const p = point(); if (!p) return; let b = 0.14, w = -1; m.ops.forEach((o, i) => { const d = Math.hypot(o.x - p.x, o.y - p.y, o.z - p.z) - (o.t === 'thing' ? 0 : 0.05); if (d < b) { b = d; w = i } }); if (w < 0) return; const [o] = m.ops.splice(w, 1); giveBack(o); rebuild(l, o.t === 'thing'); ctx.audio.play('pick'); draw() }
 
 // ------------------------------------------------------------------ hands and keys
-const zoom = (k: number) => { cam.d = Math.max(0.9, Math.min(6, cam.d * k)); if (cam.d < 1.6) { const p = point(); if (p) cam.y += (p.y - cam.y) * 0.35 } else cam.y += (tall() * 0.56 - cam.y) * 0.25 }
+const zoom = (k: number) => { cam.d = Math.max(0.9, Math.min(6, cam.d * k)); if (cam.d < 1.6) { const p = point(); if (p) cam.y += (p.y - cam.y) * 0.35 } else cam.y += (tall() * 0.62 - cam.y) * 0.25 }
 function listen() {
   const cv = ctx.renderer.domElement, at = (e: PointerEvent) => { const r = cv.getBoundingClientRect(); mouse.nx = (e.clientX - r.left) / r.width * 2 - 1; mouse.ny = 1 - (e.clientY - r.top) / r.height * 2; mouse.keyed = false }, pts = new Map<number, [number, number]>(); let pinch = 0, tap: [number, number] | null = null
   const pd = (e: PointerEvent) => { if (e.target !== cv || ctx.ui.openPanel) return; e.preventDefault(); e.stopImmediatePropagation(); at(e); mouse.over = true; if (e.pointerType !== 'mouse') pts.set(e.pointerId, [e.clientX, e.clientY]); if (pts.size > 1) { tap = null; pinch = 0; mouse.orbit = { x: e.clientX, y: e.clientY, far: 9 }; return } aim = null; if (e.button === 0 && e.pointerType === 'mouse' && point()) { place(); return } tap = e.button === 0 ? [e.clientX, e.clientY] : null; mouse.orbit = { x: e.clientX, y: e.clientY, far: 0 } }
@@ -104,7 +110,7 @@ export function dressTick(dt: number) {
   // the tray covers the lowest part of the picture: what one works on stands above it
   const C = ctx.cam.camera, cp = Math.cos(cur.pitch), ty = m.y + cur.y; C.position.set(m.x + Math.sin(cur.yaw) * cp * cur.d, ty + Math.sin(cur.pitch) * cur.d, m.z + Math.cos(cur.yaw) * cp * cur.d); C.position.y = Math.max(C.position.y, drawnHeight(C.position.x, C.position.z) + 0.25); C.up.set(0, 1, 0); C.lookAt(m.x, ty - 0.13 * cur.d, m.z); if (C.fov !== 45) { C.fov = 45; C.updateProjectionMatrix() } C.updateMatrixWorld()
   aim = mouse.over && !mouse.orbit && !keys.has('KeyX') ? next() : null; const want = aim && aim.t === 'thing' ? aim.id! + (THINGS[aim.id!]?.on === 'neck' ? Math.round(aim.a * 7) + ':' + ballAt(l.body, aim.x, aim.y, aim.z) : '') : ''
-  if (want !== gk || ghost && THINGS[tool.id]?.on !== 'neck') { if (want !== gk || !ghost) { wipe(); gk = want; if (want) { ghost = thing(ctx, aim!, l.body); l.g.add(ghost) } } else if (aim) { const t = thing(ctx, aim, l.body); ghost!.position.copy(t.position); ghost!.quaternion.copy(t.quaternion); ghost!.scale.copy(t.scale) } } // held where it would go
+  if (want !== gk || ghost && THINGS[tool.id]?.on !== 'neck') { if (want !== gk || !ghost) { wipe(); gk = want; if (want) { ghost = airy(thing(ctx, aim!, l.body)); l.g.add(ghost) } } else if (aim) { const t = thing(ctx, aim, l.body); ghost!.position.copy(t.position); ghost!.quaternion.copy(t.quaternion); ghost!.scale.copy(t.scale) } } // held where it would go
   const at = aim ?? (keys.has('KeyX') || mouse.keyed ? point() : null); mark.visible = !!at && (!aim || aim.t !== 'thing' || mouse.keyed); if (at && mark.visible) { O.set(at.n[0], at.n[1], at.n[2]); mark.position.set(at.x, at.y, at.z).addScaledVector(O, 0.006); mark.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), O); mark.scale.setScalar(aim && aim.t !== 'thing' ? (aim.t === 'dent' ? 1.4 : 2.2) * aim.k : 1) }
   ctx.renderer.domElement.style.cursor = mouse.orbit ? 'grabbing' : aim ? 'crosshair' : 'default'
 }
