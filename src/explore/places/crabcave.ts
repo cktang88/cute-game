@@ -96,7 +96,7 @@ export function crabCave(ctx: Ctx) {
     hung.visible = true; ctx.audio.play('place'); reward(ctx, 'cf-home', 'ks-float', mp.world(0, ends[0][1] + 1.6, 0), 'Five, and then a sixth is hanging there as well. "Had it in the window. So they\'d know the house."', true) }, .6); mp.finish()
   // ---- on somebody's back, from the cave to the river
   const nb = new Batch(8906); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; float(nb, i, Math.cos(a) * .19, Math.sin(a) * .17, -.05 * (i % 2)) } const net = nb.mesh(uber), all = new Place(ctx, 'floats carried', 0, 0, 8907, 1e9, 1e9); all.attach(net); net.scale.setScalar(.72); net.visible = false
-  all.movers.push(k => { hung.visible = is('home'); for (const l of green) l.on = is('home') ? 1 : 0; const P = k.player, on = is('floats') && !is('home') && k.space.id === 'world' && P.object.visible; net.visible = on; if (!on) return; const a = P.object.rotation.y || P.yaw, s = P.look.size; net.position.set(P.position.x - Math.sin(a) * .36 * s, P.position.y + .5 * s, P.position.z - Math.cos(a) * .36 * s); net.rotation.y = a }); all.finish()
+  all.movers.push(k => { hung.visible = is('home'); for (const l of green) l.on = is('home') ? 1 : 0; const P = k.player, on = is('floats') && !is('home') && k.space.id === 'world' && P.object.visible && !k.cam.framed; net.visible = on; if (!on) return; const a = P.object.rotation.y || P.yaw, s = P.look.size; net.position.set(P.position.x - Math.sin(a) * .36 * s, P.position.y + .5 * s, P.position.z - Math.cos(a) * .36 * s); net.rotation.y = a }); all.finish()
 
   const D = new THREE.Object3D()
   p.movers.push((k, dt) => {
