@@ -175,7 +175,7 @@ Tried without a fault: a save of 25 December (day 6, 41 kinds of things) opens w
 | H23 | Space presses "Soft focus" again instead of taking the photograph | Camera, click Soft focus or a slider, Space | 1 | house | fixed |
 | H24 | The arch to a new library stays blocked by bookcase and fig (doors kept only 28 cm clear) | Fernery, Stillwater or Hollow Oak, build the library | 1 | house | fixed for new rooms: 80 cm clear, and what stood against a wall goes to a wall. A save already blocked is not touched |
 | H25 | Drum table and cider barrel without a top; black slab over the tiled fireplace | Place them | 2 | house | fixed |
-| H26 | An indoor tree between camera and player fills the picture with leaves | Stillwater, living room by the maple | 2 | house | open |
+| H26 | An indoor tree between camera and player fills the picture with leaves | Stillwater, living room by the maple | 2 | house | fixed 629ec13 |
 | H22 | Barrels, stools and the flower cart turn to noise and lose hoops and wheels a few metres off (explore's own lodbuild.ts) | Village barrel from 10 m | 1 | explore | mended in lodbuild.ts (pieces(), coarser()); house, fence, barrel, stall looked at from 10 m on low |
 
 Tried and found whole, at 20 and 60 frames: moving among the four homes in the middle of anything, every lamp that has a switch, every seat and getting up again, an old save, no money, a full room. Not tried: a real graphics card, a gamepad made of plastic (a pretended one, yes).
