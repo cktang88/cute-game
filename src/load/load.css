@@ -13,7 +13,7 @@
 .view { position: absolute; top: 0; margin-top: -1.2vh; aspect-ratio: 16 / 9; width: max(100vw, 177.78vh); left: 50%; transform: translateX(calc(max(100vw, 177.78vh) * -.5)) }
 @media (max-aspect-ratio: 5/4) { .view { left: 50%; width: 150vh; transform: translateX(-58vh) } }
 /* upright, the sheet lies lower and the sky over it goes on up, so that the title has a place of its own */
-@media (max-aspect-ratio: 3/4) { .view { width: 124vh; top: 17.9vh; transform: translateX(-48vh) } }
+@media (max-aspect-ratio: 3/4) { .view { width: 124vh; top: 17.9vh; transform: translateX(-49vh) } }
 .p { position: absolute; display: block; overflow: visible; opacity: 0; will-change: transform, opacity; transition: opacity .9s ease, transform 1.3s cubic-bezier(.2, .8, .3, 1); transform-origin: 50% 100% }
 .p.on { opacity: 1; transform: none }
 .up { transform: translateY(22%) } .fall { transform: scaleY(0); transform-origin: 50% 0; transition-duration: .4s, 2.2s } .fill { transform: scale(.82, .6); transform-origin: 60% 50% } .pour { transform: scaleY(.2); transform-origin: 50% 0; transition-duration: .8s, 2.4s }
@@ -37,6 +37,6 @@ kbd { font: inherit; font-size: .82em; line-height: 1; display: inline-block; pa
 .more { font-size: clamp(15.500px, 1.05vw, 23px); opacity: .85 } button { font: inherit; font-size: 19px; color: #fff4f1; background: #b42156; border: 0; border-radius: 5px; padding: 9px 20px 11px; cursor: pointer; margin-left: 14px } button:focus-visible { outline: 3px solid #f4b83a; outline-offset: 2px }
 @media (max-width: 700px) { .bank { height: max(27vh, 190px) } .f:nth-child(4n), .f:nth-child(4n+3) { display: none } button { display: block; margin: 8px auto 0 } }
 /* a wide window sees less of the height: a lower bank, a smaller title, and the ground kept in sight */
-@media (min-aspect-ratio: 2/1) { .bank { height: max(14vh, 92px) } .view { top: calc(100vh - max(14vh, 92px) - 100vw * .4416) } h1 { font-size: 10.5vh; top: 3.6vh } .more, .mist.drift { display: none } .words { top: 14px; bottom: 18px } .tip { min-height: 1.3em; font-size: clamp(17px, 3vh, 34px); max-width: none } .say { font-size: clamp(11px, 1.9vh, 22px) } .keyline { inset: 8px } }
+@media (min-aspect-ratio: 2/1) { .bank { height: max(14vh, 92px) } .view { top: calc(100vh - max(14vh, 92px) - 100vw * .4416) } h1 { font-size: 10.5vh; top: 3.6vh; right: 13vw } .more, .mist.drift { display: none } .words { top: 14px; bottom: 18px } .tip { min-height: 1.3em; font-size: clamp(17px, 3vh, 34px); max-width: none } .say { font-size: clamp(11px, 1.9vh, 22px) } .keyline { inset: 8px } }
 .grain { position: absolute; inset: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .97 0 0 0 0 .92 0 0 0 -2.4 1.36'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.1'/%3E%3C/svg%3E") }
 .still .p, .still .f.b { transform: none !important; animation: none !important; transition: opacity .8s ease } .still .arm { animation: none !important }
