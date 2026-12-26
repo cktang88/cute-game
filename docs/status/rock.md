@@ -51,4 +51,4 @@ Not passed. Ours: shape 5.9, light 6.3, charm 6.8. References: 7.5, 7.9, 8.1. It
 Best of ours: gorge foot (7, 7, 7.5) and Veil Falls (7, 6.5, 7.5). Weakest: the white cliffs from the bench (4.5, 5, 6), from the beach (5, 5, 5.5), in the evening (5.5, 6.5, 6.5).
 Main lesson: "fix form before texture": forms are inflated, edges evenly rounded, detail drawn on top.
 Done since: mesh points lie on the true edges of a stone and a face shades as a face up to its edge (`weather()`); all stone gets it, loose rocks too, no more triangles. No judge has seen it.
-
+- White cliffs after that round: light goes by the great masses (`faceAt(.., plain)` gives their normals), narrower and less purple shade in creases, fewer streaks and flints, blocks with flat broken faces, arch and stack more unevenly jointed. No judge has seen it. Still soft: the arch's outer shoulder; the turf edge is one long arc in the evening view.
