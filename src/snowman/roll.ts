@@ -83,7 +83,7 @@ function at(dt: number, p: THREE.Vector3): number {
     B.x += dx * step; B.z += dz * step; tq.setFromAxisAngle(tmp.set(dz, 0, -dx), step / (b.r * 0.98)); b.q.premultiply(tq).normalize(); q.far += step; const deep = cl(S.snow, 0, 1); b.r = gain(b.w, b.r, step, b.down(), deep); b.shape()
     if (Math.hypot(B.x - q.lane.x, B.z - q.lane.z) > 0.28) { if (q.far > 0.5) { track('ball', B.x, B.z, q.lane.x, q.lane.z, Math.min(0.62, 2 * Math.sqrt(2 * b.r * 0.045))); const a = Math.floor(q.far / 0.28) % 2 ? 1 : -1; spray(B.x + dz * a * b.r * 0.4, B.y - b.r * 0.9, B.z - dx * a * b.r * 0.4, dx * 0.5 + dz * a * 0.6, dz * 0.5 - dx * a * 0.6, 0.12); ctx.audio.play('step-snow', { at: B, pitch: 0.95 - 0.35 * heavy, volume: 0.5 + 0.3 * heavy }) } q.lane.copy(B) }
   }
-  const y = drawnHeight(B.x, B.z) + b.out(tmp.set(0, -1, 0)) - 0.035; B.y += (y - B.y) * (1 - Math.exp(-dt * 14))
+  const y = drawnHeight(B.x, B.z) + b.out(tmp.set(0, -1, 0)) - 0.03 - 0.11 * Math.max(0, b.r - 0.1); B.y += (y - B.y) * (1 - Math.exp(-dt * 14))
   const gap = b.r * (b.r < 0.2 ? 1 : 0.97) + 0.27 * k; q.gap += (gap - q.gap) * (1 - Math.exp(-dt * 6)); const gx = B.x - dx * q.gap, gz = B.z - dz * q.gap, n = 1 - Math.exp(-dt * 16), ox = p.x, oz = p.z; p.x += (gx - p.x) * n; p.z += (gz - p.z) * n; p.y = drawnHeight(p.x, p.z) + 0.02
   pace = Math.hypot(p.x - ox, p.z - oz) / Math.max(dt, 1e-3); lean += (-(0.10 + 0.24 * heavy * Math.min(1, q.v + 0.3) + 0.55 * Math.max(0, 1 - b.r / 0.24)) - lean) * (1 - Math.exp(-dt * 6)); grip(q.dir); return q.dir
 }
