@@ -4,6 +4,7 @@ import { at, C, hash1, mix, n3, Sculpt, ss, TAU, type RGB } from '../gather/geo.
 import { plantMat } from '../gather/materials.ts'
 import { filling, plain } from './fillings.ts'
 import { lookOf, type Look } from './looks.ts'
+import { even, HALF, lanes, strand } from './plait.ts'
 import type { Good, Tone } from './goods.ts'
 const CRUST: Record<Tone, [string, string]> = { p: ['#e2b878', '#c08a48'], g: ['#d99648', '#93501f'], d: ['#a4622f', '#643014'] }
 /** Baked colour at a place: patchy, darker on top. */
@@ -41,6 +42,11 @@ function tart(s: Sculpt, g: Good) {
   s.surface({ nu: 48, nv: 5, close: true, s: [0.6, 0.2, 0, 0], c: () => mix(C('#f7e3a6'), C(filling(g.fills[0])!.jam), 0.12), p: (u, v) => { const q = (1 - v) * R * 0.88, A = u * TAU; return [Math.sin(A) * q, 0.12 + 0.012 * v + 0.004 * n3(Math.sin(A) * q * 14, 1, Math.cos(A) * q * 14), Math.cos(A) * q] } })
   let r = R * 0.76, row = 0, i = 0; while (r > 0.02) { const id = g.fills[row % g.fills.length], st = STEP[filling(id)!.cut], n = Math.max(1, Math.round(TAU * r / st)); for (let k = 0; k < n; k++, i++) { const A = k / n * TAU + row * 0.3; piece(s, plain(id), at(Math.sin(A) * r, 0.105, Math.cos(A) * r, 0.18, A, 0), i) } r -= STEP[filling(g.fills[(row + 1) % g.fills.length])!.cut] * 1.02; row++ }
 }
+/** Three strands, back and front by turns. */
+function plait(s: Sculpt, g: Good) {
+  const l = even(8), L = lanes(l), K = 0.36, a: [number, number, number] = [0, 0, 0]
+  for (let q = 0; q < 3; q++) s.surface({ nu: s.seg(84, 24), nv: 12, s: [0.75, 0, 0, 0], p: (u, v) => { const x = (u * 2 - 1) * HALF, A = v * TAU; strand(l, L, q, x, 1, 1.1, a); const r = a[2] * (u > 0.004 && u < 0.996 ? 1 : 0.05); return [x * K, Math.max(0.002, (a[0] + Math.sin(A) * r) * K), (a[1] + Math.cos(A) * r) * K] }, c: (_u, v, p) => { const up = Math.max(0, Math.sin(v * TAU)); return mix(mix(C('#f0cf8c'), crust(g.tone, p, 0.5), ss(0.05, 0.6, up)), C('#7a3a16'), ss(0.7, 1, up) * (g.tone === 'p' ? 0.1 : 0.4)) } })
+}
 /** Flat, with dents, tomatoes and rosemary. */
 function focaccia(s: Sculpt, g: Good) {
   const D: [number, number][] = Array.from({ length: 17 }, (_, i) => [((i % 6) / 5 - 0.5) * 0.74 + (Math.floor(i / 6) % 2) * 0.05 + (hash1(i) - 0.5) * 0.05, (Math.floor(i / 6) / 2 - 0.5) * 0.44 + (hash1(i + 9) - 0.5) * 0.05]), dent = (x: number, z: number) => { let m = 0; for (const [a, b] of D) m = Math.max(m, Math.exp(-((x - a) ** 2 + (z - b) ** 2) / 0.0016)); return m }, top = (x: number, z: number) => 0.135 + 0.02 * n3(x * 7, 1, z * 7) - 0.055 * dent(x, z)
@@ -57,7 +63,7 @@ function pie(s: Sculpt, g: Good) {
   const D = [-0.3, -0.15, 0, 0.15, 0.3]; for (let k = 0; k < 2; k++) D.forEach((d, i) => { const half = Math.sqrt(R * R - d * d) * 1.0; s.with(at(0, 0, 0, 0, 0.5 + k * Math.PI / 2, 0), () => s.surface({ nu: s.seg(44, 10), nv: 8, s: [0.3, 0, 0, 0], c: bake, p: (u, v) => { const t = (u * 2 - 1) * half, A = v * TAU; let y = 0.215 + 0.045 * (1 - (t * t + d * d) / (R * R)); D.forEach((e, j) => { y += (((i + j + k) & 1) ? 0.02 : -0.006) * Math.exp(-(((t - (k ? -e : e)) / 0.042) ** 2)) }); return [t, y + Math.sin(A) * 0.012, d + Math.sign(Math.cos(A)) * Math.abs(Math.cos(A)) ** 0.4 * 0.046] } })) })
   s.surface({ nu: 168, nv: 12, close: true, s: [0.28, 0, 0, 0], c: bake, p: (u, v) => { const A = u * TAU, w = Math.cos(A * 28), B = v * TAU, r = R + 0.004 + Math.cos(B) * 0.042 + w * 0.014; return [Math.sin(A) * r, 0.2 + Math.sin(B) * 0.026 + w * 0.009, Math.cos(A) * r] } })
 }
-const MAKE: Partial<Record<string, (s: Sculpt, g: Good) => void>> = { boule, tart, pie, focaccia }
+const MAKE: Partial<Record<string, (s: Sculpt, g: Good) => void>> = { boule, tart, pie, focaccia, plait }
 const made = new Map<string, THREE.BufferGeometry>()
 export function buildGood(id: string, g: Good, detail = 1) {
   const k = `${id}:${detail}`; let q = made.get(k); if (!q) { const s = new Sculpt(detail); (MAKE[g.r.form] ?? boule)(s, g); made.set(k, q = s.geometry()) }
